@@ -1029,7 +1029,7 @@
     "title": "写真を送ると家の場所がバレる人へ… #Shorts",
     "made": "2026-11-27",
     "comment": "写真に場所が入ってるの、知ってましたか？👇「知ってた」「知らなかった」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
-    "comment_posted": false,
+    "comment_posted": true,
     "layout": "rec",
     "publish_at": "2026-11-29T06:00:00+09:00",
     "hook_type": "疑問型",
@@ -1051,6 +1051,24 @@
     "layout": "rec",
     "publish_at": "2026-11-30T12:00:00+09:00",
     "hook_type": "煽り型",
+    "format": "13秒1ネタ",
+    "first_frame": "超拡大＋赤丸"
+   },
+   "2026-12-01T06:00": {
+    "kind": "short",
+    "series_key": "b20261127_first",
+    "theme": "iPhone爆速神操作",
+    "num": 5,
+    "disp_num": 20,
+    "episode": "episodes/b20261127_first/ep05_red_badge.py",
+    "id": "WBbSR7GM6C0",
+    "title": "設定アプリに赤い①が付いたままの人へ… #Shorts",
+    "made": "2026-11-29",
+    "comment": "あなたの設定アプリ、赤い①付いてませんでしたか？👇「付いてた」「なかった」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
+    "comment_posted": false,
+    "layout": "rec",
+    "publish_at": "2026-12-01T06:00:00+09:00",
+    "hook_type": "疑問型",
     "format": "13秒1ネタ",
     "first_frame": "超拡大＋赤丸"
    }
