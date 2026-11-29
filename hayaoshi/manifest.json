@@ -1,0 +1,15 @@
+{
+  "name": "早押しボタン",
+  "short_name": "早押し",
+  "description": "親機（先生）と子機（回答者）でつかう早押しボタン",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f2ec",
+  "theme_color": "#c96f3f",
+  "icons": [
+    { "src": "../icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "../apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

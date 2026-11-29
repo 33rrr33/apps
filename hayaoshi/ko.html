@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>早押し 子機</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c96f3f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../icon-192.png">
+<style>
+  :root{--bg:#f5f2ec;--panel:#fff;--ink:#2f2a24;--sub:#7c7367;--line:#e6ded0;--accent:#c96f3f;
+    --red:#e0403a;--red-dark:#a8221d;--lit:#ffc83d;--lit-dark:#c98f00;--ok:#3f9a5b;--ng:#b9b0a3;--shadow:0 2px 12px rgba(90,70,40,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#211d18;--panel:#2c2721;--ink:#f0e9dd;--sub:#a99f90;--line:#3d362d;--accent:#e0895a;
+    --ok:#5cba78;--ng:#5d554a;--shadow:0 2px 14px rgba(0,0,0,.35)}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  html,body{height:100%;overscroll-behavior:none}
+  body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;background:var(--bg);color:var(--ink);
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  button,input{font:inherit;color:inherit}
+  .screen{display:none;height:100%;flex-direction:column}
+  .screen.on{display:flex}
+
+  /* 参加画面 */
+  #join{align-items:center;justify-content:center;padding:24px 16px}
+  .box{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:24px 20px}
+  .box h1{margin:0 0 16px;font-size:1.3rem;text-align:center}
+  label{display:block;font-size:.85rem;color:var(--sub);margin:12px 0 4px;font-weight:700}
+  input{width:100%;font-size:1.3rem;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);-webkit-user-select:text;user-select:text}
+  input:focus{outline:none;border-color:var(--accent)}
+  #codeIn{letter-spacing:.3em;text-align:center;font-weight:800}
+  #goBtn{width:100%;margin-top:20px;border:none;border-radius:14px;background:var(--accent);color:#fff;font-size:1.2rem;font-weight:800;padding:14px;cursor:pointer}
+  #goBtn:disabled{opacity:.45}
+  .err{color:var(--red);font-size:.85rem;min-height:1.3em;margin-top:8px;text-align:center}
+  .back{display:block;text-align:center;margin-top:14px;color:var(--sub);font-size:.85rem;text-decoration:none}
+
+  /* ボタン画面 */
+  .bar{display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:.9rem}
+  .bar .name{font-weight:800;font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--ng);flex:none}
+  .dot.on{background:var(--ok)}
+  #connText{color:var(--sub);white-space:nowrap}
+  .sp{flex:1}
+  #leave{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font-size:.8rem;color:var(--sub);cursor:pointer}
+  .stage{flex:1;display:flex;align-items:center;justify-content:center;padding:8px 16px;min-height:0}
+  #buzz{--s:min(78vw,52vh,440px);width:var(--s);height:var(--s);border-radius:50%;border:none;cursor:pointer;touch-action:manipulation;
+    background:radial-gradient(circle at 35% 30%,#ff8a80,var(--red) 55%,var(--red-dark));color:#fff;
+    font-size:calc(var(--s)*.15);font-weight:900;letter-spacing:.05em;text-shadow:0 2px 0 rgba(0,0,0,.2);
+    box-shadow:0 calc(var(--s)*.045) 0 var(--red-dark),0 calc(var(--s)*.07) calc(var(--s)*.08) rgba(0,0,0,.25);transition:transform .05s,box-shadow .05s}
+  #buzz:active:not(:disabled),#buzz.down{transform:translateY(calc(var(--s)*.035));box-shadow:0 calc(var(--s)*.01) 0 var(--red-dark),0 calc(var(--s)*.02) calc(var(--s)*.04) rgba(0,0,0,.25)}
+  #buzz.pressed{background:radial-gradient(circle at 35% 30%,#fff1b8,var(--lit) 55%,var(--lit-dark));color:#4a3500;text-shadow:none;
+    transform:translateY(calc(var(--s)*.035));box-shadow:0 calc(var(--s)*.01) 0 var(--lit-dark),0 0 calc(var(--s)*.15) rgba(255,200,61,.7);animation:glow 1.2s ease-in-out infinite alternate}
+  @keyframes glow{to{box-shadow:0 calc(var(--s)*.01) 0 var(--lit-dark),0 0 calc(var(--s)*.06) rgba(255,200,61,.4)}}
+  #buzz.locked,#buzz.offline{background:radial-gradient(circle at 35% 30%,#d8d2c8,#9d958a 60%,#6f685e);box-shadow:0 calc(var(--s)*.045) 0 #5c564e;
+    font-size:calc(var(--s)*.1)}
+  .under{padding:8px 16px calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+  #cancel{width:100%;max-width:440px;border:3px solid var(--ink);background:var(--panel);border-radius:18px;padding:16px;font-size:1.3rem;font-weight:800;cursor:pointer;touch-action:manipulation}
+  #cancel:disabled{opacity:.3;cursor:default}
+  #cancel:active:not(:disabled){transform:scale(.98)}
+</style>
+</head>
+<body>
+
+<div class="screen" id="join">
+  <div class="box">
+    <h1>🔴 早押し 子機</h1>
+    <label for="nameIn">なまえ</label>
+    <input id="nameIn" maxlength="20" autocomplete="off" placeholder="れい：たろう／1班">
+    <label for="codeIn">親機のコード（4けた）</label>
+    <input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
+    <button id="goBtn">さんか</button>
+    <div class="err" id="err"></div>
+    <a class="back" href="./">← もどる</a>
+  </div>
+</div>
+
+<div class="screen" id="play">
+  <div class="bar">
+    <span class="name" id="myName"></span>
+    <span class="sp"></span>
+    <span class="dot" id="connDot"></span><span id="connText">つないでいます…</span>
+    <button id="leave">やめる</button>
+  </div>
+  <div class="stage"><button id="buzz" class="offline">つないでいます</button></div>
+  <div class="under"><button id="cancel" disabled>取り消し</button></div>
+</div>
+
+<script src="lib/peerjs.min.js"></script>
+<script src="common.js"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var myId = HY.lsGet("hy-my-id") || HY.randId(); HY.lsSet("hy-my-id", myId);
+  var name = HY.lsGet("hy-my-name") || "", code = "";
+  var peer = null, conn = null, connected = false, pressed = false, locked = false;
+  var lastData = 0, retryTimer = null, active = false;
+
+  /* ---------- 参加画面 ---------- */
+  var urlCode = HY.cleanCode(new URLSearchParams(location.search).get("c"));
+  $("nameIn").value = name;
+  $("codeIn").value = urlCode || HY.lsGet("hy-last-code") || "";
+  function show(id){ $("join").classList.toggle("on", id === "join"); $("play").classList.toggle("on", id === "play"); }
+  function validate(){ $("goBtn").disabled = !($("nameIn").value.trim() && HY.cleanCode($("codeIn").value).length === 4); }
+  $("nameIn").addEventListener("input", validate);
+  $("codeIn").addEventListener("input", function(){ var c = HY.cleanCode(this.value); if (c !== this.value) this.value = c; validate(); });
+  [$("nameIn"), $("codeIn")].forEach(function(el){ el.addEventListener("keydown", function(e){ if (e.key === "Enter" && !$("goBtn").disabled) start(); }); });
+  $("goBtn").addEventListener("click", start);
+  validate();
+
+  function start(){
+    name = $("nameIn").value.trim().slice(0, 20);
+    code = HY.cleanCode($("codeIn").value);
+    HY.lsSet("hy-my-name", name); HY.lsSet("hy-last-code", code);
+    $("myName").textContent = name;
+    $("err").textContent = "";
+    active = true; pressed = false; locked = false;
+    show("play"); paint(); connect(); HY.keepAwake();
+  }
+  $("leave").addEventListener("click", function(){
+    active = false; clearTimeout(retryTimer);
+    if (conn) { try { conn.close(); } catch (e) {} conn = null; }
+    if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+    connected = false; show("join"); validate();
+  });
+
+  /* ---------- 表示 ---------- */
+  function setConn(text, on){ $("connText").textContent = text; $("connDot").classList.toggle("on", !!on); }
+  function paint(){
+    var b = $("buzz");
+    b.className = !connected ? "offline" : pressed ? "pressed" : locked ? "locked" : "";
+    b.textContent = !connected ? "つないでいます" : pressed ? "押した！" : locked ? "まってね" : "早押し";
+    b.disabled = !connected || pressed || locked;
+    $("cancel").disabled = !connected || !pressed;
+  }
+
+  /* ---------- 親機とのやりとり ---------- */
+  function retry(ms){
+    clearTimeout(retryTimer);
+    if (!active) return;
+    retryTimer = setTimeout(connect, ms);
+  }
+  function dropConn(){
+    if (conn) { var c = conn; conn = null; try { c.close(); } catch (e) {} }
+    if (connected) { connected = false; paint(); }
+  }
+  function connect(){
+    if (!active) return;
+    if (conn && conn.open) return;
+    dropConn();
+    setConn("つないでいます…", false);
+    if (!peer || peer.destroyed) {
+      peer = new Peer(HY.peerOpts());
+      peer.on("open", function(){ openConn(); });
+      peer.on("disconnected", function(){ if (active && peer && !peer.destroyed) setTimeout(function(){ try { peer.reconnect(); } catch (e) {} }, 1000); });
+      peer.on("error", function(e){
+        var t = e && e.type;
+        if (t === "peer-unavailable") setConn("親機が見つかりません（コード " + code + "）", false);
+        else setConn("つながりません。やりなおしています…", false);
+        if (t === "network" || t === "server-error" || t === "socket-error" || t === "socket-closed" || t === "browser-incompatible") {
+          try { peer.destroy(); } catch (x) {} peer = null;
+        }
+        dropConn(); retry(3000);
+      });
+      return;
+    }
+    if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} retry(2000); return; }
+    if (peer.open) openConn();
+  }
+  function openConn(){
+    if (!active || (conn && conn.open)) return;
+    var c = peer.connect(HY.peerIdOf(code), { reliable: true });
+    conn = c;
+    var opened = false;
+    var guard = setTimeout(function(){ if (!opened && conn === c) { dropConn(); retry(500); } }, 8000);
+    c.on("open", function(){
+      opened = true; clearTimeout(guard);
+      if (conn !== c) return;
+      lastData = Date.now();
+      c.send({ t: "hello", id: myId, name: name });
+    });
+    c.on("data", function(d){
+      if (conn !== c || !d) return;
+      lastData = Date.now();
+      if (d.t === "st") {
+        if (!connected) { connected = true; setConn("つながっています", true); }
+        pressed = !!d.pressed; locked = !!d.locked; paint();
+      }
+    });
+    c.on("close", function(){ clearTimeout(guard); if (conn === c) { conn = null; connected = false; paint(); setConn("つなぎなおしています…", false); retry(1000); } });
+    c.on("error", function(){});
+  }
+  // 親機から合図が来なくなったら、つなぎなおす
+  setInterval(function(){
+    if (active && connected && Date.now() - lastData > 7000) { dropConn(); setConn("つなぎなおしています…", false); retry(200); }
+  }, 1000);
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "visible" && active && !(conn && conn.open)) retry(100);
+  });
+
+  /* ---------- ボタン ---------- */
+  function press(){
+    if (!connected || pressed || locked || !conn) return;
+    pressed = true; paint();
+    try { conn.send({ t: "press" }); } catch (e) {}
+    if (navigator.vibrate) navigator.vibrate(60);
+  }
+  // 指がふれた瞬間に送る（clickより速い）
+  $("buzz").addEventListener("pointerdown", function(e){ e.preventDefault(); press(); });
+  $("buzz").addEventListener("keydown", function(e){ if (e.key === " " || e.key === "Enter") { e.preventDefault(); press(); } });
+  $("cancel").addEventListener("click", function(){
+    if (!connected || !pressed || !conn) return;
+    pressed = false; paint();
+    try { conn.send({ t: "cancel" }); } catch (e) {}
+  });
+  document.addEventListener("keydown", function(e){
+    if (!active || e.target.tagName === "INPUT" || e.target.tagName === "BUTTON") return;
+    if (e.key === " ") { e.preventDefault(); press(); }
+  });
+  document.addEventListener("contextmenu", function(e){ if (active) e.preventDefault(); });
+
+  // QRから来て名前も覚えていれば、すぐ入れるように名前欄へ
+  show("join");
+  if (urlCode && name) $("goBtn").focus(); else $("nameIn").focus();
+})();
+</script>
+</body>
+</html>
