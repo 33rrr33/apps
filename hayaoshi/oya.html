@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>早押し 親機</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c96f3f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../icon-192.png">
+<style>
+  :root{--bg:#f5f2ec;--panel:#fff;--ink:#2f2a24;--sub:#7c7367;--line:#e6ded0;--accent:#c96f3f;--accent-soft:#fbeee4;
+    --gold:#e2a516;--ok:#3f9a5b;--ng:#b9b0a3;--shadow:0 2px 12px rgba(90,70,40,.08)}
+  @media (prefers-color-scheme:dark){:root{--bg:#211d18;--panel:#2c2721;--ink:#f0e9dd;--sub:#a99f90;--line:#3d362d;--accent:#e0895a;--accent-soft:#3a2f26;
+    --gold:#f0b52a;--ok:#5cba78;--ng:#5d554a;--shadow:0 2px 14px rgba(0,0,0,.35)}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;background:var(--bg);color:var(--ink);
+    display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  button{font:inherit;color:inherit;cursor:pointer}
+  header{display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap}
+  header h1{font-size:1.1rem;margin:0;white-space:nowrap}
+  header a{color:var(--sub);text-decoration:none;font-size:.9rem}
+  .status{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--sub)}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--ng);flex:none}
+  .dot.on{background:var(--ok)}
+  .sp{flex:1}
+  .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;font-size:.85rem}
+  .chip[aria-pressed="false"]{color:var(--sub)}
+  main{flex:1;display:grid;grid-template-columns:1fr 320px;gap:16px;padding:0 16px 12px;min-height:0}
+  main.nojoin{grid-template-columns:1fr}
+  main.nojoin #side{display:none}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);min-height:0}
+  #board{display:flex;flex-direction:column;padding:18px 20px;overflow:auto}
+  #board h2,#side h2{margin:0 0 10px;font-size:.95rem;color:var(--sub);font-weight:700}
+  #empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:clamp(1.1rem,3vw,1.8rem);text-align:center}
+  ol#order{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+  #order li{display:flex;align-items:center;gap:16px;padding:12px 16px;border-radius:16px;background:var(--bg);animation:pop .25s ease-out}
+  #order li:first-child{background:var(--accent-soft);outline:3px solid var(--gold)}
+  @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+  .rank{flex:none;width:2.2em;height:2.2em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;
+    background:var(--ink);color:var(--bg);font-size:clamp(1.2rem,3vw,2rem)}
+  #order li:first-child .rank{background:var(--gold);color:#3a2a00}
+  .who{flex:1;min-width:0;font-weight:800;font-size:clamp(1.4rem,4.4vw,3.2rem);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #order li:not(:first-child) .who{font-size:clamp(1.2rem,3.2vw,2.3rem)}
+  .diff{flex:none;color:var(--sub);font-size:clamp(.9rem,1.8vw,1.2rem);font-variant-numeric:tabular-nums}
+  .del{flex:none;border:none;background:none;color:var(--sub);font-size:1.3rem;padding:4px 8px;border-radius:8px}
+  #side{display:flex;flex-direction:column;padding:16px;overflow:auto;gap:14px}
+  .join{text-align:center}
+  .code{font-size:3rem;font-weight:800;letter-spacing:.12em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .qr{width:180px;max-width:100%;margin:8px auto 4px;background:#fff;border-radius:10px;padding:6px}
+  .qr svg{display:block;width:100%;height:auto}
+  .url{font-size:.72rem;color:var(--sub);word-break:break-all}
+  #players{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+  #players li{display:flex;align-items:center;gap:8px;font-size:.95rem;padding:4px 2px}
+  #players li.off{color:var(--sub)}
+  #players .pressed{margin-left:auto;font-size:.8rem;color:var(--accent);font-weight:700}
+  #players .kick{margin-left:auto;border:none;background:none;color:var(--sub);font-size:.8rem}
+  #players .pressed + .kick{margin-left:6px}
+  .none{color:var(--sub);font-size:.85rem}
+  footer{padding:0 16px 14px;display:flex;gap:10px;align-items:center}
+  #reset{flex:1;border:none;border-radius:16px;background:var(--accent);color:#fff;font-size:1.3rem;font-weight:800;padding:16px}
+  #reset:active{transform:scale(.98)}
+  #lockBtn{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:16px 18px;font-weight:700;white-space:nowrap}
+  #lockBtn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+  .hint{color:var(--sub);font-size:.75rem;white-space:nowrap}
+  @media (max-width:760px){
+    main{grid-template-columns:1fr;grid-template-rows:1fr auto}
+    #side{max-height:45vh}
+    .hint{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <a href="./">←</a>
+  <h1>🔔 早押し 親機</h1>
+  <span class="status"><span class="dot" id="liveDot"></span><span id="liveText">じゅんび中…</span></span>
+  <span class="sp"></span>
+  <button class="chip" id="soundBtn" aria-pressed="true">🔊 音</button>
+  <button class="chip" id="joinBtn" aria-pressed="true">参加の案内</button>
+</header>
+
+<main id="main">
+  <section id="board">
+    <h2>押した順</h2>
+    <div id="empty">押されるのを まっています</div>
+    <ol id="order"></ol>
+  </section>
+  <section id="side">
+    <div class="join">
+      <h2>子機で読みこむ</h2>
+      <div class="code" id="code">----</div>
+      <div class="qr" id="qr"></div>
+      <div class="url" id="url"></div>
+    </div>
+    <div>
+      <h2>参加者 <span id="count"></span></h2>
+      <ul id="players"></ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <button id="lockBtn" aria-pressed="false">🔒 受付ストップ</button>
+  <button id="reset">リセット（次の問題へ）</button>
+  <span class="hint">スペースキーでもリセット</span>
+</footer>
+
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="common.js"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var players = {};     // id -> {id, name, conn, last, online}
+  var order = [];       // [{id, name, at}]
+  var locked = false;
+  var peer = null, code = HY.lsGet("hy-host-code") || HY.newCode(), tries = 0;
+  var sound = HY.lsGet("hy-sound") !== false;
+
+  /* ---------- 音 ---------- */
+  var ac = null;
+  function unlockAudio(){
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (ac && ac.state === "suspended") ac.resume();
+  }
+  document.addEventListener("pointerdown", unlockAudio);
+  document.addEventListener("keydown", unlockAudio);
+  function beep(first){
+    if (!sound || !ac) return;
+    var t = ac.currentTime, notes = first ? [988, 1319] : [660];
+    notes.forEach(function(f, i){
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = "square"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + i * 0.12);
+      g.gain.exponentialRampToValueAtTime(first ? 0.25 : 0.12, t + i * 0.12 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.12 + (first ? 0.22 : 0.12));
+      o.connect(g); g.connect(ac.destination); o.start(t + i * 0.12); o.stop(t + i * 0.12 + 0.25);
+    });
+  }
+
+  /* ---------- 表示 ---------- */
+  function rankOf(id){ for (var i = 0; i < order.length; i++) if (order[i].id === id) return i + 1; return 0; }
+  function render(){
+    $("empty").style.display = order.length ? "none" : "";
+    $("order").innerHTML = order.map(function(o, i){
+      var diff = i === 0 ? "" : "+" + ((o.at - order[0].at) / 1000).toFixed(2) + "秒";
+      return '<li><span class="rank">' + (i + 1) + '</span><span class="who">' + HY.esc(o.name) + '</span>' +
+             '<span class="diff">' + diff + '</span><button class="del" data-id="' + HY.esc(o.id) + '" title="この人を消す">✕</button></li>';
+    }).join("");
+    var list = Object.keys(players).map(function(k){ return players[k]; });
+    list.sort(function(a, b){ return (b.online - a.online) || a.name.localeCompare(b.name, "ja"); });
+    var on = list.filter(function(p){ return p.online; }).length;
+    $("count").textContent = list.length ? "（" + on + "人）" : "";
+    $("players").innerHTML = list.length ? list.map(function(p){
+      var r = rankOf(p.id);
+      return '<li class="' + (p.online ? "" : "off") + '"><span class="dot' + (p.online ? " on" : "") + '"></span>' + HY.esc(p.name) +
+             (r ? '<span class="pressed">' + r + '番</span>' : "") +
+             (p.online ? "" : '<button class="kick" data-id="' + HY.esc(p.id) + '">けす</button>') + "</li>";
+    }).join("") : '<li class="none">まだだれも参加していません</li>';
+  }
+  function setLive(text, on){ $("liveText").textContent = text; $("liveDot").classList.toggle("on", !!on); }
+  function showJoin(){
+    var url = HY.appBase() + "ko.html?c=" + code;
+    $("code").textContent = code;
+    $("url").textContent = url;
+    $("qr").innerHTML = HY.qrSvg(url);
+  }
+
+  /* ---------- 子機とのやりとり ---------- */
+  function send(p, msg){ if (p && p.conn && p.conn.open) { try { p.conn.send(msg); } catch (e) {} } }
+  function sendState(p){ send(p, { t: "st", pressed: rankOf(p.id) > 0, locked: locked }); }
+  function broadcast(){ for (var k in players) sendState(players[k]); }
+
+  function onConn(conn){
+    var me = null;
+    conn.on("data", function(d){
+      if (!d || typeof d !== "object") return;
+      if (d.t === "hello" && d.id) {
+        var id = String(d.id).slice(0, 40), name = String(d.name || "なまえなし").slice(0, 20);
+        me = players[id] || (players[id] = { id: id });
+        if (me.conn && me.conn !== conn) { try { me.conn.close(); } catch (e) {} }
+        me.conn = conn; me.name = name; me.online = true; me.last = Date.now();
+        order.forEach(function(o){ if (o.id === id) o.name = name; });
+        sendState(me); render(); return;
+      }
+      if (!me || me.conn !== conn) return;
+      me.last = Date.now();
+      if (d.t === "press") {
+        if (!locked && !rankOf(me.id)) {
+          order.push({ id: me.id, name: me.name, at: performance.now() });
+          beep(order.length === 1); render();
+        }
+        sendState(me);
+      } else if (d.t === "cancel") {
+        var r = rankOf(me.id);
+        if (r) { order.splice(r - 1, 1); render(); }
+        sendState(me);
+      }
+    });
+    conn.on("close", function(){ if (me && me.conn === conn) { me.online = false; me.conn = null; render(); } });
+    conn.on("error", function(){});
+  }
+
+  // 生きているか確認（2秒ごと）
+  setInterval(function(){
+    var now = Date.now(), changed = false;
+    for (var k in players) {
+      var p = players[k];
+      if (!p.conn) continue;
+      send(p, { t: "ping" });
+      if (p.online && now - p.last > 7000) { p.online = false; changed = true; }
+      else if (!p.online && now - p.last <= 7000) { p.online = true; changed = true; }
+    }
+    if (changed) render();
+  }, 2000);
+
+  function listen(){
+    if (peer) { try { peer.destroy(); } catch (e) {} }
+    showJoin();
+    setLive("つないでいます…", false);
+    peer = new Peer(HY.peerIdOf(code), HY.peerOpts());
+    peer.on("open", function(){ tries = 0; HY.lsSet("hy-host-code", code); setLive("受付中（この画面を開いたままにしてね）", true); HY.keepAwake(); });
+    peer.on("connection", onConn);
+    peer.on("disconnected", function(){ setLive("つなぎなおしています…", false); setTimeout(function(){ if (peer && !peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch (e) {} }, 1000); });
+    peer.on("error", function(e){
+      var type = e && e.type;
+      if (type === "unavailable-id") {
+        // 開きなおした直前は、前の画面のコードがまだ残っていることがある → 少し待ってから。だめなら新しいコードに
+        tries++;
+        if (tries <= 4) { setLive("コードを確保しています…", false); setTimeout(listen, 2500); }
+        else { tries = 0; code = HY.newCode(); listen(); }
+      } else if (type === "network" || type === "server-error" || type === "socket-error" || type === "socket-closed") {
+        setLive("ネットにつながりません。つなぎなおしています…", false);
+        setTimeout(function(){ if (!peer || peer.destroyed) listen(); else if (peer.disconnected) try { peer.reconnect(); } catch (x) {} }, 3000);
+      }
+    });
+  }
+
+  /* ---------- 操作 ---------- */
+  function reset(){ order = []; render(); broadcast(); }
+  $("reset").addEventListener("click", reset);
+  $("lockBtn").addEventListener("click", function(){
+    locked = !locked;
+    this.setAttribute("aria-pressed", locked);
+    this.textContent = locked ? "🔓 受付を再開" : "🔒 受付ストップ";
+    broadcast();
+  });
+  $("order").addEventListener("click", function(e){
+    var b = e.target.closest(".del"); if (!b) return;
+    var r = rankOf(b.getAttribute("data-id")); if (!r) return;
+    var id = order[r - 1].id; order.splice(r - 1, 1); render(); sendState(players[id]);
+  });
+  $("players").addEventListener("click", function(e){
+    var b = e.target.closest(".kick"); if (!b) return;
+    delete players[b.getAttribute("data-id")]; render();
+  });
+  $("soundBtn").setAttribute("aria-pressed", sound);
+  $("soundBtn").addEventListener("click", function(){ sound = !sound; HY.lsSet("hy-sound", sound); this.setAttribute("aria-pressed", sound); this.textContent = sound ? "🔊 音" : "🔇 音"; });
+  $("soundBtn").textContent = sound ? "🔊 音" : "🔇 音";
+  $("joinBtn").addEventListener("click", function(){
+    var show = $("main").classList.toggle("nojoin"); this.setAttribute("aria-pressed", !show);
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.target.closest && e.target.closest("button") && (e.key === " " || e.key === "Enter")) return; // ボタン自体の操作に任せる
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); reset(); }
+  });
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState !== "visible") return;
+    if (!peer || peer.destroyed) listen(); else if (peer.disconnected) try { peer.reconnect(); } catch (e) {}
+  });
+
+  render();
+  listen();
+})();
+</script>
+</body>
+</html>
