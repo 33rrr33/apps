@@ -34,7 +34,6 @@
   #goBtn{width:100%;margin-top:20px;border:none;border-radius:14px;background:var(--accent);color:#fff;font-size:1.2rem;font-weight:800;padding:14px;cursor:pointer}
   #goBtn:disabled{opacity:.45}
   .err{color:var(--red);font-size:.85rem;min-height:1.3em;margin-top:8px;text-align:center}
-  .back{display:block;text-align:center;margin-top:14px;color:var(--sub);font-size:.85rem;text-decoration:none}
 
   /* ボタン画面 */
   .bar{display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:.9rem}
@@ -44,6 +43,7 @@
   #connText{color:var(--sub);white-space:nowrap}
   .sp{flex:1}
   #leave{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font-size:.8rem;color:var(--sub);cursor:pointer}
+  .main{flex:1;display:flex;flex-direction:column;min-height:0}
   .stage{flex:1;display:flex;align-items:center;justify-content:center;padding:8px 16px;min-height:0}
   #buzz{--s:min(78vw,52vh,440px);width:var(--s);height:var(--s);border-radius:50%;border:none;cursor:pointer;touch-action:manipulation;
     background:radial-gradient(circle at 35% 30%,#ff8a80,var(--red) 55%,var(--red-dark));color:#fff;
@@ -55,10 +55,31 @@
   @keyframes glow{to{box-shadow:0 calc(var(--s)*.01) 0 var(--lit-dark),0 0 calc(var(--s)*.06) rgba(255,200,61,.4)}}
   #buzz.locked,#buzz.offline{background:radial-gradient(circle at 35% 30%,#d8d2c8,#9d958a 60%,#6f685e);box-shadow:0 calc(var(--s)*.045) 0 #5c564e;
     font-size:calc(var(--s)*.1)}
-  .under{padding:8px 16px calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+  .side{padding:4px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px}
+  #rank{width:100%;max-width:440px;min-height:5.2em;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:.25em;
+    background:var(--panel);border:1px solid var(--line);color:var(--sub);font-weight:800;font-size:1.1rem;text-align:center;padding:8px 12px}
+  #rank b{font-size:3.2rem;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+  #rank.has{border:3px solid var(--ink);color:var(--ink)}
+  #rank.first{background:var(--lit);border-color:var(--lit-dark);color:#4a3500}
+  #rank.first b{color:#4a3500}
+  #rank .wait{font-weight:700;font-size:.95rem}
   #cancel{width:100%;max-width:440px;border:3px solid var(--ink);background:var(--panel);border-radius:18px;padding:16px;font-size:1.3rem;font-weight:800;cursor:pointer;touch-action:manipulation}
   #cancel:disabled{opacity:.3;cursor:default}
   #cancel:active:not(:disabled){transform:scale(.98)}
+  .codeShow{text-align:center;font-size:1rem;margin:4px 0 0;color:var(--sub)}
+  .codeShow b{font-size:1.6rem;letter-spacing:.15em;color:var(--ink)}
+  .needQr{text-align:center;color:var(--sub);font-size:.9rem;margin:0 0 4px}
+
+  /* iPad横向き：左に大きなボタン、右に順番と取り消し */
+  @media (orientation:landscape){
+    .main{flex-direction:row}
+    .stage{flex:1.35}
+    #buzz{--s:min(52vw,70vh,560px)}
+    .side{flex:1;justify-content:center;gap:18px;padding:12px 32px calc(16px + env(safe-area-inset-bottom)) 8px}
+    #rank{max-width:none;flex:0 1 auto;min-height:38vh;flex-direction:column;font-size:clamp(1.1rem,3vh,1.7rem);gap:0}
+    #rank b{font-size:clamp(4rem,20vh,10rem)}
+    #cancel{max-width:none;padding:22px;font-size:clamp(1.3rem,3.4vh,1.9rem)}
+  }
 </style>
 </head>
 <body>
@@ -68,11 +89,14 @@
     <h1>🔴 早押し 子機</h1>
     <label for="nameIn">なまえ</label>
     <input id="nameIn" maxlength="20" autocomplete="off" placeholder="れい：たろう／1班">
-    <label for="codeIn">親機のコード（4けた）</label>
-    <input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
+    <div id="codeArea">
+      <p class="needQr">親機の画面のQRコードを読みこむか、<br>親機に出ている4けたのコードを入れてね</p>
+      <label for="codeIn">親機のコード（4けた）</label>
+      <input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
+    </div>
+    <p class="codeShow" id="codeShow" hidden>親機 <b id="codeShowNum"></b> に参加します</p>
     <button id="goBtn">さんか</button>
     <div class="err" id="err"></div>
-    <a class="back" href="./">← もどる</a>
   </div>
 </div>
 
@@ -83,8 +107,13 @@
     <span class="dot" id="connDot"></span><span id="connText">つないでいます…</span>
     <button id="leave">やめる</button>
   </div>
-  <div class="stage"><button id="buzz" class="offline">つないでいます</button></div>
-  <div class="under"><button id="cancel" disabled>取り消し</button></div>
+  <div class="main">
+    <div class="stage"><button id="buzz" class="offline">つないでいます</button></div>
+    <div class="side">
+      <div id="rank"></div>
+      <button id="cancel" disabled>取り消し</button>
+    </div>
+  </div>
 </div>
 
 <script src="lib/peerjs.min.js"></script>
@@ -94,13 +123,14 @@
   var $ = function(id){ return document.getElementById(id); };
   var myId = HY.lsGet("hy-my-id") || HY.randId(); HY.lsSet("hy-my-id", myId);
   var name = HY.lsGet("hy-my-name") || "", code = "";
-  var peer = null, conn = null, connected = false, pressed = false, locked = false;
+  var peer = null, conn = null, connected = false, pressed = false, locked = false, rank = 0;
   var lastData = 0, retryTimer = null, active = false;
 
   /* ---------- 参加画面 ---------- */
   var urlCode = HY.cleanCode(new URLSearchParams(location.search).get("c"));
   $("nameIn").value = name;
   $("codeIn").value = urlCode || HY.lsGet("hy-last-code") || "";
+  if (urlCode) { $("codeArea").hidden = true; $("codeShow").hidden = false; $("codeShowNum").textContent = urlCode; }
   function show(id){ $("join").classList.toggle("on", id === "join"); $("play").classList.toggle("on", id === "play"); }
   function validate(){ $("goBtn").disabled = !($("nameIn").value.trim() && HY.cleanCode($("codeIn").value).length === 4); }
   $("nameIn").addEventListener("input", validate);
@@ -115,7 +145,7 @@
     HY.lsSet("hy-my-name", name); HY.lsSet("hy-last-code", code);
     $("myName").textContent = name;
     $("err").textContent = "";
-    active = true; pressed = false; locked = false;
+    active = true; pressed = false; locked = false; rank = 0;
     show("play"); paint(); connect(); HY.keepAwake();
   }
   $("leave").addEventListener("click", function(){
@@ -133,6 +163,11 @@
     b.textContent = !connected ? "つないでいます" : pressed ? "押した！" : locked ? "まってね" : "早押し";
     b.disabled = !connected || pressed || locked;
     $("cancel").disabled = !connected || !pressed;
+    var r = $("rank");
+    r.className = connected && pressed && rank ? (rank === 1 ? "has first" : "has") : "";
+    r.innerHTML = !connected ? "" :
+      pressed ? (rank ? "<span>あなたは</span><b>" + rank + "</b><span>番目</span>" : '<span class="wait">送っています…</span>') :
+      locked ? '<span class="wait">いまは押せません</span>' : '<span class="wait">押すと、ここに<br>何番目かが出ます</span>';
   }
 
   /* ---------- 親機とのやりとり ---------- */
@@ -185,7 +220,7 @@
       lastData = Date.now();
       if (d.t === "st") {
         if (!connected) { connected = true; setConn("つながっています", true); }
-        pressed = !!d.pressed; locked = !!d.locked; paint();
+        pressed = !!d.pressed; rank = d.rank | 0; locked = !!d.locked; paint();
       }
     });
     c.on("close", function(){ clearTimeout(guard); if (conn === c) { conn = null; connected = false; paint(); setConn("つなぎなおしています…", false); retry(1000); } });
@@ -202,7 +237,7 @@
   /* ---------- ボタン ---------- */
   function press(){
     if (!connected || pressed || locked || !conn) return;
-    pressed = true; paint();
+    pressed = true; rank = 0; paint();
     try { conn.send({ t: "press" }); } catch (e) {}
     if (navigator.vibrate) navigator.vibrate(60);
   }
@@ -211,7 +246,7 @@
   $("buzz").addEventListener("keydown", function(e){ if (e.key === " " || e.key === "Enter") { e.preventDefault(); press(); } });
   $("cancel").addEventListener("click", function(){
     if (!connected || !pressed || !conn) return;
-    pressed = false; paint();
+    pressed = false; rank = 0; paint();
     try { conn.send({ t: "cancel" }); } catch (e) {}
   });
   document.addEventListener("keydown", function(e){

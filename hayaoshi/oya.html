@@ -75,7 +75,7 @@
 </head>
 <body>
 <header>
-  <a href="./">←</a>
+  <a href="../" title="アプリ一覧へ">←</a>
   <h1>🔔 早押し 親機</h1>
   <span class="status"><span class="dot" id="liveDot"></span><span id="liveText">じゅんび中…</span></span>
   <span class="sp"></span>
@@ -172,7 +172,7 @@
 
   /* ---------- 子機とのやりとり ---------- */
   function send(p, msg){ if (p && p.conn && p.conn.open) { try { p.conn.send(msg); } catch (e) {} } }
-  function sendState(p){ send(p, { t: "st", pressed: rankOf(p.id) > 0, locked: locked }); }
+  function sendState(p){ var r = rankOf(p.id); send(p, { t: "st", pressed: r > 0, rank: r, locked: locked }); }
   function broadcast(){ for (var k in players) sendState(players[k]); }
 
   function onConn(conn){
@@ -192,13 +192,12 @@
       if (d.t === "press") {
         if (!locked && !rankOf(me.id)) {
           order.push({ id: me.id, name: me.name, at: performance.now() });
-          beep(order.length === 1); render();
-        }
-        sendState(me);
+          beep(order.length === 1); render(); broadcast();
+        } else sendState(me);
       } else if (d.t === "cancel") {
         var r = rankOf(me.id);
-        if (r) { order.splice(r - 1, 1); render(); }
-        sendState(me);
+        if (r) { order.splice(r - 1, 1); render(); broadcast(); }
+        else sendState(me);
       }
     });
     conn.on("close", function(){ if (me && me.conn === conn) { me.online = false; me.conn = null; render(); } });
@@ -252,7 +251,7 @@
   $("order").addEventListener("click", function(e){
     var b = e.target.closest(".del"); if (!b) return;
     var r = rankOf(b.getAttribute("data-id")); if (!r) return;
-    var id = order[r - 1].id; order.splice(r - 1, 1); render(); sendState(players[id]);
+    order.splice(r - 1, 1); render(); broadcast();
   });
   $("players").addEventListener("click", function(e){
     var b = e.target.closest(".kick"); if (!b) return;
