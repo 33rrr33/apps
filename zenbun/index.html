@@ -12,7 +12,6 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js"></script>
 <style id="pageStyle">@page{size:297mm 210mm;margin:0}</style>
 <style>
   :root{--bg:#f5f2ec;--panel:#fff;--ink:#2f2a24;--sub:#7c7367;--line:#e6ded0;--accent:#c96f3f;--accent-soft:#fbeee4;--ng:#c0392b;--shadow:0 2px 12px rgba(90,70,40,.08)}
@@ -121,7 +120,7 @@
       <label><input type="checkbox" id="oAuto"> 自動でつける<span class="sub" style="margin-left:2px">（辞書を読み込みます）</span></label>
     </div>
     <p class="sub" id="shInfo" style="margin:8px 0 0"></p>
-    <p class="sub" style="margin:4px 0 0;opacity:.5;font-size:.72rem">版 2026-11-30b</p>
+    <p class="sub" style="margin:4px 0 0;opacity:.5;font-size:.72rem">版 2026-11-30c</p>
   </div>
   <div id="prev"><div id="sheets"></div></div>
 </section>
@@ -209,7 +208,43 @@ function openSheet(id){ cur=id; var o=DB.opt||{};
   DB.opt={paper:$("oPaper").value, dan:+$("oDan").value, pages:+$("oPages").value, size:$("oSize").value, lno:$("oLno").checked, pno:$("oPno").checked, ruby:$("oRuby").checked, auto:$("oAuto").checked}; save(); build(); }); });
 
 /* ---------- 自動ふりがな（kuromoji・CDN） ---------- */
-var TOK=null, TOKloading=false, RUBYCACHE={}, TOKCACHE=null, TOKKEY="";
+var RUBYCACHE={}, TOKCACHE=null, TOKKEY="";
+/* ふりがな生成は Web Worker（別スレッド）で行い、辞書の読み込み・解凍で画面が固まらないようにする */
+var RW_SRC=[
+'importScripts("https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js");',
+'var TK=null;',
+'function kataToHira(s){return (s||"").replace(/[ァ-ヶ]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-96);});}',
+'function hasKanji(s){return /[㐀-鿿豈-﫿々〆ヵヶ]/.test(s);}',
+'function alignRuby(surface,reading){if(!reading||!hasKanji(surface))return surface;var s=surface,r=reading,tail="",head="";while(s&&r&&!hasKanji(s.slice(-1))&&kataToHira(s.slice(-1))===r.slice(-1)){tail=s.slice(-1)+tail;s=s.slice(0,-1);r=r.slice(0,-1);}while(s&&r&&!hasKanji(s.charAt(0))&&kataToHira(s.charAt(0))===r.charAt(0)){head+=s.charAt(0);s=s.slice(1);r=r.slice(1);}if(!s)return surface;if(!r)return head+s+tail;return head+"｜"+s+"《"+r+"》"+tail;}',
+'function conv(p){if(/[《｜]/.test(p))return p;try{return TK.tokenize(p).map(function(tk){return alignRuby(tk.surface_form,kataToHira(tk.reading&&tk.reading!=="*"?tk.reading:""));}).join("");}catch(e){return p;}}',
+'onmessage=function(e){var d=e.data;if(d.type==="init"){if(TK){postMessage({type:"ready"});return;}kuromoji.builder({dicPath:d.dicPath}).build(function(err,tk){if(err||!tk){postMessage({type:"error"});return;}TK=tk;postMessage({type:"ready"});});}else if(d.type==="convert"){postMessage({type:"result",id:d.id,out:d.paras.map(conv)});}};'
+].join("\n");
+var RWORKER=null, RWSTATE="none", RWREQ={}, RWID=0, RWPENDING=false;
+function rubyFail(){ RWSTATE="failed"; $("oAuto").checked=false; if(DB.opt){DB.opt.auto=false; save();} build(); $("shInfo").textContent="ふりがな辞書を読み込めませんでした（ネット接続を確認してください）。手動のルビ《》は使えます。"; }
+function startRubyWorker(){
+  if(RWORKER||RWSTATE==="failed") return;
+  try{ RWORKER=new Worker(URL.createObjectURL(new Blob([RW_SRC],{type:"text/javascript"}))); }
+  catch(e){ RWSTATE="failed"; $("oAuto").checked=false; return; }
+  RWSTATE="loading";
+  RWORKER.onmessage=function(e){ var d=e.data;
+    if(d.type==="ready"){ RWSTATE="ready"; build(); }
+    else if(d.type==="error"){ rubyFail(); }
+    else if(d.type==="result"){ var cb=RWREQ[d.id]; delete RWREQ[d.id]; if(cb) cb(d.out); }
+  };
+  RWORKER.onerror=function(){ rubyFail(); };
+  RWORKER.postMessage({type:"init", dicPath:"https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/"});
+}
+function rawParas(t){ return t.body.split("\n").filter(function(p){return p.trim();}).map(function(p){return p.replace(/^[ 　]+/,"");}); }
+// 未変換の段落をワーカーへ依頼し、終わったら再描画（本文はその間も表示され続ける）
+function requestRuby(paras){
+  if(RWPENDING) return;
+  var uniq=[], seen={};
+  paras.forEach(function(p){ if(!/[《｜]/.test(p) && RUBYCACHE[p]===undefined && !seen[p]){ seen[p]=1; uniq.push(p); } });
+  if(!uniq.length) return;
+  RWPENDING=true; var id=++RWID;
+  RWREQ[id]=function(out){ RWPENDING=false; uniq.forEach(function(p,i){ RUBYCACHE[p]=out[i]; }); build(); };
+  RWORKER.postMessage({type:"convert", id:id, paras:uniq});
+}
 function kataToHira(s){ return (s||"").replace(/[ァ-ヶ]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-96);}); }
 function hasKanji(s){ return /[㐀-鿿豈-﫿々〆ヵヶ]/.test(s); }
 // 1トークン（表層形＋読み）を ｜漢字《よみ》 形式へ。送りがなは漢字の外に出す
@@ -222,26 +257,11 @@ function alignRuby(surface, reading){
   if(!r) return head+s+tail;
   return head+"｜"+s+"《"+r+"》"+tail;
 }
-// 1段落ぶんを自動ルビつきテキストに（手動ルビ《》がある段落はそのまま）
+// 1段落ぶん：キャッシュにあれば自動ルビ付き、なければそのまま（ワーカーの生成待ち）
 function autoRubyPara(p){
-  if(RUBYCACHE[p]!==undefined) return RUBYCACHE[p];
-  var out=p;
-  if(!/[《｜]/.test(p) && TOK){
-    try{ out=TOK.tokenize(p).map(function(tk){ return alignRuby(tk.surface_form, kataToHira(tk.reading&&tk.reading!=="*"?tk.reading:"")); }).join(""); }
-    catch(e){ out=p; }
-  }
-  RUBYCACHE[p]=out; return out;
-}
-function ensureTokenizer(){
-  if(TOK||TOKloading) return;
-  if(typeof kuromoji==="undefined"){ $("shInfo").textContent="ふりがな辞書を読み込めませんでした（ネット接続を確認してください）。手動のルビ《》は使えます。"; $("oAuto").checked=false; return; }
-  TOKloading=true;
-  $("shInfo").textContent="ふりがな辞書を読み込み中…（初回だけ少し時間がかかります）";
-  kuromoji.builder({dicPath:"https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/"}).build(function(err,tk){
-    TOKloading=false;
-    if(err||!tk){ $("oAuto").checked=false; if(DB.opt){DB.opt.auto=false; save();} build(); $("shInfo").textContent="ふりがな辞書を読み込めませんでした（ネット接続を確認してください）。手動のルビ《》は使えます。"; return; }
-    TOK=tk; RUBYCACHE={}; build();
-  });
+  if(/[《｜]/.test(p)) return p;
+  var c=RUBYCACHE[p];
+  return c===undefined ? p : c;
 }
 
 // 本文を字句解析して段落ごとのマス列にする（重い処理。フォントサイズに依存しないので1回だけ）
@@ -295,9 +315,12 @@ function build(){
   var t=getT(cur); if (!t) return;
   var paper=PAPER[$("oPaper").value], target=+$("oPages").value, ruby=$("oRuby").checked, dan=+$("oDan").value||1;
   var auto=$("oAuto").checked;
-  if (auto && !TOK){ ensureTokenizer(); auto=$("oAuto").checked; }  // 裏で辞書を読み込む（本文は先に表示する）
-  var useAuto = auto && !!TOK;
-  var waiting = auto && !TOK && TOKloading; // 辞書の読み込み待ち（ふりがなは後から付く）
+  if (auto && RWSTATE==="none") startRubyWorker();   // 別スレッドで辞書を準備（UIは止めない）
+  var paras = auto ? rawParas(t) : null;
+  var pending = auto && RWSTATE==="ready" && paras.some(function(p){ return !/[《｜]/.test(p) && RUBYCACHE[p]===undefined; });
+  if (pending) requestRuby(paras);                   // 変換を依頼（本文は今すぐ表示、できたら再描画）
+  var useAuto = auto && RWSTATE==="ready" && !pending;
+  var waiting = auto && (RWSTATE==="loading" || pending); // ふりがな準備待ち（本文は先に表示）
   $("oSizeL").classList.toggle("hidden", target!==0);
   $("pageStyle").textContent="@page{size:"+paper[0]+"mm "+paper[1]+"mm;margin:0}";
   // 字句解析は (本文・ふりがな表示・自動) が同じなら使い回す（用紙/段/枚数だけの変更では解析し直さない）
@@ -312,7 +335,7 @@ function build(){
     if (!L) L=layoutFrom(tok, 6, paper, dan);
   }
   $("shTitle").textContent=t.title||"（題名なし）";
-  $("shInfo").textContent="文字の大きさ "+L.fs+"pt ・ 1行 "+L.per+"字 ・ "+L.dan+"段 ・ "+L.lines+"行 ・ "+L.pages+"枚"+(L.fs<9?"　※文字が小さいので、用紙を大きくするか枚数をふやすと読みやすくなります":"")+(waiting?"　※ふりがな辞書を読み込み中…（読み込めたら自動でつきます）":"");
+  $("shInfo").textContent="文字の大きさ "+L.fs+"pt ・ 1行 "+L.per+"字 ・ "+L.dan+"段 ・ "+L.lines+"行 ・ "+L.pages+"枚"+(L.fs<9?"　※文字が小さいので、用紙を大きくするか枚数をふやすと読みやすくなります":"")+(waiting?"　※ふりがなを準備中…（できたら自動でつきます・操作はそのままできます）":"");
   var lno=$("oLno").checked, pno=$("oPno").checked, html="";
   var colH=(L.per*L.fsmm).toFixed(2);
   for (var pg=0; pg<L.pageList.length; pg++){
