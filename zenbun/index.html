@@ -208,7 +208,7 @@ function openSheet(id){ cur=id; var o=DB.opt||{};
   DB.opt={paper:$("oPaper").value, dan:+$("oDan").value, pages:+$("oPages").value, size:$("oSize").value, lno:$("oLno").checked, pno:$("oPno").checked, ruby:$("oRuby").checked, auto:$("oAuto").checked}; save(); build(); }); });
 
 /* ---------- 自動ふりがな（kuromoji・CDN） ---------- */
-var TOK=null, TOKloading=false, RUBYCACHE={};
+var TOK=null, TOKloading=false, RUBYCACHE={}, TOKCACHE=null, TOKKEY="";
 function kataToHira(s){ return (s||"").replace(/[ァ-ヶ]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-96);}); }
 function hasKanji(s){ return /[㐀-鿿豈-﫿々〆ヵヶ]/.test(s); }
 // 1トークン（表層形＋読み）を ｜漢字《よみ》 形式へ。送りがなは漢字の外に出す
@@ -243,8 +243,19 @@ function ensureTokenizer(){
   });
 }
 
-// 文字の大きさ fs(pt)・段数 dan で、ページ/段ごとの行のならびをつくる
-function layout(t, fs, paper, ruby, dan, useAuto){
+// 本文を字句解析して段落ごとのマス列にする（重い処理。フォントサイズに依存しないので1回だけ）
+function tokenizeAll(t, ruby, useAuto){
+  var paras=[];
+  t.body.split("\n").forEach(function(p){
+    if (!p.trim()){ return; }
+    var raw=p.replace(/^[ 　]+/,"");
+    var src=useAuto?autoRubyPara(raw):raw;
+    paras.push([{b:"　"}].concat(tokenize(src, ruby)));
+  });
+  return {title:esc(zen(t.title||"")), author:t.author?esc(zen(t.author)):"", paras:paras, ruby:ruby};
+}
+// 字句解析済み tok を、文字サイズ fs・段数 dan で ページ/段ごとに割りつける（軽い処理）
+function layoutFrom(tok, fs, paper, dan){
   dan=Math.max(1, dan||1);
   var W=paper[0], H=paper[1], mt=16, mb=16, ml=12, mr=12, gap=12;
   var fsmm=fs*PT, pitch=fsmm*LH;
@@ -252,17 +263,13 @@ function layout(t, fs, paper, ruby, dan, useAuto){
   var per=Math.max(4, Math.floor(tierH/fsmm));         // 1行に入る字数（段の高さで決まる）
   var perTier=Math.max(3, Math.floor((W-ml-mr)/pitch)); // 1段に入る行数（紙の幅で決まる）
   var cols=[];
-  cols.push({kind:"ttl", html:esc(zen(t.title||"")), size:fs*1.4});
-  if (t.author) cols.push({kind:"au", html:esc(zen(t.author)), size:fs});
+  cols.push({kind:"ttl", html:tok.title, size:fs*1.4});
+  if (tok.author) cols.push({kind:"au", html:tok.author, size:fs});
   cols.push({kind:"gap"});
   var lineNo=0, paraNo=0;
-  t.body.split("\n").forEach(function(p){
-    if (!p.trim()){ return; }
+  tok.paras.forEach(function(tokens){
     paraNo++;
-    var raw=p.replace(/^[ 　]+/,"");
-    var src=useAuto?autoRubyPara(raw):raw;
-    var tokens=[{b:"　"}].concat(tokenize(src, ruby));
-    wrapPara(tokens, per).forEach(function(line,i){ lineNo++; cols.push({kind:"line", html:lineHTML(line, ruby), no:lineNo, para:i===0?paraNo:0}); });
+    wrapPara(tokens, per).forEach(function(line,i){ lineNo++; cols.push({kind:"line", html:lineHTML(line, tok.ruby), no:lineNo, para:i===0?paraNo:0}); });
   });
   // 行を「ページ → 段」に割りつける（各段は右→左、段は上→下）
   var avail=W-ml-mr, pageList=[], idx=0, guard=0;
@@ -292,11 +299,16 @@ function build(){
   var waiting = auto && !TOK && TOKloading; // 辞書の読み込み待ち（ふりがなは後から付く）
   $("oSizeL").classList.toggle("hidden", target!==0);
   $("pageStyle").textContent="@page{size:"+paper[0]+"mm "+paper[1]+"mm;margin:0}";
+  // 字句解析は (本文・ふりがな表示・自動) が同じなら使い回す（用紙/段/枚数だけの変更では解析し直さない）
+  var tkey=cur+"|"+ruby+"|"+useAuto+"|"+(t.updated||"");
+  var tok; if (TOKKEY===tkey && TOKCACHE){ tok=TOKCACHE; } else { tok=tokenizeAll(t, ruby, useAuto); TOKCACHE=tok; TOKKEY=tkey; }
   var L;
-  if (target===0) L=layout(t, +$("oSize").value, paper, ruby, dan, useAuto);
-  else { // 枚数におさまる いちばん大きい文字
-    var fs=20; L=layout(t, fs, paper, ruby, dan, useAuto);
-    while (L.pages>target && fs>6){ fs-=0.5; L=layout(t, fs, paper, ruby, dan, useAuto); }
+  if (target===0) L=layoutFrom(tok, +$("oSize").value, paper, dan);
+  else { // 枚数におさまる いちばん大きい文字を二分探索（6.0〜20.0pt・0.5刻み）
+    var loI=12, hiI=40; L=null;
+    while (loI<=hiI){ var mid=(loI+hiI)>>1, Lm=layoutFrom(tok, mid/2, paper, dan);
+      if (Lm.pages<=target){ L=Lm; loI=mid+1; } else { hiI=mid-1; } }
+    if (!L) L=layoutFrom(tok, 6, paper, dan);
   }
   $("shTitle").textContent=t.title||"（題名なし）";
   $("shInfo").textContent="文字の大きさ "+L.fs+"pt ・ 1行 "+L.per+"字 ・ "+L.dan+"段 ・ "+L.lines+"行 ・ "+L.pages+"枚"+(L.fs<9?"　※文字が小さいので、用紙を大きくするか枚数をふやすと読みやすくなります":"")+(waiting?"　※ふりがな辞書を読み込み中…（読み込めたら自動でつきます）":"");
