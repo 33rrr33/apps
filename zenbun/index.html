@@ -287,8 +287,9 @@ function build(){
   var t=getT(cur); if (!t) return;
   var paper=PAPER[$("oPaper").value], target=+$("oPages").value, ruby=$("oRuby").checked, dan=+$("oDan").value||1;
   var auto=$("oAuto").checked;
-  if (auto && !TOK){ ensureTokenizer(); if (TOKloading) return; auto=$("oAuto").checked; }
+  if (auto && !TOK){ ensureTokenizer(); auto=$("oAuto").checked; }  // 裏で辞書を読み込む（本文は先に表示する）
   var useAuto = auto && !!TOK;
+  var waiting = auto && !TOK && TOKloading; // 辞書の読み込み待ち（ふりがなは後から付く）
   $("oSizeL").classList.toggle("hidden", target!==0);
   $("pageStyle").textContent="@page{size:"+paper[0]+"mm "+paper[1]+"mm;margin:0}";
   var L;
@@ -298,7 +299,7 @@ function build(){
     while (L.pages>target && fs>6){ fs-=0.5; L=layout(t, fs, paper, ruby, dan, useAuto); }
   }
   $("shTitle").textContent=t.title||"（題名なし）";
-  $("shInfo").textContent="文字の大きさ "+L.fs+"pt ・ 1行 "+L.per+"字 ・ "+L.dan+"段 ・ "+L.lines+"行 ・ "+L.pages+"枚"+(L.fs<9?"　※文字が小さいので、用紙を大きくするか枚数をふやすと読みやすくなります":"");
+  $("shInfo").textContent="文字の大きさ "+L.fs+"pt ・ 1行 "+L.per+"字 ・ "+L.dan+"段 ・ "+L.lines+"行 ・ "+L.pages+"枚"+(L.fs<9?"　※文字が小さいので、用紙を大きくするか枚数をふやすと読みやすくなります":"")+(waiting?"　※ふりがな辞書を読み込み中…（読み込めたら自動でつきます）":"");
   var lno=$("oLno").checked, pno=$("oPno").checked, html="";
   var colH=(L.per*L.fsmm).toFixed(2);
   for (var pg=0; pg<L.pageList.length; pg++){
