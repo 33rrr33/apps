@@ -53,6 +53,8 @@
   .pno{position:absolute;left:50%;transform:translateX(-50%);font-family:sans-serif;color:#888;writing-mode:horizontal-tb;white-space:nowrap}
   .pgno{position:absolute;bottom:4mm;left:0;right:0;text-align:center;font-size:9pt;color:#999;font-family:sans-serif}
   ruby rt{font-size:.5em}
+  #prev ruby{cursor:pointer}
+  @media screen{#prev ruby:hover rt{color:var(--accent)}#prev ruby:hover{outline:1px dashed var(--accent);outline-offset:1px}}
   .hint{background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-size:.88rem}
   @media print{
     html,body{background:#fff!important;padding:0!important;margin:0!important}
@@ -120,7 +122,8 @@
       <label><input type="checkbox" id="oAuto"> 自動でつける<span class="sub" style="margin-left:2px">（辞書を読み込みます）</span></label>
     </div>
     <p class="sub" id="shInfo" style="margin:8px 0 0"></p>
-    <p class="sub" style="margin:4px 0 0;opacity:.5;font-size:.72rem">版 2026-11-30c</p>
+    <p class="sub" id="rubyHint" style="margin:4px 0 0">💡 ふりがなをタップすると、その文章だけ読みを直せます（空にすると消えます）。</p>
+    <p class="sub" style="margin:4px 0 0;opacity:.5;font-size:.72rem">版 2026-11-30d</p>
   </div>
   <div id="prev"><div id="sheets"></div></div>
 </section>
@@ -193,7 +196,16 @@ function wrapPara(tokens, per){
   lines.push(line);
   return lines;
 }
-function lineHTML(line, ruby){ return line.map(function(t){ return t.r && ruby ? "<ruby>"+esc(t.b)+"<rt>"+esc(t.r)+"</rt></ruby>" : esc(t.b); }).join(""); }
+function lineHTML(line, ruby){ return line.map(function(t){ return t.r && ruby ? "<ruby data-b=\""+esc(t.b)+"\">"+esc(t.b)+"<rt>"+esc(t.r)+"</rt></ruby>" : esc(t.b); }).join(""); }
+// ふりがなの直し（この文章だけの読みの上書き）。 ｜語《よみ》 / 語《よみ》 の読みを置きかえ、空なら消す
+function applyOverrides(s, ov){
+  if(!ov) return s;
+  return s.replace(/｜([^｜《》]+)《[^》]+》|([㐀-鿿々〆ヵヶ]+)《[^》]+》/g, function(m, b1, b2){
+    var base=b1||b2;
+    if(ov.hasOwnProperty(base)){ var nv=ov[base]; return nv==="" ? base : "｜"+base+"《"+nv+"》"; }
+    return m;
+  });
+}
 
 /* ---------- シートをつくる ---------- */
 var PAPER={A4L:[297,210],B4L:[364,257],A3L:[420,297],A4P:[210,297]};
@@ -206,6 +218,20 @@ function openSheet(id){ cur=id; var o=DB.opt||{};
 }
 ["oPaper","oDan","oPages","oSize","oLno","oPno","oRuby","oAuto"].forEach(function(k){ $(k).addEventListener("change", function(){
   DB.opt={paper:$("oPaper").value, dan:+$("oDan").value, pages:+$("oPages").value, size:$("oSize").value, lno:$("oLno").checked, pno:$("oPno").checked, ruby:$("oRuby").checked, auto:$("oAuto").checked}; save(); build(); }); });
+// プレビューのふりがなをタップして、その文章だけ読みを直す（空にすると消す）
+$("sheets").addEventListener("click", function(e){
+  var el=e.target, r=null;
+  while(el && el!==this){ if(el.tagName==="RUBY"){ r=el; break; } el=el.parentNode; }
+  if(!r) return;
+  var base=r.getAttribute("data-b"); if(base===null) return;
+  var t=getT(cur); if(!t) return;
+  var rt=r.querySelector("rt"), now=rt?rt.textContent:"";
+  var v=prompt("「"+base+"」のふりがなを直す（空にすると消します）", now);
+  if(v===null) return;              // キャンセル
+  v=v.replace(/\s+/g,"");
+  if(v===now) return;               // 変更なし
+  t.ruby=t.ruby||{}; t.ruby[base]=v; save(); build();
+});
 
 /* ---------- 自動ふりがな（kuromoji・CDN） ---------- */
 var RUBYCACHE={}, TOKCACHE=null, TOKKEY="";
@@ -271,6 +297,7 @@ function tokenizeAll(t, ruby, useAuto){
     if (!p.trim()){ return; }
     var raw=p.replace(/^[ 　]+/,"");
     var src=useAuto?autoRubyPara(raw):raw;
+    src=applyOverrides(src, t.ruby);   // この文章で直したふりがなを反映
     paras.push([{b:"　"}].concat(tokenize(src, ruby)));
   });
   return {title:esc(zen(t.title||"")), author:t.author?esc(zen(t.author)):"", paras:paras, ruby:ruby};
@@ -324,7 +351,7 @@ function build(){
   $("oSizeL").classList.toggle("hidden", target!==0);
   $("pageStyle").textContent="@page{size:"+paper[0]+"mm "+paper[1]+"mm;margin:0}";
   // 字句解析は (本文・ふりがな表示・自動) が同じなら使い回す（用紙/段/枚数だけの変更では解析し直さない）
-  var tkey=cur+"|"+ruby+"|"+useAuto+"|"+(t.updated||"");
+  var tkey=cur+"|"+ruby+"|"+useAuto+"|"+(t.updated||"")+"|"+JSON.stringify(t.ruby||{});
   var tok; if (TOKKEY===tkey && TOKCACHE){ tok=TOKCACHE; } else { tok=tokenizeAll(t, ruby, useAuto); TOKCACHE=tok; TOKKEY=tkey; }
   var L;
   if (target===0) L=layoutFrom(tok, +$("oSize").value, paper, dan);
