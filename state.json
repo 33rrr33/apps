@@ -1065,7 +1065,7 @@
     "title": "設定アプリに赤い①が付いたままの人へ… #Shorts",
     "made": "2026-11-29",
     "comment": "あなたの設定アプリ、赤い①付いてませんでしたか？👇「付いてた」「なかった」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
-    "comment_posted": false,
+    "comment_posted": true,
     "layout": "rec",
     "publish_at": "2026-12-01T06:00:00+09:00",
     "hook_type": "疑問型",
@@ -1087,6 +1087,24 @@
     "layout": "rec",
     "publish_at": "2026-12-02T12:00:00+09:00",
     "hook_type": "即効型",
+    "format": "13秒1ネタ",
+    "first_frame": "超拡大＋赤丸"
+   },
+   "2026-12-03T06:00": {
+    "kind": "short",
+    "series_key": "b20261202_second",
+    "theme": "iPhone隠し神機能",
+    "num": 2,
+    "disp_num": 17,
+    "episode": "episodes/b20261202_second/ep02_lock_cc.py",
+    "id": "49y0swK_c-A",
+    "title": "ロック画面から機内モードにできる人、盗まれたら危ない… #Shorts",
+    "made": "2026-12-01",
+    "comment": "あなたのiPhone、ロック中でもコントロールセンター開けませんでしたか？👇「開けた」「開けなかった」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
+    "comment_posted": false,
+    "layout": "rec",
+    "publish_at": "2026-12-03T06:00:00+09:00",
+    "hook_type": "疑問型",
     "format": "13秒1ネタ",
     "first_frame": "超拡大＋赤丸"
    }
