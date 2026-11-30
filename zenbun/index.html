@@ -118,7 +118,7 @@
       <label><input type="checkbox" id="oLno" checked> 行番号（5行ごと）</label>
       <label><input type="checkbox" id="oPno"> 段落番号</label>
       <label><input type="checkbox" id="oRuby" checked> ふりがな</label>
-      <label><input type="checkbox" id="oAuto" checked> 自動でつける</label>
+      <label><input type="checkbox" id="oAuto"> 自動でつける<span class="sub" style="margin-left:2px">（辞書を読み込みます）</span></label>
     </div>
     <p class="sub" id="shInfo" style="margin:8px 0 0"></p>
   </div>
@@ -201,7 +201,7 @@ var PT=0.3528; // 1pt = 0.3528mm
 var LH=1.75;   // 行の間かく（文字の大きさの何倍）
 function openSheet(id){ cur=id; var o=DB.opt||{};
   $("oPaper").value=o.paper||"A4L"; $("oDan").value=String(o.dan||1); $("oPages").value=(o.pages===undefined?"1":String(o.pages)); $("oSize").value=o.size||"12";
-  $("oLno").checked=o.lno!==false; $("oPno").checked=!!o.pno; $("oRuby").checked=o.ruby!==false; $("oAuto").checked=o.auto!==false;
+  $("oLno").checked=o.lno!==false; $("oPno").checked=!!o.pno; $("oRuby").checked=o.ruby!==false; $("oAuto").checked=!!o.auto;
   go("sheet"); build();
 }
 ["oPaper","oDan","oPages","oSize","oLno","oPno","oRuby","oAuto"].forEach(function(k){ $(k).addEventListener("change", function(){
