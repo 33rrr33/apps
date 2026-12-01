@@ -70,6 +70,25 @@
             justify-content: center;
             transition: color 0.12s ease-out;
         }
+        /* 画面を固定（ページ全体はスクロールしない。ドラムだけ回せる） */
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+        body {
+            position: fixed;
+            inset: 0;
+        }
+        .tab-panel { overflow: hidden; }
+        /* 背の低い画面では詰めて表示 */
+        @media (max-height: 620px) {
+            .habit-desc { display: none !important; }
+            .compact-hide { display: none !important; }
+            #drum-box { min-height: 90px !important; }
+            #checklist-container { gap: 4px !important; }
+            #checklist-container > button { padding-top: 4px !important; padding-bottom: 4px !important; }
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen" style="padding-bottom: calc(72px + env(safe-area-inset-bottom));">
@@ -162,7 +181,7 @@
                 </div>
 
                 <!-- 2連ドラムロールピッカー本体 -->
-                <div id="drum-box" class="relative flex-1 bg-white rounded-2xl border border-slate-200 shadow-inner overflow-hidden mb-3 select-none" style="min-height: 154px;">
+                <div id="drum-box" class="relative flex-1 bg-white rounded-2xl border border-slate-200 shadow-inner overflow-hidden mb-3 select-none" style="min-height: 110px;">
                     <!-- 中央の選択ハイライト枠 -->
                     <div class="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 h-[44px] bg-brand-50/90 border-y-2 border-brand-500 rounded-xl z-0 flex items-center justify-between px-4">
                         <span class="text-[10px] font-bold text-brand-600/70 tracking-wider">▶</span>
@@ -220,7 +239,7 @@
                         <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
                             <span>🛡️</span> 本日の満腹ストレス対策
                         </h2>
-                        <p class="text-[11px] text-slate-500 mt-0.5">夜の「お茶碗1杯」でも満足できる習慣</p>
+                        <p class="compact-hide text-[11px] text-slate-500 mt-0.5">夜の「お茶碗1杯」でも満足できる習慣</p>
                     </div>
                     <div class="text-right shrink-0">
                         <div class="text-xs text-slate-500 font-bold">満腹スコア</div>
@@ -713,7 +732,7 @@
                             <span class="text-[10px] font-bold px-1.5 rounded whitespace-nowrap shrink-0 ${
                                 isChecked ? 'bg-brand-200/70 text-brand-900' : 'bg-slate-100 text-slate-600'
                             }">${item.time}</span>
-                            <span class="text-[11px] ${isChecked ? 'text-brand-800' : 'text-slate-500'} truncate">${item.desc}</span>
+                            <span class="habit-desc text-[11px] ${isChecked ? 'text-brand-800' : 'text-slate-500'} truncate">${item.desc}</span>
                         </div>
                     </div>
                     <div class="text-xs font-num font-bold shrink-0 ${isChecked ? 'text-brand-600' : 'text-slate-400'}">
@@ -831,7 +850,7 @@
             const bodyPB = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
             const mainPT = parseFloat(getComputedStyle(main).paddingTop) || 0;
             const avail = window.innerHeight - header.offsetHeight - mainPT - bodyPB - 10;
-            panel.style.minHeight = avail > 0 ? `${avail}px` : '';
+            panel.style.height = avail > 0 ? `${avail}px` : '';
             if (panel.dataset.panel !== 'record') return;
             // ドラムの上下の余白を「(枠の高さ − 1行分) ÷ 2」にして、真ん中に選択行が来るように
             const box = document.getElementById('drum-box');
@@ -856,6 +875,11 @@
             fitLayout();
             if (name === 'graph') renderWeightChart();
         }
+
+        // iPhoneでページが引っぱられて動く（バウンド）のを止める。ドラムの中だけは指で回せる
+        document.addEventListener('touchmove', (e) => {
+            if (!e.target.closest('.drum-scroll')) e.preventDefault();
+        }, { passive: false });
 
         document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
