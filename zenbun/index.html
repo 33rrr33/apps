@@ -123,7 +123,7 @@
     </div>
     <p class="sub" id="shInfo" style="margin:8px 0 0"></p>
     <p class="sub" id="rubyHint" style="margin:4px 0 0">💡 ふりがなをタップすると、その箇所だけ読みを直せます（同じ漢字でも1つずつ・空にすると消えます）。</p>
-    <p class="sub" style="margin:4px 0 0;opacity:.5;font-size:.72rem">版 2026-11-30e</p>
+    <p class="sub" style="margin:4px 0 0;opacity:.5;font-size:.72rem">版 2026-12-01a</p>
   </div>
   <div id="prev"><div id="sheets"></div></div>
 </section>
@@ -286,14 +286,31 @@ function autoRubyPara(p){
   return c===undefined ? p : c;
 }
 
+function allKanji(s){ if(!s) return false; for(var i=0;i<s.length;i++){ if(!hasKanji(s.charAt(i))) return false; } return true; }
+// 連続する漢字のマスを1つの「熟語」マスにまとめる（例：一九一九年 を1語として編集できるように）
+function mergeKanji(cells){
+  var out=[], i=0;
+  while(i<cells.length){
+    if(allKanji(cells[i].b)){
+      var j=i, base="", rd="", hasR=false;
+      while(j<cells.length && allKanji(cells[j].b)){ base+=cells[j].b; if(cells[j].r!==undefined){ rd+=cells[j].r; hasR=true; } j++; }
+      if(j-i===1) out.push(cells[i]);
+      else out.push({b:base, r:hasR?rd:undefined, n:base.length});
+      i=j;
+    } else { out.push(cells[i]); i++; }
+  }
+  return out;
+}
 // 本文を字句解析して段落ごとのマス列にする（重い処理。フォントサイズに依存しないので1回だけ）
 function tokenizeAll(t, ruby, useAuto){
   var ov=t.ruby||{}, paras=[], pIdx=0;
   t.body.split("\n").forEach(function(p){
     if (!p.trim()){ return; }
     var raw=p.replace(/^[ 　]+/,"");
+    var manual=/[《｜]/.test(raw);
     var src=useAuto?autoRubyPara(raw):raw;
     var cells=tokenize(src, ruby);
+    if(useAuto && !manual) cells=mergeKanji(cells);   // 自動のときだけ熟語をまとめる（手動ルビ段落はそのまま）
     // ルビ付きセルに「段落番号｜語｜同じ語の何番目」のキーを付け、直した読みがあれば反映
     var cnt={};
     cells.forEach(function(c){
