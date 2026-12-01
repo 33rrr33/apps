@@ -1,498 +1,1062 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>満腹ダイエット管理</title>
-<meta name="description" content="ストレスゼロで目標体重へ。体重記録・満腹習慣チェック・20分ゆっくり食べタイマー">
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2f8f5b">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="満腹ダイエット">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="icon" href="../icon-192.png">
-<style>
-  :root{
-    --bg:#f6f4ee;--panel:#fff;--panel2:#f1eee6;--ink:#24231f;--sub:#76716a;--line:#e5e0d5;
-    --accent:#2f8f5b;--accent-soft:#e4f3ea;--warm:#e0893a;--warm-soft:#fcefe1;--danger:#c2493b;
-    --shadow:0 2px 12px rgba(60,50,30,.08);
-  }
-  @media (prefers-color-scheme:dark){:root{
-    --bg:#181a17;--panel:#232622;--panel2:#2c302b;--ink:#eeece6;--sub:#a29d94;--line:#363a34;
-    --accent:#5cc28a;--accent-soft:#1f3328;--warm:#f0a35c;--warm-soft:#3a2c1e;--danger:#ec7a6c;
-    --shadow:0 2px 14px rgba(0,0,0,.35);
-  }}
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
-    background:var(--bg);color:var(--ink);line-height:1.6;-webkit-text-size-adjust:100%;
-    padding:calc(env(safe-area-inset-top) + 8px) 16px calc(40px + env(safe-area-inset-bottom))}
-  button,input{font:inherit;color:inherit}
-  button{cursor:pointer}
-  [hidden]{display:none!important}
-  .wrap{max-width:560px;margin:0 auto}
-  .num{font-variant-numeric:tabular-nums}
-  .back{color:var(--sub);text-decoration:none;font-size:.82rem}
-  header{text-align:center;margin:10px 0 18px}
-  header .logo{font-size:2.4rem;line-height:1}
-  header h1{font-size:1.45rem;margin:6px 0 2px}
-  header p{margin:0;color:var(--sub);font-size:.9rem}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:18px 16px;margin-bottom:16px}
-  .card h2{font-size:1.05rem;margin:0 0 4px}
-  .card .note{color:var(--sub);font-size:.8rem;margin:0 0 12px}
-  .btn{border:0;border-radius:14px;padding:12px 16px;font-weight:700;background:var(--panel2)}
-  .btn:active{transform:scale(.97)}
-  .btn.primary{background:var(--accent);color:#fff}
-  .btn.warm{background:var(--warm);color:#fff}
-  .btn.small{padding:6px 12px;font-size:.82rem;border-radius:10px}
-  .btn.block{display:block;width:100%}
-
-  /* ダッシュボード */
-  .dash-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
-  .dash-top .range{font-size:.88rem;color:var(--sub)}
-  .dash-top .range b{color:var(--ink)}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .stat{background:var(--panel2);border-radius:14px;padding:10px 6px;text-align:center}
-  .stat .l{font-size:.72rem;color:var(--sub)}
-  .stat .v{font-size:1.35rem;font-weight:800;line-height:1.2}
-  .stat .v small{font-size:.7rem;font-weight:600;margin-left:1px}
-  .stat .v.down{color:var(--accent)}
-  .stat .v.up{color:var(--danger)}
-  .bar-l{display:flex;justify-content:space-between;font-size:.8rem;color:var(--sub);margin:14px 0 6px}
-  .bar-l b{color:var(--accent);font-size:.95rem}
-  .bar{height:14px;background:var(--panel2);border-radius:99px;overflow:hidden}
-  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#8fd3a8);border-radius:99px;transition:width .6s}
-
-  /* ダイヤル */
-  .dial-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
-  .dial-head .btn{white-space:nowrap;flex:none}
-  .sel{text-align:center;color:var(--sub);font-size:.85rem;margin:4px 0 8px}
-  .sel b{color:var(--ink);font-size:1.15rem}
-  .dial{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;height:210px;
-    background:var(--panel2);border-radius:18px;overflow:hidden;user-select:none;-webkit-user-select:none}
-  .dial::before,.dial::after{content:"";position:absolute;left:0;right:0;height:80px;z-index:2;pointer-events:none}
-  .dial::before{top:0;background:linear-gradient(var(--panel2),transparent)}
-  .dial::after{bottom:0;background:linear-gradient(transparent,var(--panel2))}
-  .dial .hl{position:absolute;left:12px;right:12px;top:50%;height:50px;margin-top:-25px;border-radius:12px;
-    background:var(--panel);border:2px solid var(--accent);z-index:0}
-  .dial .mk{position:absolute;top:50%;transform:translateY(-50%);color:var(--accent);font-size:.9rem;z-index:3}
-  .dial .mk.l{left:2px}.dial .mk.r{right:2px}
-  .col{position:relative;z-index:1;height:210px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;
-    -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-  .col::-webkit-scrollbar{display:none}
-  .col.int{width:110px}.col.dec{width:60px}
-  .col div{height:50px;line-height:50px;text-align:center;font-size:2rem;font-weight:800;scroll-snap-align:center;color:var(--sub);
-    font-variant-numeric:tabular-nums;transition:color .1s,transform .1s}
-  .col div.on{color:var(--ink);transform:scale(1.08)}
-  .col .pad{height:80px;scroll-snap-align:none}
-  .dial .dot,.dial .kg{position:relative;z-index:1;font-size:2rem;font-weight:800}
-  .dial .kg{font-size:1.1rem;color:var(--sub);margin-left:4px}
-  .rec-btn{margin-top:14px}
-  .chart-h{font-size:.92rem;font-weight:700;margin:20px 0 2px}
-  .chart-h small{display:block;color:var(--sub);font-weight:400;font-size:.76rem}
-  svg.chart{width:100%;height:auto;display:block;margin-top:6px}
-  .empty{color:var(--sub);font-size:.85rem;text-align:center;padding:24px 0}
-  .hist{margin-top:10px;font-size:.82rem}
-  .hist summary{color:var(--sub);cursor:pointer}
-  .hist ul{list-style:none;padding:0;margin:8px 0 0;max-height:220px;overflow:auto}
-  .hist li{display:flex;justify-content:space-between;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line)}
-  .hist li button{border:0;background:none;color:var(--danger);font-size:.78rem}
-
-  /* チェックリスト */
-  .score{display:flex;align-items:center;gap:14px;background:var(--warm-soft);border-radius:16px;padding:12px 14px;margin-bottom:12px}
-  .score .ring{--p:0;width:66px;height:66px;border-radius:50%;flex:none;display:grid;place-items:center;
-    background:conic-gradient(var(--warm) calc(var(--p)*1%),var(--line) 0)}
-  .score .ring span{width:52px;height:52px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-weight:800}
-  .score .t{font-size:.8rem;color:var(--sub)}
-  .score .t b{display:block;font-size:1.3rem;color:var(--ink)}
-  .checks{list-style:none;margin:0;padding:0}
-  .checks li{margin-bottom:8px}
-  .checks label{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:14px;cursor:pointer}
-  .checks input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--accent);flex:none}
-  .checks .tx{flex:1;font-size:.9rem}
-  .checks .tx small{display:block;color:var(--sub);font-size:.75rem}
-  .checks .pt{font-size:.75rem;color:var(--warm);font-weight:700;white-space:nowrap}
-  .checks label:has(input:checked){background:var(--accent-soft);border-color:transparent}
-
-  /* タイマー */
-  .tm-state{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.75rem;font-weight:700;background:var(--panel2);color:var(--sub)}
-  .tm-state.a{background:var(--warm-soft);color:var(--warm)}
-  .tm-state.b{background:var(--accent-soft);color:var(--accent)}
-  .tm-state.done{background:var(--accent);color:#fff}
-  .tm-clock{font-size:4rem;font-weight:800;text-align:center;line-height:1.1;margin:10px 0 4px;letter-spacing:.02em}
-  .tm-phases{display:flex;gap:6px;margin:8px 0 12px}
-  .tm-phases div{flex:1;height:8px;border-radius:99px;background:var(--panel2);overflow:hidden}
-  .tm-phases i{display:block;height:100%;width:0}
-  .tm-phases div:first-child i{background:var(--warm)}
-  .tm-phases div:last-child i{background:var(--accent)}
-  .tm-guide{background:var(--panel2);border-radius:14px;padding:12px 14px;margin-bottom:12px}
-  .tm-guide b{display:block;margin-bottom:2px}
-  .tm-guide p{margin:0;font-size:.85rem;color:var(--sub)}
-  .row{display:flex;gap:8px}
-  .row .btn{flex:1}
-
-  footer{text-align:center;color:var(--sub);font-size:.78rem;margin-top:8px}
-  footer .row{justify-content:center;margin-top:10px}
-  footer .row .btn{flex:none}
-
-  /* モーダル・トースト */
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
-  .modal .box{background:var(--panel);border-radius:20px;padding:20px;width:100%;max-width:360px}
-  .modal h3{margin:0 0 14px;font-size:1.05rem}
-  .modal label{display:block;font-size:.82rem;color:var(--sub);margin-bottom:12px}
-  .modal input{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);font-size:1.1rem}
-  .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-140%);background:var(--ink);color:var(--bg);
-    padding:10px 18px;border-radius:99px;font-weight:700;font-size:.9rem;z-index:60;transition:transform .3s;white-space:nowrap}
-  .toast.show{transform:translate(-50%,0)}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>満腹ダイエット管理 - 105kg → 90kg 達成サポート</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#16a34a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="満腹ダイエット">
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+    <link rel="icon" href="../icon-192.png">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for Weight Progress Graph -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: BIZ UDGothic & Inter for clean Japanese UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"BIZ UDGothic"', '"Inter"', 'sans-serif'],
+                        num: ['"Inter"', '"BIZ UDGothic"', 'sans-serif']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            900: '#14532d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ドラムロールピッカー用のカスタムスタイル */
+        .drum-scroll {
+            scroll-snap-type: y mandatory;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            user-select: none;
+            cursor: grab;
+        }
+        .drum-scroll:active {
+            cursor: grabbing;
+        }
+        .drum-scroll::-webkit-scrollbar {
+            display: none;
+        }
+        .drum-item {
+            height: 44px;
+            scroll-snap-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.12s ease-out, color 0.12s ease-out, opacity 0.12s ease-out;
+        }
+        /* 上下のグラデーションマスク（立体的なドラムの奥行き表現） */
+        .drum-mask {
+            mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.4) 22%, #000 42%, #000 58%, rgba(0,0,0,0.4) 78%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.4) 22%, #000 42%, #000 58%, rgba(0,0,0,0.4) 78%, transparent 100%);
+        }
+    </style>
 </head>
-<body>
-<div class="wrap">
-  <a class="back" href="../all/">← アプリ一覧</a>
-  <header>
-    <div class="logo">🥚</div>
-    <h1>満腹ダイエット管理</h1>
-    <p id="subtitle">ストレスゼロで 105kg → 90kg へ</p>
-  </header>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen pb-24 sm:pb-12">
 
-  <!-- ダッシュボード -->
-  <section class="card">
-    <h2>🎯 目標進捗ダッシュボード</h2>
-    <div class="dash-top">
-      <div class="range num">スタート <b id="dStart">105.0</b>kg → 目標 <b id="dGoal">90.0</b>kg</div>
-      <button class="btn small" id="openGoal">目標変更</button>
+    <!-- トースト通知エリア (alert()の代替) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-[-10px]">
+        <div id="toast-message" class="bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-lg text-sm font-bold flex items-center gap-2">
+            <span id="toast-icon">✅</span>
+            <span id="toast-text">保存しました</span>
+        </div>
     </div>
-    <div class="stats">
-      <div class="stat"><div class="l">現在体重</div><div class="v num" id="sNow">105.0<small>kg</small></div></div>
-      <div class="stat"><div class="l">目標まであと</div><div class="v num" id="sLeft">15.0<small>kg</small></div></div>
-      <div class="stat"><div class="l">開始比</div><div class="v num" id="sDiff">0.0</div></div>
+
+    <!-- ヘッダー -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+                    🥚
+                </div>
+                <div class="truncate">
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">満腹ダイエット管理</h1>
+                    <p class="text-xs text-slate-500 truncate">ストレスゼロで 105kg → 90kg へ</p>
+                </div>
+            </div>
+            <!-- 日付選択コントロール -->
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
+                <button id="prev-day-btn" type="button" class="p-2 rounded-lg hover:bg-white text-slate-600 transition active:scale-95" aria-label="前日">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                </button>
+                <input type="date" id="current-date-picker" class="bg-transparent text-xs sm:text-sm font-num font-semibold text-slate-700 px-1 focus:outline-none cursor-pointer">
+                <button id="next-day-btn" type="button" class="p-2 rounded-lg hover:bg-white text-slate-600 transition active:scale-95" aria-label="翌日">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+
+        <!-- 1. 目標進捗ダッシュボード＆2連ドラムロール体重記録 -->
+        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                        <span>🎯</span> 目標進捗ダッシュボード
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        スタート <span id="label-start-weight" class="font-num font-bold text-slate-700">105.0</span>kg → 目標 <span id="label-goal-weight" class="font-num font-bold text-brand-700">90.0</span>kg
+                    </p>
+                </div>
+                <button id="open-goal-modal-btn" type="button" class="text-xs font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-xl transition">
+                    目標変更
+                </button>
+            </div>
+
+            <!-- 主要数値カード -->
+            <div class="grid grid-cols-3 gap-2.5 mb-4">
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/60 text-center">
+                    <div class="text-[11px] font-bold text-slate-500 mb-0.5">現在体重</div>
+                    <div class="text-xl sm:text-2xl font-num font-bold text-slate-900">
+                        <span id="display-current-weight">105.0</span><span class="text-xs font-normal text-slate-500 ml-0.5">kg</span>
+                    </div>
+                </div>
+                <div class="bg-brand-50/70 rounded-xl p-3 border border-brand-200/70 text-center">
+                    <div class="text-[11px] font-bold text-brand-700 mb-0.5">目標まであと</div>
+                    <div class="text-xl sm:text-2xl font-num font-bold text-brand-700">
+                        <span id="display-remaining-weight">15.0</span><span class="text-xs font-normal ml-0.5">kg</span>
+                    </div>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/60 text-center">
+                    <div class="text-[11px] font-bold text-slate-500 mb-0.5">開始比</div>
+                    <div class="text-xl sm:text-2xl font-num font-bold text-slate-800" id="display-diff-weight">
+                        0.0
+                    </div>
+                </div>
+            </div>
+
+            <!-- 達成率バー -->
+            <div class="mb-5">
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                    <span class="font-bold text-slate-600">減量達成率</span>
+                    <span class="font-num font-bold text-brand-700"><span id="display-progress-percent">0</span>%</span>
+                </div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="progress-bar-fill" class="h-full bg-brand-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 体重入力フォーム（2連ドラムロールピッカー） -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 mb-5">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+                        <span>📅</span>
+                        <span><span id="weight-input-date-label">今日</span>の体重を回してセット</span>
+                    </div>
+                    <!-- 右上のダイヤル音ON/OFFトグル -->
+                    <button id="sound-toggle-btn" type="button"
+                        class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition flex items-center gap-1 shadow-2xs">
+                        <span id="sound-toggle-icon">🔊</span>
+                        <span id="sound-toggle-label">ダイヤル音 ON</span>
+                    </button>
+                </div>
+
+                <!-- 選択中の体重プレビュー表示 -->
+                <div class="bg-white rounded-xl py-2.5 px-4 mb-3 border border-slate-200/80 flex items-baseline justify-center gap-1 shadow-2xs">
+                    <span class="text-xs font-bold text-slate-400 mr-1.5">選択中</span>
+                    <span id="drum-selected-preview" class="text-3xl sm:text-4xl font-num font-bold text-brand-700 tracking-tight">105.0</span>
+                    <span class="text-sm font-bold text-slate-500">kg</span>
+                </div>
+
+                <!-- 2連ドラムロールピッカー本体 -->
+                <div class="relative bg-white rounded-2xl border border-slate-200 shadow-inner overflow-hidden mb-3.5 select-none" style="height: 176px;">
+                    <!-- 中央の選択ハイライト枠 -->
+                    <div class="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 h-[44px] bg-brand-50/90 border-y-2 border-brand-500 rounded-xl z-0 flex items-center justify-between px-4">
+                        <span class="text-[10px] font-bold text-brand-600/70 tracking-wider">▶</span>
+                        <span class="text-[10px] font-bold text-brand-600/70 tracking-wider">◀</span>
+                    </div>
+
+                    <!-- ドラム列コンテナ -->
+                    <div class="relative z-10 grid grid-cols-11 h-full drum-mask">
+                        <!-- 左ドラム：整数部 (80〜120) -->
+                        <div class="col-span-5 h-full relative">
+                            <div id="drum-integer" class="drum-scroll h-full overflow-y-scroll"></div>
+                        </div>
+
+                        <!-- 中央の小数点「.」 -->
+                        <div class="col-span-1 h-full flex items-center justify-center pointer-events-none">
+                            <span class="text-2xl font-num font-bold text-slate-800 pb-1">.</span>
+                        </div>
+
+                        <!-- 右ドラム：小数部 (.0〜.9) -->
+                        <div class="col-span-5 h-full relative flex items-center">
+                            <div id="drum-decimal" class="drum-scroll w-full h-full overflow-y-scroll"></div>
+                            <span class="pointer-events-none absolute right-5 sm:right-8 text-sm font-bold text-slate-500">kg</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="save-weight-btn" type="button"
+                    class="w-full bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold py-3.5 px-5 rounded-xl shadow-sm transition text-sm sm:text-base flex items-center justify-center gap-2">
+                    <span>⚖️</span>
+                    <span>この体重を記録する</span>
+                </button>
+            </div>
+
+            <!-- 体重推移グラフ -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-500">体重の推移グラフ（直近14回分）</span>
+                    <span class="text-[11px] text-slate-400">日々の水分変動は気にせず流れを確認</span>
+                </div>
+                <div class="relative h-48 w-full bg-slate-50/50 rounded-xl p-2 border border-slate-100">
+                    <canvas id="weightChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 本日の「満腹ストレス対策」ワンタップチェックリスト -->
+        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                        <span>🛡️</span> 本日の満腹ストレス対策
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">夜の「お茶碗1杯制限」でも満足できる習慣チェック</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-xs text-slate-500 font-bold">満腹スコア</div>
+                    <div class="text-xl font-num font-bold text-brand-600"><span id="satiety-score">0</span><span class="text-xs text-slate-400 font-normal"> / 100点</span></div>
+                </div>
+            </div>
+
+            <!-- スコアプログレスバー -->
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-4">
+                <div id="score-bar-fill" class="h-full bg-brand-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <!-- チェックリスト項目（JSで動的生成） -->
+            <div id="checklist-container" class="space-y-2.5"></div>
+        </section>
+
+        <!-- 3. 20分ゆっくり食べタイマー（夕食専用） -->
+        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                        <span>⏱️</span> 夕食専用・20分ゆっくり食べタイマー
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">前半10分は汁物・おかず、後半10分で白米お茶碗1杯を味わう！</p>
+                </div>
+                <span id="timer-phase-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                    待機中
+                </span>
+            </div>
+
+            <!-- タイマー表示 & ガイドカード -->
+            <div class="bg-slate-900 text-white rounded-2xl p-5 text-center relative overflow-hidden">
+                <div id="timer-bg-progress" class="absolute bottom-0 left-0 h-1.5 bg-brand-500 transition-all duration-500" style="width: 100%"></div>
+
+                <div id="timer-display" class="text-5xl sm:text-6xl font-num font-bold tracking-tight my-2">
+                    20:00
+                </div>
+
+                <div id="timer-guide-box" class="bg-slate-800/90 border border-slate-700 rounded-xl p-3 mt-3 mb-4 text-left">
+                    <div class="text-xs font-bold text-brand-400 mb-1 flex items-center gap-1.5">
+                        <span id="guide-step-icon">🥣</span>
+                        <span id="guide-step-title">食事スタート前の準備</span>
+                    </div>
+                    <p id="guide-step-desc" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        白米は一番最後に取っておき、最初の10分は汁物と野菜・おかずをゆっくり噛んで、後半10分で白米お茶碗1杯をじっくり味わいましょう！
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                    <button id="timer-start-btn" type="button"
+                        class="col-span-2 bg-brand-600 hover:bg-brand-500 active:scale-95 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm sm:text-base">
+                        <span>▶</span> <span id="timer-start-text">夕食スタート (20分)</span>
+                    </button>
+                    <button id="timer-reset-btn" type="button"
+                        class="bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-200 font-bold py-3.5 px-3 rounded-xl transition text-sm">
+                        リセット
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. データ管理（バックアップ・復元） -->
+        <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="text-xs text-slate-500">
+                <span class="font-bold text-slate-700">自動保存中：</span>記録はこのブラウザのlocalStorageに保存されます。
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <button id="export-data-btn" type="button" class="flex-1 sm:flex-initial text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition">
+                    📤 バックアップ保存
+                </button>
+                <label class="flex-1 sm:flex-initial text-center text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition cursor-pointer">
+                    📥 データ復元
+                    <input type="file" id="import-data-input" accept=".json" class="hidden">
+                </label>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 目標設定モーダル -->
+    <div id="goal-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-100">
+            <h3 class="text-base font-bold text-slate-900 mb-3">スタート体重・目標体重の設定</h3>
+            <div class="space-y-3 mb-5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">スタート体重 (kg)</label>
+                    <input type="number" id="modal-start-weight" step="0.1" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 font-num font-bold text-slate-900">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">目標体重 (kg)</label>
+                    <input type="number" id="modal-goal-weight" step="0.1" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 font-num font-bold text-slate-900">
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button id="close-goal-modal-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm hover:bg-slate-200">キャンセル</button>
+                <button id="save-goal-modal-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-brand-600 text-white font-bold text-sm hover:bg-brand-700">保存する</button>
+            </div>
+        </div>
     </div>
-    <div class="bar-l"><span>減量達成率</span><b class="num" id="sPct">0%</b></div>
-    <div class="bar"><i id="sBar"></i></div>
-  </section>
 
-  <!-- 体重ダイヤル -->
-  <section class="card">
-    <div class="dial-head">
-      <h2>📅 今日の体重を回してセット</h2>
-      <button class="btn small" id="soundBtn">🔊 ダイヤル音 ON</button>
-    </div>
-    <div class="sel">選択中 <b class="num" id="selVal">105.0</b> kg</div>
-    <div class="dial">
-      <div class="hl"></div>
-      <span class="mk l">▶</span><span class="mk r">◀</span>
-      <div class="col int" id="colInt"></div>
-      <span class="dot">.</span>
-      <div class="col dec" id="colDec"></div>
-      <span class="kg">kg</span>
-    </div>
-    <button class="btn primary block rec-btn" id="recBtn">⚖️ この体重を記録する</button>
+    <script>
+        // ==========================================
+        // 1. アプリ状態とデフォルト設定
+        // ==========================================
+        const STORAGE_KEY = 'manpuku_diet_app_v1';
 
-    <div class="chart-h">体重の推移グラフ（直近14回分）<small>日々の水分変動は気にせず流れを確認</small></div>
-    <div id="chart"></div>
-    <details class="hist">
-      <summary>記録の一覧・修正</summary>
-      <ul id="histList"></ul>
-    </details>
-  </section>
+        const HABIT_ITEMS = [
+            {
+                id: 'morning_eggs',
+                time: '朝',
+                title: '朝に煮卵2つを食べた',
+                desc: '朝のたんぱく質補給で日中の空腹ストレスをブロック',
+                points: 25,
+                icon: '🥚'
+            },
+            {
+                id: 'morning_water',
+                time: '午前',
+                title: '午前にお水・お茶を500ml飲んだ',
+                desc: '水分補給で午前中の偽の空腹感をリセット',
+                points: 20,
+                icon: '💧'
+            },
+            {
+                id: 'pre_visit_drink',
+                time: '18:30頃',
+                title: '18:30頃のお風呂後、出発前に炭酸水・お茶を飲んだ',
+                desc: '出発前に胃を適度に満たして夕食の満足感をサポート',
+                points: 20,
+                icon: '🥤'
+            },
+            {
+                id: 'dinner_rice_last',
+                time: '夜',
+                title: '夜はお茶碗1杯を最後にゆっくり味わった',
+                desc: '汁物・おかずの後に食べることで1杯でも満足しやすく',
+                points: 20,
+                icon: '🍚'
+            },
+            {
+                id: 'after_home_bath_brush',
+                time: '21時頃',
+                title: '21時帰宅後に2回目のお風呂＆歯磨きをした',
+                desc: '入浴と歯磨きで気分と食欲をスッキリ切り替え',
+                points: 15,
+                icon: '🛁'
+            }
+        ];
 
-  <!-- 満腹チェック -->
-  <section class="card">
-    <h2>🛡️ 本日の満腹ストレス対策</h2>
-    <p class="note">夜の「お茶碗1杯制限」でも満足できる習慣チェック</p>
-    <div class="score">
-      <div class="ring" id="ring"><span class="num" id="scoreNum">0</span></div>
-      <div class="t">満腹スコア<b class="num"><span id="scoreTxt">0</span> / 100点</b><span id="scoreMsg">できたものにチェック！</span></div>
-    </div>
-    <ul class="checks" id="checks"></ul>
-  </section>
+        let appData = {
+            settings: {
+                startWeight: 105.0,
+                goalWeight: 90.0
+            },
+            records: {}
+        };
 
-  <!-- タイマー -->
-  <section class="card">
-    <h2>⏱️ 夕食専用・20分ゆっくり食べタイマー</h2>
-    <p class="note">前半10分は汁物・おかず、後半10分で白米お茶碗1杯を味わう！</p>
-    <span class="tm-state" id="tmState">待機中</span>
-    <div class="tm-clock num" id="tmClock">20:00</div>
-    <div class="tm-phases"><div><i id="tmA"></i></div><div><i id="tmB"></i></div></div>
-    <div class="tm-guide"><b id="tmTitle">🥣 食事スタート前の準備</b><p id="tmText">白米は一番最後に取っておき、最初の10分は汁物と野菜・おかずをゆっくり噛んで、後半10分で白米お茶碗1杯をじっくり味わいましょう！</p></div>
-    <div class="row">
-      <button class="btn warm" id="tmStart">▶ 夕食スタート (20分)</button>
-      <button class="btn" id="tmReset">リセット</button>
-    </div>
-  </section>
+        function getTodayString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
 
-  <footer>
-    自動保存中：記録はこのブラウザのlocalStorageに保存されます。
-    <div class="row">
-      <button class="btn small" id="exportBtn">📤 バックアップ保存</button>
-      <button class="btn small" id="importBtn">📥 データ復元</button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
-    </div>
-  </footer>
-</div>
+        let selectedDate = getTodayString();
+        let weightChartInstance = null;
 
-<div class="modal" id="goalModal" hidden>
-  <div class="box">
-    <h3>スタート体重・目標体重の設定</h3>
-    <label>スタート体重 (kg)<input type="number" step="0.1" min="20" max="300" inputmode="decimal" id="inStart"></label>
-    <label>目標体重 (kg)<input type="number" step="0.1" min="20" max="300" inputmode="decimal" id="inGoal"></label>
-    <div class="row">
-      <button class="btn" id="goalCancel">キャンセル</button>
-      <button class="btn primary" id="goalSave">保存する</button>
-    </div>
-  </div>
-</div>
-<div class="toast" id="toast">✅ 保存しました</div>
+        // ==========================================
+        // 2. 2連ドラムロールピッカー & Web Audio クリック音
+        // ==========================================
+        const DRUM_ITEM_HEIGHT = 44;
+        const DRUM_INT_MIN = 80;
+        const DRUM_INT_MAX = 120;
+        let currentDrumInt = 105;
+        let currentDrumDec = 0;
+        let isSoundEnabled = true;
+        let audioCtx = null;
+        let isProgrammaticScroll = false;
 
-<script>
-(() => {
-  const KEY = 'manpuku-diet-v1';
-  const MIN = 30, MAX = 200, ROW = 50;
-  const HABITS = [
-    { id:'water',  pt:15, t:'食事の前にコップ1杯の水・お茶を飲んだ', s:'胃がふくらんで食べすぎ防止' },
-    { id:'soup',   pt:15, t:'汁物（みそ汁・スープ）から食べ始めた', s:'温かい汁物で満腹中枢を刺激' },
-    { id:'veg',    pt:15, t:'野菜・きのこ・海藻をたっぷり食べた', s:'かさ増しで満足感アップ' },
-    { id:'protein',pt:15, t:'おかずでたんぱく質をしっかりとった', s:'肉・魚・卵・豆腐で腹もちよく' },
-    { id:'chew',   pt:15, t:'ひと口30回を目安によく噛んだ', s:'箸を置きながらゆっくり' },
-    { id:'rice',   pt:15, t:'夜の白米はお茶碗1杯で終えた', s:'白米は最後に味わって' },
-    { id:'snack',  pt:10, t:'夕食後に間食しなかった', s:'口さみしい時は温かいお茶を' },
-  ];
+        function playDialTickSound() {
+            if (!isSoundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) {
+                        audioCtx = new AudioContextClass();
+                    }
+                }
+                if (!audioCtx) return;
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
 
-  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-  const f1 = n => (Math.round(n*10)/10).toFixed(1);
-  const $ = id => document.getElementById(id);
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
 
-  let st = load();
-  function defaults(){ return { start:105, goal:90, sound:true, records:[], checks:{} }; }
-  function load(){
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') return Object.assign(defaults(), s); } catch(e){}
-    return defaults();
-  }
-  function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} }
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(1150, now);
+                osc.frequency.exponentialRampToValueAtTime(280, now + 0.022);
 
-  let toastT;
-  function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1800); }
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
 
-  /* ---------- ダッシュボード ---------- */
-  function sorted(){ return [...st.records].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0); }
-  function current(){ const r=sorted(); return r.length ? r[r.length-1].w : st.start; }
-  function renderDash(){
-    const now = current(), diff = now - st.start, left = Math.max(0, now - st.goal);
-    const total = st.start - st.goal;
-    const pct = total > 0 ? Math.max(0, Math.min(100, (st.start - now) / total * 100)) : 0;
-    $('subtitle').textContent = `ストレスゼロで ${f1(st.start)}kg → ${f1(st.goal)}kg へ`;
-    $('dStart').textContent = f1(st.start); $('dGoal').textContent = f1(st.goal);
-    $('sNow').innerHTML = `${f1(now)}<small>kg</small>`;
-    $('sLeft').innerHTML = left <= 0 ? '達成🎉' : `${f1(left)}<small>kg</small>`;
-    const d = $('sDiff'); d.innerHTML = `${diff>0?'+':''}${f1(diff)}<small>kg</small>`;
-    d.className = 'v num' + (diff<0?' down':diff>0?' up':'');
-    $('sPct').textContent = `${Math.floor(pct)}%`;
-    $('sBar').style.width = pct + '%';
-  }
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
 
-  /* ---------- ダイヤル ---------- */
-  const colInt = $('colInt'), colDec = $('colDec');
-  function build(col, from, to){
-    let h = '<div class="pad"></div>';
-    for (let i=from;i<=to;i++) h += `<div data-v="${i}">${i}</div>`;
-    col.innerHTML = h + '<div class="pad"></div>';
-  }
-  build(colInt, MIN, MAX); build(colDec, 0, 9);
-  let selInt = 105, selDec = 0;
-  function setCol(col, idx, smooth){ col.scrollTo({ top: idx*ROW, behavior: smooth?'smooth':'auto' }); }
-  function setDial(w, smooth){
-    w = Math.max(MIN, Math.min(MAX+0.9, w));
-    selInt = Math.floor(w + 1e-6); selDec = Math.round((w - selInt)*10) % 10;
-    setCol(colInt, selInt - MIN, smooth); setCol(colDec, selDec, smooth); paintSel();
-  }
-  function paintSel(){
-    $('selVal').textContent = `${selInt}.${selDec}`;
-    colInt.querySelectorAll('div[data-v]').forEach(e=>e.classList.toggle('on', +e.dataset.v===selInt));
-    colDec.querySelectorAll('div[data-v]').forEach(e=>e.classList.toggle('on', +e.dataset.v===selDec));
-  }
-  let actx;
-  function tick(){
-    if (!st.sound) return;
-    try {
-      actx = actx || new (window.AudioContext||window.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
-      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
-      o.type = 'square'; o.frequency.value = 1800;
-      g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t+0.03);
-      o.connect(g).connect(actx.destination); o.start(t); o.stop(t+0.035);
-    } catch(e){}
-  }
-  function onScroll(col, isInt){
-    const i = Math.round(col.scrollTop / ROW);
-    if (isInt){ const v = Math.max(MIN, Math.min(MAX, MIN+i)); if (v!==selInt){ selInt=v; tick(); paintSel(); } }
-    else { const v = Math.max(0, Math.min(9, i)); if (v!==selDec){ selDec=v; tick(); paintSel(); } }
-  }
-  colInt.addEventListener('scroll', ()=>onScroll(colInt,true), {passive:true});
-  colDec.addEventListener('scroll', ()=>onScroll(colDec,false), {passive:true});
-  [colInt, colDec].forEach((col, ci) => col.addEventListener('click', e => {
-    const v = e.target.dataset && e.target.dataset.v; if (v==null) return;
-    setCol(col, ci===0 ? +v - MIN : +v, true);
-  }));
-  function paintSound(){ $('soundBtn').textContent = st.sound ? '🔊 ダイヤル音 ON' : '🔇 ダイヤル音 OFF'; }
-  $('soundBtn').onclick = () => { st.sound = !st.sound; save(); paintSound(); tick(); };
+                osc.start(now);
+                osc.stop(now + 0.025);
 
-  $('recBtn').onclick = () => {
-    const w = +`${selInt}.${selDec}`, d = today();
-    const ex = st.records.find(r => r.date === d);
-    if (ex) ex.w = w; else st.records.push({ date:d, w });
-    save(); renderAll(); toast(ex ? '✅ 今日の記録を更新しました' : '✅ 保存しました');
-  };
+                if (navigator.vibrate) {
+                    navigator.vibrate(4);
+                }
+            } catch (e) {
+                // 音声再生制限時は無視
+            }
+        }
 
-  /* ---------- グラフ ---------- */
-  function renderChart(){
-    const r = sorted().slice(-14), box = $('chart');
-    if (!r.length){ box.innerHTML = '<div class="empty">まだ記録がありません。<br>ダイヤルを回して今日の体重を記録しよう！</div>'; return; }
-    const W=520, H=230, L=40, R=14, T=16, B=34;
-    const ws = r.map(x=>x.w).concat([st.goal]);
-    let lo = Math.floor(Math.min(...ws)-1), hi = Math.ceil(Math.max(...ws)+1);
-    if (hi - lo < 4) hi = lo + 4;
-    const x = i => r.length===1 ? (L+W-R)/2 : L + i*(W-L-R)/(r.length-1);
-    const y = v => T + (hi-v)*(H-T-B)/(hi-lo);
-    const step = Math.max(1, Math.ceil((hi-lo)/5));
-    let g = '';
-    for (let v=lo; v<=hi; v+=step) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--sub)">${v}</text>`;
-    const gy = y(st.goal);
-    g += `<line x1="${L}" x2="${W-R}" y1="${gy}" y2="${gy}" stroke="var(--warm)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W-R}" y="${gy-5}" text-anchor="end" font-size="11" font-weight="700" fill="var(--warm)">目標 ${f1(st.goal)}</text>`;
-    const pts = r.map((p,i)=>`${x(i)},${y(p.w)}`).join(' ');
-    const area = `${x(0)},${H-B} ${pts} ${x(r.length-1)},${H-B}`;
-    g += `<polygon points="${area}" fill="var(--accent)" opacity=".12"/>`;
-    g += `<polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
-    const every = r.length > 8 ? 2 : 1;
-    r.forEach((p,i)=>{
-      const last = i===r.length-1;
-      g += `<circle cx="${x(i)}" cy="${y(p.w)}" r="${last?6:4}" fill="${last?'var(--accent)':'var(--panel)'}" stroke="var(--accent)" stroke-width="2"/>`;
-      if (last || i % every === (r.length-1) % every) {
-        const [ , m, d] = p.date.split('-');
-        g += `<text x="${x(i)}" y="${H-B+18}" text-anchor="middle" font-size="11" fill="var(--sub)">${+m}/${+d}</text>`;
-      }
-      if (last) g += `<text x="${x(i)}" y="${y(p.w)-12}" text-anchor="${r.length>1?'end':'middle'}" font-size="13" font-weight="800" fill="var(--ink)">${f1(p.w)}</text>`;
-    });
-    box.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="体重の推移">${g}</svg>`;
-  }
-  function renderHist(){
-    const r = sorted().reverse();
-    $('histList').innerHTML = r.length ? r.map(p=>`<li><span class="num">${p.date.replace(/-/g,'/')}　<b>${f1(p.w)}kg</b></span><button data-d="${p.date}">削除</button></li>`).join('') : '<li>記録はまだありません</li>';
-  }
-  $('histList').onclick = e => {
-    const d = e.target.dataset && e.target.dataset.d; if (!d) return;
-    if (!confirm(`${d.replace(/-/g,'/')} の記録を削除しますか？`)) return;
-    st.records = st.records.filter(r=>r.date!==d); save(); renderAll();
-  };
+        function updateDrumPreviewAndStyles() {
+            const combined = `${currentDrumInt}.${currentDrumDec}`;
+            const previewEl = document.getElementById('drum-selected-preview');
+            if (previewEl) previewEl.textContent = combined;
 
-  /* ---------- 満腹チェック ---------- */
-  function renderChecks(){
-    const c = st.checks[today()] || {};
-    $('checks').innerHTML = HABITS.map(h=>`<li><label><input type="checkbox" data-id="${h.id}" ${c[h.id]?'checked':''}><span class="tx">${h.t}<small>${h.s}</small></span><span class="pt">+${h.pt}点</span></label></li>`).join('');
-    renderScore();
-  }
-  function renderScore(){
-    const c = st.checks[today()] || {};
-    const s = HABITS.reduce((a,h)=>a+(c[h.id]?h.pt:0),0);
-    $('scoreNum').textContent = s; $('scoreTxt').textContent = s;
-    $('ring').style.setProperty('--p', s);
-    $('scoreMsg').textContent = s>=100 ? 'パーフェクト！満腹で大満足🎉' : s>=70 ? 'いい調子！しっかり満足できています' : s>=40 ? 'あと少しで満腹ラインへ' : 'できたものにチェック！';
-  }
-  $('checks').addEventListener('change', e => {
-    const id = e.target.dataset.id; if (!id) return;
-    const d = today(); st.checks[d] = st.checks[d] || {};
-    st.checks[d][id] = e.target.checked;
-    // 古いチェック履歴は60日分だけ残す
-    const keys = Object.keys(st.checks).sort(); while (keys.length > 60) delete st.checks[keys.shift()];
-    save(); renderScore();
-  });
+            document.querySelectorAll('#drum-integer .drum-item').forEach(el => {
+                const val = Number(el.dataset.val);
+                if (val === currentDrumInt) {
+                    el.classList.add('text-brand-700', 'font-bold', 'scale-110');
+                    el.classList.remove('text-slate-400', 'font-medium', 'scale-95');
+                } else {
+                    el.classList.remove('text-brand-700', 'font-bold', 'scale-110');
+                    el.classList.add('text-slate-400', 'font-medium', 'scale-95');
+                }
+            });
 
-  /* ---------- 20分タイマー ---------- */
-  const TOTAL = 20*60, HALF = 10*60;
-  let tmEnd = null, tmIv = null, tmPhase = 0;
-  const GUIDE = {
-    0:['🥣 食事スタート前の準備','白米は一番最後に取っておき、最初の10分は汁物と野菜・おかずをゆっくり噛んで、後半10分で白米お茶碗1杯をじっくり味わいましょう！','待機中',''],
-    1:['🥗 前半：汁物・野菜・おかずタイム','白米はまだ置いておきます。汁物から始めて、野菜とおかずをひと口ずつ箸を置きながらよく噛みましょう。','前半 おかずタイム','a'],
-    2:['🍚 後半：白米お茶碗1杯タイム','お待たせしました！白米をひと口ずつ、甘みを感じるまでよく噛んで味わいましょう。残ったおかずと一緒にどうぞ。','後半 白米タイム','b'],
-    3:['🎉 ごちそうさまでした！','20分かけてゆっくり食べられました。満腹サインが届く頃です。今日の満腹チェックもつけておきましょう！','完了','done'],
-  };
-  function beep(n){
-    try {
-      actx = actx || new (window.AudioContext||window.webkitAudioContext)();
-      const t0 = actx.currentTime;
-      for (let i=0;i<n;i++){
-        const o = actx.createOscillator(), g = actx.createGain(), t = t0 + i*0.35;
-        o.frequency.value = 880; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.2,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.28);
-        o.connect(g).connect(actx.destination); o.start(t); o.stop(t+0.3);
-      }
-    } catch(e){}
-    if (navigator.vibrate) navigator.vibrate(n>1?[200,100,200,100,200]:[300]);
-  }
-  function setPhase(p){
-    const g = GUIDE[p]; tmPhase = p;
-    $('tmTitle').textContent = g[0]; $('tmText').textContent = g[1];
-    const s = $('tmState'); s.textContent = g[2]; s.className = 'tm-state ' + g[3];
-  }
-  function tmRender(){
-    const left = tmEnd ? Math.max(0, Math.round((tmEnd - Date.now())/1000)) : TOTAL;
-    const el = TOTAL - left;
-    $('tmClock').textContent = `${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`;
-    $('tmA').style.width = Math.min(100, el/HALF*100) + '%';
-    $('tmB').style.width = Math.max(0, Math.min(100, (el-HALF)/HALF*100)) + '%';
-    if (!tmEnd) return;
-    const p = left <= 0 ? 3 : el >= HALF ? 2 : 1;
-    if (p !== tmPhase){ if (tmPhase) beep(p===3?3:2); setPhase(p); }
-    if (p === 3){ clearInterval(tmIv); tmIv=null; tmEnd=null; $('tmStart').textContent='▶ 夕食スタート (20分)'; $('tmClock').textContent='00:00'; $('tmA').style.width=$('tmB').style.width='100%'; try{localStorage.removeItem(KEY+'-timer')}catch(e){} }
-  }
-  function tmGo(){ clearInterval(tmIv); tmIv = setInterval(tmRender, 250); $('tmStart').textContent='⏳ 食事中…'; tmRender(); }
-  $('tmStart').onclick = () => {
-    if (tmEnd) return;
-    tmEnd = Date.now() + TOTAL*1000; tmPhase = 0;
-    try { localStorage.setItem(KEY+'-timer', String(tmEnd)); } catch(e){}
-    beep(1); tmGo();
-  };
-  $('tmReset').onclick = () => {
-    clearInterval(tmIv); tmIv=null; tmEnd=null; setPhase(0);
-    try { localStorage.removeItem(KEY+'-timer'); } catch(e){}
-    $('tmStart').textContent='▶ 夕食スタート (20分)'; tmRender();
-  };
-  // リロードしてもタイマーを続ける
-  try { const e = +localStorage.getItem(KEY+'-timer'); if (e && e > Date.now()) { tmEnd = e; tmPhase = 0; tmGo(); } } catch(e){}
+            document.querySelectorAll('#drum-decimal .drum-item').forEach(el => {
+                const val = Number(el.dataset.val);
+                if (val === currentDrumDec) {
+                    el.classList.add('text-brand-700', 'font-bold', 'scale-110');
+                    el.classList.remove('text-slate-400', 'font-medium', 'scale-95');
+                } else {
+                    el.classList.remove('text-brand-700', 'font-bold', 'scale-110');
+                    el.classList.add('text-slate-400', 'font-medium', 'scale-95');
+                }
+            });
+        }
 
-  /* ---------- 目標設定 ---------- */
-  $('openGoal').onclick = () => { $('inStart').value = f1(st.start); $('inGoal').value = f1(st.goal); $('goalModal').hidden = false; };
-  $('goalCancel').onclick = () => { $('goalModal').hidden = true; };
-  $('goalModal').onclick = e => { if (e.target.id==='goalModal') $('goalModal').hidden = true; };
-  $('goalSave').onclick = () => {
-    const s = parseFloat($('inStart').value), g = parseFloat($('inGoal').value);
-    if (!(s>=20 && s<=300 && g>=20 && g<=300)) { alert('20〜300kgの範囲で入力してください'); return; }
-    if (g >= s) { alert('目標体重はスタート体重より小さくしてください'); return; }
-    st.start = Math.round(s*10)/10; st.goal = Math.round(g*10)/10;
-    save(); $('goalModal').hidden = true; renderAll(); toast('✅ 保存しました');
-  };
+        function setDrumValue(weightNumber, smooth = false) {
+            const clamped = Math.min(DRUM_INT_MAX + 0.9, Math.max(DRUM_INT_MIN, Number(weightNumber) || 105.0));
+            const intPart = Math.floor(clamped + 0.0001);
+            const decPart = Math.round((clamped - intPart) * 10);
 
-  /* ---------- バックアップ ---------- */
-  $('exportBtn').onclick = () => {
-    const blob = new Blob([JSON.stringify(st, null, 2)], { type:'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = `manpuku-diet-${today()}.json`; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
-  };
-  $('importBtn').onclick = () => $('importFile').click();
-  $('importFile').onchange = async e => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try {
-      const d = JSON.parse(await f.text());
-      if (!d || !Array.isArray(d.records)) throw 0;
-      if (!confirm(`記録${d.records.length}件を復元します。今のデータは上書きされます。よろしいですか？`)) return;
-      st = Object.assign(defaults(), d); save(); renderAll(); setDial(current()); paintSound(); toast('✅ 復元しました');
-    } catch(err){ alert('このファイルは読み込めませんでした'); }
-  };
+            currentDrumInt = Math.min(DRUM_INT_MAX, Math.max(DRUM_INT_MIN, intPart));
+            currentDrumDec = Math.min(9, Math.max(0, decPart));
 
-  function renderAll(){ renderDash(); renderChart(); renderHist(); renderChecks(); }
-  paintSound(); renderAll(); tmRender();
-  requestAnimationFrame(()=>setDial(current()));
-})();
-</script>
+            const intContainer = document.getElementById('drum-integer');
+            const decContainer = document.getElementById('drum-decimal');
+
+            isProgrammaticScroll = true;
+            if (intContainer) {
+                intContainer.scrollTo({ top: (currentDrumInt - DRUM_INT_MIN) * DRUM_ITEM_HEIGHT, behavior: smooth ? 'smooth' : 'auto' });
+            }
+            if (decContainer) {
+                decContainer.scrollTo({ top: currentDrumDec * DRUM_ITEM_HEIGHT, behavior: smooth ? 'smooth' : 'auto' });
+            }
+            updateDrumPreviewAndStyles();
+            setTimeout(() => { isProgrammaticScroll = false; }, 120);
+        }
+
+        function enableMouseDragScroll(el) {
+            let isDown = false;
+            let startY = 0;
+            let startScrollTop = 0;
+
+            el.addEventListener('mousedown', (e) => {
+                isDown = true;
+                startY = e.pageY;
+                startScrollTop = el.scrollTop;
+                el.style.scrollSnapType = 'none';
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const dy = e.pageY - startY;
+                el.scrollTop = startScrollTop - dy;
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (!isDown) return;
+                isDown = false;
+                el.style.scrollSnapType = 'y mandatory';
+                const nearestIndex = Math.round(el.scrollTop / DRUM_ITEM_HEIGHT);
+                el.scrollTo({ top: nearestIndex * DRUM_ITEM_HEIGHT, behavior: 'smooth' });
+            });
+        }
+
+        function initDrumPicker() {
+            const intContainer = document.getElementById('drum-integer');
+            const decContainer = document.getElementById('drum-decimal');
+            if (!intContainer || !decContainer) return;
+
+            const spacer = '<div style="height: 66px;"></div>';
+
+            let intHtml = spacer;
+            for (let v = DRUM_INT_MIN; v <= DRUM_INT_MAX; v++) {
+                intHtml += `<div class="drum-item font-num text-2xl text-slate-400" data-val="${v}">${v}</div>`;
+            }
+            intHtml += spacer;
+            intContainer.innerHTML = intHtml;
+
+            let decHtml = spacer;
+            for (let d = 0; d <= 9; d++) {
+                decHtml += `<div class="drum-item font-num text-2xl text-slate-400" data-val="${d}">${d}</div>`;
+            }
+            decHtml += spacer;
+            decContainer.innerHTML = decHtml;
+
+            intContainer.addEventListener('click', (e) => {
+                const item = e.target.closest('.drum-item');
+                if (item && item.dataset.val) {
+                    const targetVal = Number(item.dataset.val);
+                    intContainer.scrollTo({ top: (targetVal - DRUM_INT_MIN) * DRUM_ITEM_HEIGHT, behavior: 'smooth' });
+                }
+            });
+
+            decContainer.addEventListener('click', (e) => {
+                const item = e.target.closest('.drum-item');
+                if (item && item.dataset.val) {
+                    const targetVal = Number(item.dataset.val);
+                    decContainer.scrollTo({ top: targetVal * DRUM_ITEM_HEIGHT, behavior: 'smooth' });
+                }
+            });
+
+            intContainer.addEventListener('scroll', () => {
+                const idx = Math.round(intContainer.scrollTop / DRUM_ITEM_HEIGHT);
+                const newVal = Math.min(DRUM_INT_MAX, Math.max(DRUM_INT_MIN, DRUM_INT_MIN + idx));
+                if (newVal !== currentDrumInt) {
+                    currentDrumInt = newVal;
+                    updateDrumPreviewAndStyles();
+                    if (!isProgrammaticScroll) playDialTickSound();
+                }
+            }, { passive: true });
+
+            decContainer.addEventListener('scroll', () => {
+                const idx = Math.round(decContainer.scrollTop / DRUM_ITEM_HEIGHT);
+                const newVal = Math.min(9, Math.max(0, idx));
+                if (newVal !== currentDrumDec) {
+                    currentDrumDec = newVal;
+                    updateDrumPreviewAndStyles();
+                    if (!isProgrammaticScroll) playDialTickSound();
+                }
+            }, { passive: true });
+
+            enableMouseDragScroll(intContainer);
+            enableMouseDragScroll(decContainer);
+        }
+
+        // ==========================================
+        // 3. データ永続化 & 画面描画
+        // ==========================================
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appData.settings = { ...appData.settings, ...(parsed.settings || {}) };
+                    appData.records = parsed.records || {};
+                }
+            } catch (e) {
+                console.error('データの読み込みに失敗しました:', e);
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                console.error('データの保存に失敗しました:', e);
+                showToast('保存エラーが発生しました', '⚠️');
+            }
+        }
+
+        function getRecordForDate(dateStr) {
+            if (!appData.records[dateStr]) {
+                appData.records[dateStr] = {
+                    weight: null,
+                    habits: {}
+                };
+            }
+            return appData.records[dateStr];
+        }
+
+        let toastTimeout = null;
+        function showToast(message, icon = '✅') {
+            const container = document.getElementById('toast-container');
+            document.getElementById('toast-text').textContent = message;
+            document.getElementById('toast-icon').textContent = icon;
+
+            container.classList.remove('opacity-0', 'translate-y-[-10px]');
+            container.classList.add('opacity-100', 'translate-y-0');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                container.classList.remove('opacity-100', 'translate-y-0');
+                container.classList.add('opacity-0', 'translate-y-[-10px]');
+            }, 2200);
+        }
+
+        function renderAll() {
+            renderDateHeader();
+            renderDashboard();
+            renderChecklist();
+            renderWeightChart();
+        }
+
+        function renderDateHeader() {
+            const picker = document.getElementById('current-date-picker');
+            picker.value = selectedDate;
+
+            const label = document.getElementById('weight-input-date-label');
+            if (selectedDate === getTodayString()) {
+                label.textContent = '今日';
+            } else {
+                const parts = selectedDate.split('-');
+                label.textContent = `${Number(parts[1])}月${Number(parts[2])}日`;
+            }
+        }
+
+        function renderDashboard() {
+            const { startWeight, goalWeight } = appData.settings;
+            document.getElementById('label-start-weight').textContent = startWeight.toFixed(1);
+            document.getElementById('label-goal-weight').textContent = goalWeight.toFixed(1);
+
+            const sortedDates = Object.keys(appData.records)
+                .filter(d => appData.records[d].weight !== null && appData.records[d].weight !== undefined)
+                .sort();
+
+            let latestWeight = startWeight;
+            if (sortedDates.length > 0) {
+                latestWeight = Number(appData.records[sortedDates[sortedDates.length - 1]].weight);
+            }
+
+            const currentRec = getRecordForDate(selectedDate);
+            const targetDrumWeight = currentRec.weight !== null ? currentRec.weight : latestWeight;
+            setDrumValue(targetDrumWeight, false);
+
+            const remaining = Math.max(0, latestWeight - goalWeight);
+            const diff = latestWeight - startWeight;
+            const totalToLose = startWeight - goalWeight;
+            let progressPercent = 0;
+            if (totalToLose > 0) {
+                progressPercent = Math.min(100, Math.max(0, Math.round(((startWeight - latestWeight) / totalToLose) * 100)));
+            }
+
+            document.getElementById('display-current-weight').textContent = latestWeight.toFixed(1);
+            document.getElementById('display-remaining-weight').textContent = remaining.toFixed(1);
+
+            const diffEl = document.getElementById('display-diff-weight');
+            if (diff > 0) {
+                diffEl.textContent = `+${diff.toFixed(1)}`;
+                diffEl.className = 'text-xl sm:text-2xl font-num font-bold text-amber-600';
+            } else if (diff < 0) {
+                diffEl.textContent = diff.toFixed(1);
+                diffEl.className = 'text-xl sm:text-2xl font-num font-bold text-brand-600';
+            } else {
+                diffEl.textContent = '0.0';
+                diffEl.className = 'text-xl sm:text-2xl font-num font-bold text-slate-800';
+            }
+
+            document.getElementById('display-progress-percent').textContent = progressPercent;
+            document.getElementById('progress-bar-fill').style.width = `${progressPercent}%`;
+        }
+
+        function renderChecklist() {
+            const container = document.getElementById('checklist-container');
+            const rec = getRecordForDate(selectedDate);
+            container.innerHTML = '';
+
+            let totalScore = 0;
+
+            HABIT_ITEMS.forEach(item => {
+                const isChecked = !!rec.habits[item.id];
+                if (isChecked) totalScore += item.points;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-full text-left p-3.5 rounded-xl border transition-all flex items-start gap-3 active:scale-[0.99] ${
+                    isChecked
+                        ? 'bg-brand-50/80 border-brand-500 shadow-xs'
+                        : 'bg-white border-slate-200 hover:bg-slate-50'
+                }`;
+
+                btn.innerHTML = `
+                    <div class="mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                        isChecked ? 'bg-brand-600 text-white' : 'border-2 border-slate-300 bg-white'
+                    }">
+                        ${isChecked ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>' : ''}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5 mb-0.5">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                                isChecked ? 'bg-brand-200/70 text-brand-900' : 'bg-slate-100 text-slate-600'
+                            }">${item.time}</span>
+                            <span class="text-sm font-bold ${isChecked ? 'text-brand-950' : 'text-slate-800'} truncate">
+                                ${item.icon} ${item.title}
+                            </span>
+                        </div>
+                        <p class="text-xs ${isChecked ? 'text-brand-800' : 'text-slate-500'} leading-snug">
+                            ${item.desc}
+                        </p>
+                    </div>
+                    <div class="text-xs font-num font-bold shrink-0 ${isChecked ? 'text-brand-600' : 'text-slate-400'}">
+                        +${item.points}pt
+                    </div>
+                `;
+
+                btn.addEventListener('click', () => {
+                    rec.habits[item.id] = !isChecked;
+                    saveData();
+                    renderChecklist();
+                    if (!isChecked) {
+                        showToast(`${item.title} (+${item.points}pt)`, item.icon);
+                    }
+                });
+
+                container.appendChild(btn);
+            });
+
+            document.getElementById('satiety-score').textContent = totalScore;
+            document.getElementById('score-bar-fill').style.width = `${totalScore}%`;
+        }
+
+        function renderWeightChart() {
+            const ctx = document.getElementById('weightChart').getContext('2d');
+            const sortedDates = Object.keys(appData.records)
+                .filter(d => appData.records[d].weight !== null && appData.records[d].weight !== undefined)
+                .sort()
+                .slice(-14);
+
+            let labels = [];
+            let dataPoints = [];
+
+            if (sortedDates.length === 0) {
+                labels = ['スタート'];
+                dataPoints = [appData.settings.startWeight];
+            } else {
+                labels = sortedDates.map(d => {
+                    const p = d.split('-');
+                    return `${Number(p[1])}/${Number(p[2])}`;
+                });
+                dataPoints = sortedDates.map(d => Number(appData.records[d].weight));
+            }
+
+            if (weightChartInstance) {
+                weightChartInstance.destroy();
+            }
+
+            weightChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '体重 (kg)',
+                        data: dataPoints,
+                        borderColor: '#16a34a',
+                        backgroundColor: 'rgba(22, 163, 74, 0.12)',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#16a34a',
+                        pointBorderWidth: 2.5,
+                        pointRadius: 4.5,
+                        fill: true,
+                        tension: 0.25
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            titleFont: { family: '"BIZ UDGothic", sans-serif' },
+                            bodyFont: { family: '"Inter", sans-serif', weight: 'bold' },
+                            callbacks: {
+                                label: (context) => ` ${context.parsed.y.toFixed(1)} kg`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11, family: '"Inter", sans-serif' }, color: '#64748b' }
+                        },
+                        y: {
+                            suggestedMin: Math.min(...dataPoints, appData.settings.goalWeight) - 1,
+                            suggestedMax: Math.max(...dataPoints) + 1,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { size: 11, family: '"Inter", sans-serif' },
+                                color: '#64748b',
+                                callback: (val) => val.toFixed(1)
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // 4. 夕食専用・20分ゆっくり食べタイマー
+        // ==========================================
+        const TOTAL_TIMER_SECONDS = 20 * 60;
+        let timerRemaining = TOTAL_TIMER_SECONDS;
+        let timerInterval = null;
+        let isTimerRunning = false;
+
+        function updateTimerUI() {
+            const mins = String(Math.floor(timerRemaining / 60)).padStart(2, '0');
+            const secs = String(timerRemaining % 60).padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+
+            const percent = (timerRemaining / TOTAL_TIMER_SECONDS) * 100;
+            document.getElementById('timer-bg-progress').style.width = `${percent}%`;
+
+            const badge = document.getElementById('timer-phase-badge');
+            const icon = document.getElementById('guide-step-icon');
+            const title = document.getElementById('guide-step-title');
+            const desc = document.getElementById('guide-step-desc');
+
+            const elapsed = TOTAL_TIMER_SECONDS - timerRemaining;
+
+            if (!isTimerRunning && timerRemaining === TOTAL_TIMER_SECONDS) {
+                badge.textContent = '待機中';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
+                icon.textContent = '🥣';
+                title.textContent = '食事スタート前の準備';
+                desc.textContent = '最初の10分は汁物・おかずをゆっくり噛み、後半10分で白米お茶碗1杯をじっくり味わうペースで進めます。';
+            } else if (timerRemaining === 0) {
+                badge.textContent = '20分達成！';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-brand-100 text-brand-700';
+                icon.textContent = '🎉';
+                title.textContent = '20分ゆっくり食べ完了！';
+                desc.textContent = 'お疲れさまでした！21時帰宅後はそのまま2回目のお風呂＆歯磨きでスッキリ切り替えましょう。';
+            } else if (elapsed < 600) {
+                badge.textContent = '前半10分：汁物・おかず';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+                icon.textContent = '🥗';
+                title.textContent = '【前半10分】汁物・おかずをゆっくり味わう';
+                desc.textContent = '白米は最後に取っておき、まずは汁物や野菜・おかずを一口ずつ落ち着いて食べましょう。';
+            } else {
+                badge.textContent = '後半10分：白米お茶碗1杯';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-brand-100 text-brand-800';
+                icon.textContent = '🍚';
+                title.textContent = '【後半10分】白米お茶碗1杯をじっくり味わう';
+                desc.textContent = 'おかずで胃が満たされ始めたタイミングで、お茶碗1杯の白米を噛みしめながらゆっくり味わいましょう。';
+            }
+        }
+
+        function toggleTimer() {
+            const startBtn = document.getElementById('timer-start-btn');
+            const startText = document.getElementById('timer-start-text');
+
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                startText.textContent = '再開する';
+                startBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+                startBtn.classList.add('bg-brand-600', 'hover:bg-brand-500');
+            } else {
+                if (timerRemaining === 0) timerRemaining = TOTAL_TIMER_SECONDS;
+                isTimerRunning = true;
+                startText.textContent = '一時停止';
+                startBtn.classList.remove('bg-brand-600', 'hover:bg-brand-500');
+                startBtn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+                updateTimerUI();
+
+                timerInterval = setInterval(() => {
+                    if (timerRemaining > 0) {
+                        timerRemaining--;
+                        updateTimerUI();
+                    } else {
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        startText.textContent = 'もう一度スタート';
+                        startBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+                        startBtn.classList.add('bg-brand-600', 'hover:bg-brand-500');
+                        showToast('20分ゆっくり食べ完了！', '🎉');
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timerRemaining = TOTAL_TIMER_SECONDS;
+            const startBtn = document.getElementById('timer-start-btn');
+            document.getElementById('timer-start-text').textContent = '夕食スタート (20分)';
+            startBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+            startBtn.classList.add('bg-brand-600', 'hover:bg-brand-500');
+            updateTimerUI();
+        }
+
+        // ==========================================
+        // 5. イベントリスナー設定
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initDrumPicker();
+            loadData();
+            renderAll();
+            updateTimerUI();
+
+            document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+                isSoundEnabled = !isSoundEnabled;
+                document.getElementById('sound-toggle-icon').textContent = isSoundEnabled ? '🔊' : '🔇';
+                document.getElementById('sound-toggle-label').textContent = isSoundEnabled ? 'ダイヤル音 ON' : 'ダイヤル音 OFF';
+                if (isSoundEnabled) playDialTickSound();
+            });
+
+            document.getElementById('current-date-picker').addEventListener('change', (e) => {
+                if (e.target.value) {
+                    selectedDate = e.target.value;
+                    renderAll();
+                }
+            });
+
+            document.getElementById('prev-day-btn').addEventListener('click', () => {
+                const d = new Date(selectedDate + 'T00:00:00');
+                d.setDate(d.getDate() - 1);
+                selectedDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                renderAll();
+            });
+
+            document.getElementById('next-day-btn').addEventListener('click', () => {
+                const d = new Date(selectedDate + 'T00:00:00');
+                d.setDate(d.getDate() + 1);
+                selectedDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                renderAll();
+            });
+
+            document.getElementById('save-weight-btn').addEventListener('click', () => {
+                const val = Number(`${currentDrumInt}.${currentDrumDec}`);
+                if (isNaN(val) || val < 30 || val > 300) {
+                    showToast('正しい体重（kg）を選択してください', '⚠️');
+                    return;
+                }
+                const rec = getRecordForDate(selectedDate);
+                rec.weight = Number(val.toFixed(1));
+                saveData();
+                renderDashboard();
+                renderWeightChart();
+                showToast(`${rec.weight.toFixed(1)}kg を記録しました！`, '⚖️');
+            });
+
+            document.getElementById('timer-start-btn').addEventListener('click', toggleTimer);
+            document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
+
+            const modal = document.getElementById('goal-modal');
+            document.getElementById('open-goal-modal-btn').addEventListener('click', () => {
+                document.getElementById('modal-start-weight').value = appData.settings.startWeight;
+                document.getElementById('modal-goal-weight').value = appData.settings.goalWeight;
+                modal.classList.remove('hidden');
+            });
+
+            document.getElementById('close-goal-modal-btn').addEventListener('click', () => {
+                modal.classList.add('hidden');
+            });
+
+            document.getElementById('save-goal-modal-btn').addEventListener('click', () => {
+                const s = parseFloat(document.getElementById('modal-start-weight').value);
+                const g = parseFloat(document.getElementById('modal-goal-weight').value);
+                if (isNaN(s) || isNaN(g) || s <= g) {
+                    showToast('スタート体重は目標体重より大きく設定してください', '⚠️');
+                    return;
+                }
+                appData.settings.startWeight = Number(s.toFixed(1));
+                appData.settings.goalWeight = Number(g.toFixed(1));
+                saveData();
+                modal.classList.add('hidden');
+                renderDashboard();
+                renderWeightChart();
+                showToast('目標設定を更新しました！', '🎯');
+            });
+
+            document.getElementById('export-data-btn').addEventListener('click', () => {
+                const dataStr = JSON.stringify(appData, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `manpuku_diet_backup_${getTodayString()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('バックアップファイルを保存しました', '📤');
+            });
+
+            document.getElementById('import-data-input').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const imported = JSON.parse(event.target.result);
+                        if (imported && imported.settings && imported.records) {
+                            appData = imported;
+                            saveData();
+                            renderAll();
+                            showToast('データを復元しました！', '📥');
+                        } else {
+                            showToast('無効なバックアップファイルです', '⚠️');
+                        }
+                    } catch (err) {
+                        showToast('ファイルの読み込みに失敗しました', '⚠️');
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            });
+        });
+    </script>
 </body>
 </html>
