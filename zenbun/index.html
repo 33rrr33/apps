@@ -123,7 +123,7 @@
     </div>
     <p class="sub" id="shInfo" style="margin:8px 0 0"></p>
     <p class="sub" id="rubyHint" style="margin:4px 0 0">💡 ふりがなをタップすると、その箇所だけ読みを直せます（同じ漢字でも1つずつ・空にすると消えます）。</p>
-    <p class="sub" style="margin:4px 0 0;opacity:.5;font-size:.72rem">版 2026-12-01a</p>
+    <p class="sub" style="margin:4px 0 0;opacity:.5;font-size:.72rem">版 2026-12-01b</p>
   </div>
   <div id="prev"><div id="sheets"></div></div>
 </section>
@@ -286,7 +286,9 @@ function autoRubyPara(p){
   return c===undefined ? p : c;
 }
 
-function allKanji(s){ if(!s) return false; for(var i=0;i<s.length;i++){ if(!hasKanji(s.charAt(i))) return false; } return true; }
+// 熟語結合の対象文字（漢字＋漢数字のゼロ〇）。間に仮名・記号が無い漢字の連なりを1語に。
+function kanjiCh(c){ return hasKanji(c) || c==="〇"; }
+function allKanji(s){ if(!s) return false; for(var i=0;i<s.length;i++){ if(!kanjiCh(s.charAt(i))) return false; } return true; }
 // 連続する漢字のマスを1つの「熟語」マスにまとめる（例：一九一九年 を1語として編集できるように）
 function mergeKanji(cells){
   var out=[], i=0;
