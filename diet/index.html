@@ -13,7 +13,7 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js for Weight Progress Graph -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <!-- Google Fonts: BIZ UDGothic & Inter for clean Japanese UI -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,10 +30,14 @@
                         brand: {
                             50: '#f0fdf4',
                             100: '#dcfce7',
+                            200: '#bbf7d0',
+                            400: '#4ade80',
                             500: '#22c55e',
                             600: '#16a34a',
                             700: '#15803d',
+                            800: '#166534',
                             900: '#14532d',
+                            950: '#052e16',
                         }
                     }
                 }
@@ -90,7 +94,7 @@
                 </div>
                 <div class="truncate">
                     <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">満腹ダイエット管理</h1>
-                    <p class="text-xs text-slate-500 truncate">ストレスゼロで 105kg → 90kg へ</p>
+                    <p id="header-subtitle" class="text-xs text-slate-500 truncate">ストレスゼロで 105kg → 90kg へ</p>
                 </div>
             </div>
             <!-- 日付選択コントロール -->
@@ -188,7 +192,7 @@
                     </div>
 
                     <!-- ドラム列コンテナ -->
-                    <div class="relative z-10 grid grid-cols-11 h-full drum-mask">
+                    <div class="relative z-10 grid grid-cols-11 grid-rows-1 h-full drum-mask">
                         <!-- 左ドラム：整数部 (80〜120) -->
                         <div class="col-span-5 h-full relative">
                             <div id="drum-integer" class="drum-scroll h-full overflow-y-scroll"></div>
@@ -667,6 +671,7 @@
             const { startWeight, goalWeight } = appData.settings;
             document.getElementById('label-start-weight').textContent = startWeight.toFixed(1);
             document.getElementById('label-goal-weight').textContent = goalWeight.toFixed(1);
+            document.getElementById('header-subtitle').textContent = `ストレスゼロで ${startWeight.toFixed(1)}kg → ${goalWeight.toFixed(1)}kg へ`;
 
             const sortedDates = Object.keys(appData.records)
                 .filter(d => appData.records[d].weight !== null && appData.records[d].weight !== undefined)
@@ -734,11 +739,11 @@
                         ${isChecked ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>' : ''}
                     </div>
                     <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-1.5 mb-0.5">
-                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                        <div class="flex items-start gap-1.5 mb-0.5">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 ${
                                 isChecked ? 'bg-brand-200/70 text-brand-900' : 'bg-slate-100 text-slate-600'
                             }">${item.time}</span>
-                            <span class="text-sm font-bold ${isChecked ? 'text-brand-950' : 'text-slate-800'} truncate">
+                            <span class="text-sm font-bold leading-snug ${isChecked ? 'text-brand-950' : 'text-slate-800'}">
                                 ${item.icon} ${item.title}
                             </span>
                         </div>
@@ -912,19 +917,22 @@
                 startBtn.classList.add('bg-amber-600', 'hover:bg-amber-500');
                 updateTimerUI();
 
+                const endAt = Date.now() + timerRemaining * 1000;
                 timerInterval = setInterval(() => {
-                    if (timerRemaining > 0) {
-                        timerRemaining--;
-                        updateTimerUI();
+                    const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+                    if (left > 0) {
+                        if (left !== timerRemaining) { timerRemaining = left; updateTimerUI(); }
                     } else {
+                        timerRemaining = 0;
                         clearInterval(timerInterval);
                         isTimerRunning = false;
+                        updateTimerUI();
                         startText.textContent = 'もう一度スタート';
                         startBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
                         startBtn.classList.add('bg-brand-600', 'hover:bg-brand-500');
                         showToast('20分ゆっくり食べ完了！', '🎉');
                     }
-                }, 1000);
+                }, 250);
             }
         }
 
@@ -947,6 +955,7 @@
             loadData();
             renderAll();
             updateTimerUI();
+            window.addEventListener('load', () => setDrumValue(currentDrumInt + currentDrumDec / 10, false));
 
             document.getElementById('sound-toggle-btn').addEventListener('click', () => {
                 isSoundEnabled = !isSoundEnabled;
