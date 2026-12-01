@@ -123,7 +123,7 @@
     </div>
     <p class="sub" id="shInfo" style="margin:8px 0 0"></p>
     <p class="sub" id="rubyHint" style="margin:4px 0 0">💡 ふりがなをタップすると、その箇所だけ読みを直せます（同じ漢字でも1つずつ・空にすると消えます）。</p>
-    <p class="sub" style="margin:4px 0 0;opacity:.5;font-size:.72rem">版 2026-12-01b</p>
+    <p class="sub" style="margin:4px 0 0;opacity:.5;font-size:.72rem">版 2026-12-01c</p>
   </div>
   <div id="prev"><div id="sheets"></div></div>
 </section>
@@ -289,6 +289,8 @@ function autoRubyPara(p){
 // 熟語結合の対象文字（漢字＋漢数字のゼロ〇）。間に仮名・記号が無い漢字の連なりを1語に。
 function kanjiCh(c){ return hasKanji(c) || c==="〇"; }
 function allKanji(s){ if(!s) return false; for(var i=0;i<s.length;i++){ if(!kanjiCh(s.charAt(i))) return false; } return true; }
+// 「年」を含み、数字と年月日だけでできた熟語（例：二〇一一年, 二〇一一年三月十一日）はふりがな無しにする
+function isDateNum(s){ return s.indexOf("年")>=0 && /^[〇零一二三四五六七八九十百千万億年月日]+$/.test(s); }
 // 連続する漢字のマスを1つの「熟語」マスにまとめる（例：一九一九年 を1語として編集できるように）
 function mergeKanji(cells){
   var out=[], i=0;
@@ -296,8 +298,8 @@ function mergeKanji(cells){
     if(allKanji(cells[i].b)){
       var j=i, base="", rd="", hasR=false;
       while(j<cells.length && allKanji(cells[j].b)){ base+=cells[j].b; if(cells[j].r!==undefined){ rd+=cells[j].r; hasR=true; } j++; }
-      if(j-i===1) out.push(cells[i]);
-      else out.push({b:base, r:hasR?rd:undefined, n:base.length});
+      if(j-i===1 && !isDateNum(cells[i].b)){ out.push(cells[i]); }
+      else out.push({b:base, r:isDateNum(base)?undefined:(hasR?rd:undefined), n:base.length});
       i=j;
     } else { out.push(cells[i]); i++; }
   }
