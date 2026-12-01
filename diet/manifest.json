@@ -1,7 +1,7 @@
 {
   "name": "満腹ダイエット管理",
   "short_name": "満腹ダイエット",
-  "description": "ストレスゼロで目標体重へ。体重記録・満腹習慣チェック・20分ゆっくり食べタイマー",
+  "description": "ストレスゼロで目標体重へ。体重記録・満腹習慣チェック",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

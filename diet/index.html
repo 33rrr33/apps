@@ -255,52 +255,7 @@
             <div id="checklist-container" class="space-y-2.5"></div>
         </section>
 
-        <!-- 3. 20分ゆっくり食べタイマー（夕食専用） -->
-        <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
-            <div class="flex items-center justify-between mb-3">
-                <div>
-                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
-                        <span>⏱️</span> 夕食専用・20分ゆっくり食べタイマー
-                    </h2>
-                    <p class="text-xs text-slate-500 mt-0.5">前半10分は汁物・おかず、後半10分で白米お茶碗1杯を味わう！</p>
-                </div>
-                <span id="timer-phase-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-                    待機中
-                </span>
-            </div>
-
-            <!-- タイマー表示 & ガイドカード -->
-            <div class="bg-slate-900 text-white rounded-2xl p-5 text-center relative overflow-hidden">
-                <div id="timer-bg-progress" class="absolute bottom-0 left-0 h-1.5 bg-brand-500 transition-all duration-500" style="width: 100%"></div>
-
-                <div id="timer-display" class="text-5xl sm:text-6xl font-num font-bold tracking-tight my-2">
-                    20:00
-                </div>
-
-                <div id="timer-guide-box" class="bg-slate-800/90 border border-slate-700 rounded-xl p-3 mt-3 mb-4 text-left">
-                    <div class="text-xs font-bold text-brand-400 mb-1 flex items-center gap-1.5">
-                        <span id="guide-step-icon">🥣</span>
-                        <span id="guide-step-title">食事スタート前の準備</span>
-                    </div>
-                    <p id="guide-step-desc" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                        白米は一番最後に取っておき、最初の10分は汁物と野菜・おかずをゆっくり噛んで、後半10分で白米お茶碗1杯をじっくり味わいましょう！
-                    </p>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2.5">
-                    <button id="timer-start-btn" type="button"
-                        class="col-span-2 bg-brand-600 hover:bg-brand-500 active:scale-95 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm sm:text-base">
-                        <span>▶</span> <span id="timer-start-text">夕食スタート (20分)</span>
-                    </button>
-                    <button id="timer-reset-btn" type="button"
-                        class="bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-200 font-bold py-3.5 px-3 rounded-xl transition text-sm">
-                        リセット
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- 4. データ管理（バックアップ・復元） -->
+        <!-- 3. データ管理（バックアップ・復元） -->
         <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div class="text-xs text-slate-500">
                 <span class="font-bold text-slate-700">自動保存中：</span>記録はこのブラウザのlocalStorageに保存されます。
@@ -851,111 +806,12 @@
         }
 
         // ==========================================
-        // 4. 夕食専用・20分ゆっくり食べタイマー
-        // ==========================================
-        const TOTAL_TIMER_SECONDS = 20 * 60;
-        let timerRemaining = TOTAL_TIMER_SECONDS;
-        let timerInterval = null;
-        let isTimerRunning = false;
-
-        function updateTimerUI() {
-            const mins = String(Math.floor(timerRemaining / 60)).padStart(2, '0');
-            const secs = String(timerRemaining % 60).padStart(2, '0');
-            document.getElementById('timer-display').textContent = `${mins}:${secs}`;
-
-            const percent = (timerRemaining / TOTAL_TIMER_SECONDS) * 100;
-            document.getElementById('timer-bg-progress').style.width = `${percent}%`;
-
-            const badge = document.getElementById('timer-phase-badge');
-            const icon = document.getElementById('guide-step-icon');
-            const title = document.getElementById('guide-step-title');
-            const desc = document.getElementById('guide-step-desc');
-
-            const elapsed = TOTAL_TIMER_SECONDS - timerRemaining;
-
-            if (!isTimerRunning && timerRemaining === TOTAL_TIMER_SECONDS) {
-                badge.textContent = '待機中';
-                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
-                icon.textContent = '🥣';
-                title.textContent = '食事スタート前の準備';
-                desc.textContent = '最初の10分は汁物・おかずをゆっくり噛み、後半10分で白米お茶碗1杯をじっくり味わうペースで進めます。';
-            } else if (timerRemaining === 0) {
-                badge.textContent = '20分達成！';
-                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-brand-100 text-brand-700';
-                icon.textContent = '🎉';
-                title.textContent = '20分ゆっくり食べ完了！';
-                desc.textContent = 'お疲れさまでした！21時帰宅後はそのまま2回目のお風呂＆歯磨きでスッキリ切り替えましょう。';
-            } else if (elapsed < 600) {
-                badge.textContent = '前半10分：汁物・おかず';
-                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
-                icon.textContent = '🥗';
-                title.textContent = '【前半10分】汁物・おかずをゆっくり味わう';
-                desc.textContent = '白米は最後に取っておき、まずは汁物や野菜・おかずを一口ずつ落ち着いて食べましょう。';
-            } else {
-                badge.textContent = '後半10分：白米お茶碗1杯';
-                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-brand-100 text-brand-800';
-                icon.textContent = '🍚';
-                title.textContent = '【後半10分】白米お茶碗1杯をじっくり味わう';
-                desc.textContent = 'おかずで胃が満たされ始めたタイミングで、お茶碗1杯の白米を噛みしめながらゆっくり味わいましょう。';
-            }
-        }
-
-        function toggleTimer() {
-            const startBtn = document.getElementById('timer-start-btn');
-            const startText = document.getElementById('timer-start-text');
-
-            if (isTimerRunning) {
-                clearInterval(timerInterval);
-                isTimerRunning = false;
-                startText.textContent = '再開する';
-                startBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
-                startBtn.classList.add('bg-brand-600', 'hover:bg-brand-500');
-            } else {
-                if (timerRemaining === 0) timerRemaining = TOTAL_TIMER_SECONDS;
-                isTimerRunning = true;
-                startText.textContent = '一時停止';
-                startBtn.classList.remove('bg-brand-600', 'hover:bg-brand-500');
-                startBtn.classList.add('bg-amber-600', 'hover:bg-amber-500');
-                updateTimerUI();
-
-                const endAt = Date.now() + timerRemaining * 1000;
-                timerInterval = setInterval(() => {
-                    const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
-                    if (left > 0) {
-                        if (left !== timerRemaining) { timerRemaining = left; updateTimerUI(); }
-                    } else {
-                        timerRemaining = 0;
-                        clearInterval(timerInterval);
-                        isTimerRunning = false;
-                        updateTimerUI();
-                        startText.textContent = 'もう一度スタート';
-                        startBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
-                        startBtn.classList.add('bg-brand-600', 'hover:bg-brand-500');
-                        showToast('20分ゆっくり食べ完了！', '🎉');
-                    }
-                }, 250);
-            }
-        }
-
-        function resetTimer() {
-            clearInterval(timerInterval);
-            isTimerRunning = false;
-            timerRemaining = TOTAL_TIMER_SECONDS;
-            const startBtn = document.getElementById('timer-start-btn');
-            document.getElementById('timer-start-text').textContent = '夕食スタート (20分)';
-            startBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
-            startBtn.classList.add('bg-brand-600', 'hover:bg-brand-500');
-            updateTimerUI();
-        }
-
-        // ==========================================
-        // 5. イベントリスナー設定
+        // 4. イベントリスナー設定
         // ==========================================
         document.addEventListener('DOMContentLoaded', () => {
             initDrumPicker();
             loadData();
             renderAll();
-            updateTimerUI();
             window.addEventListener('load', () => setDrumValue(currentDrumInt + currentDrumDec / 10, false));
 
             document.getElementById('sound-toggle-btn').addEventListener('click', () => {
@@ -1000,8 +856,6 @@
                 showToast(`${rec.weight.toFixed(1)}kg を記録しました！`, '⚖️');
             });
 
-            document.getElementById('timer-start-btn').addEventListener('click', toggleTimer);
-            document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
 
             const modal = document.getElementById('goal-modal');
             document.getElementById('open-goal-modal-btn').addEventListener('click', () => {
