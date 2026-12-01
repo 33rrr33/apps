@@ -53,6 +53,8 @@
             -ms-overflow-style: none;
             user-select: none;
             cursor: grab;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
         }
         .drum-scroll:active {
             cursor: grabbing;
@@ -66,12 +68,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: transform 0.12s ease-out, color 0.12s ease-out, opacity 0.12s ease-out;
-        }
-        /* 上下のグラデーションマスク（立体的なドラムの奥行き表現） */
-        .drum-mask {
-            mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.4) 22%, #000 42%, #000 58%, rgba(0,0,0,0.4) 78%, transparent 100%);
-            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.4) 22%, #000 42%, #000 58%, rgba(0,0,0,0.4) 78%, transparent 100%);
+            transition: color 0.12s ease-out;
         }
     </style>
 </head>
@@ -191,11 +188,15 @@
                         <span class="text-[10px] font-bold text-brand-600/70 tracking-wider">◀</span>
                     </div>
 
+                    <!-- 上下のフェード（iOSで崩れないよう mask ではなく重ねて表現） -->
+                    <div class="pointer-events-none absolute inset-x-0 top-0 h-16 z-20 bg-gradient-to-b from-white via-white/70 to-transparent"></div>
+                    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 z-20 bg-gradient-to-t from-white via-white/70 to-transparent"></div>
+
                     <!-- ドラム列コンテナ -->
-                    <div class="relative z-10 grid grid-cols-11 grid-rows-1 h-full drum-mask">
+                    <div class="relative z-10 grid grid-cols-11 grid-rows-1 h-full">
                         <!-- 左ドラム：整数部 (80〜120) -->
                         <div class="col-span-5 h-full relative">
-                            <div id="drum-integer" class="drum-scroll h-full overflow-y-scroll"></div>
+                            <div id="drum-integer" class="drum-scroll w-full h-full overflow-y-scroll overflow-x-hidden"></div>
                         </div>
 
                         <!-- 中央の小数点「.」 -->
@@ -205,8 +206,8 @@
 
                         <!-- 右ドラム：小数部 (.0〜.9) -->
                         <div class="col-span-5 h-full relative flex items-center">
-                            <div id="drum-decimal" class="drum-scroll w-full h-full overflow-y-scroll"></div>
-                            <span class="pointer-events-none absolute right-5 sm:right-8 text-sm font-bold text-slate-500">kg</span>
+                            <div id="drum-decimal" class="drum-scroll w-full h-full overflow-y-scroll overflow-x-hidden pr-16"></div>
+                            <span class="pointer-events-none absolute right-10 sm:right-14 text-sm font-bold text-slate-500">kg</span>
                         </div>
                     </div>
                 </div>
@@ -465,22 +466,22 @@
             document.querySelectorAll('#drum-integer .drum-item').forEach(el => {
                 const val = Number(el.dataset.val);
                 if (val === currentDrumInt) {
-                    el.classList.add('text-brand-700', 'font-bold', 'scale-110');
-                    el.classList.remove('text-slate-400', 'font-medium', 'scale-95');
+                    el.classList.add('text-brand-700', 'font-bold');
+                    el.classList.remove('text-slate-400', 'font-medium');
                 } else {
-                    el.classList.remove('text-brand-700', 'font-bold', 'scale-110');
-                    el.classList.add('text-slate-400', 'font-medium', 'scale-95');
+                    el.classList.remove('text-brand-700', 'font-bold');
+                    el.classList.add('text-slate-400', 'font-medium');
                 }
             });
 
             document.querySelectorAll('#drum-decimal .drum-item').forEach(el => {
                 const val = Number(el.dataset.val);
                 if (val === currentDrumDec) {
-                    el.classList.add('text-brand-700', 'font-bold', 'scale-110');
-                    el.classList.remove('text-slate-400', 'font-medium', 'scale-95');
+                    el.classList.add('text-brand-700', 'font-bold');
+                    el.classList.remove('text-slate-400', 'font-medium');
                 } else {
-                    el.classList.remove('text-brand-700', 'font-bold', 'scale-110');
-                    el.classList.add('text-slate-400', 'font-medium', 'scale-95');
+                    el.classList.remove('text-brand-700', 'font-bold');
+                    el.classList.add('text-slate-400', 'font-medium');
                 }
             });
         }
