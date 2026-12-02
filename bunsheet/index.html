@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一文ずつシート</title>
+<style id="pageStyle">@page{size:297mm 210mm;margin:0}</style>
+<style>
+  :root{--bg:#f5f2ec;--panel:#fff;--ink:#2f2a24;--sub:#7c7367;--line:#e6ded0;--accent:#c96f3f;--shadow:0 2px 12px rgba(90,70,40,.08)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#211d18;--panel:#2c2721;--ink:#f0e9dd;--sub:#a99f90;--line:#3d362d;--accent:#e0895a;--shadow:0 2px 14px rgba(0,0,0,.35)}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;line-height:1.6}
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{font-size:1.25rem;margin:4px 0 10px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);margin:12px 0}
+  textarea{width:100%;min-height:26vh;font-family:inherit;font-size:1rem;line-height:1.8;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);resize:vertical}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btn{font-family:inherit;font-size:.95rem;font-weight:700;padding:9px 14px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  label.opt{display:flex;align-items:center;gap:6px;font-size:.92rem}
+  select{font-family:inherit;font-size:1rem;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+  .sub{color:var(--sub);font-size:.86rem}
+  #prev{overflow:auto;padding:4px 0 20px}
+  #sheets{transform-origin:0 0}
+  .page{background:#fff;color:#1d1a16;box-shadow:0 4px 18px rgba(0,0,0,.18);margin:0 auto 16px;position:relative;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .cols{position:absolute;display:flex;flex-direction:row-reverse;align-items:flex-start;gap:0}
+  .col{writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl;text-orientation:mixed;white-space:nowrap;font-family:"Hiragino Mincho ProN","BIZ UDPMincho","Yu Mincho","Noto Serif JP",serif}
+  .pgno{position:absolute;bottom:4mm;left:0;right:0;text-align:center;font-size:9pt;color:#aaa;font-family:sans-serif}
+  @media print{
+    html,body{background:#fff!important;padding:0!important;margin:0!important}
+    body *{visibility:hidden}
+    #sheets,#sheets *{visibility:visible}
+    #sheets{position:absolute;left:0;top:0;zoom:1!important}
+    .page{box-shadow:none;margin:0;break-after:page;page-break-after:always}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✂️ 一文ずつシート</h1>
+  <div class="card">
+    <textarea id="input" placeholder="ここに文章を貼りつけてください。&#10;句点（。！？）ごとに1文として、1行ずつ縦書きで並べます。"></textarea>
+    <div class="row" style="margin-top:10px">
+      <label class="opt">用紙 <select id="oPaper"><option value="A4L">A4 横</option><option value="B4L">B4 横</option><option value="A3L">A3 横</option></select></label>
+      <label class="opt">文字 <select id="oSize"><option value="0">自動</option><option>12</option><option>14</option><option selected>16</option><option>18</option><option>20</option><option>24</option></select></label>
+      <label class="opt">1列の字数 <select id="oPer"><option value="0">自動（高さいっぱい）</option><option>8</option><option>10</option><option>12</option><option>15</option><option>20</option><option>25</option><option>30</option></select></label>
+      <label class="opt"><input type="checkbox" id="oBullet" checked> 行頭に ・ を付ける</label>
+      <span style="flex:1"></span>
+      <button class="btn primary" id="makeBtn">シートを作る</button>
+    </div>
+    <p class="sub" id="info" style="margin:8px 0 0"></p>
+  </div>
+  <div class="row" id="dlRow" style="display:none">
+    <button class="btn primary" id="printBtn">🖨 印刷 / PDFで保存</button>
+    <button class="btn" id="pngBtn">🖼 画像(PNG)で保存</button>
+    <span class="sub">※画像は1枚ごとに保存されます</span>
+  </div>
+  <div id="prev"><div id="sheets"></div></div>
+</div>
+<script>
+var PAPER={A4L:[297,210],B4L:[364,257],A3L:[420,297]};
+var PT=0.3528, LH=1.9, MARGIN=12;
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
+// 全角化（半角英数記号を縦書き用に）
+function zen(s){return s.replace(/[!-~]/g,function(x){return String.fromCharCode(x.charCodeAt(0)+0xFEE0);});}
+// 文に分割：句点（。！？）ごと。閉じカッコは文末に含める。
+function toSentences(text){
+  text=text.replace(/\r\n?/g,"\n");
+  var out=[];
+  text.split("\n").forEach(function(line){
+    line=line.replace(/^[ 　\t]+/,"").replace(/[ 　\t]+$/,"");
+    if(!line) return;
+    var m=line.match(/[^。．！？!?]*[。．！？!?]+[」』）】〕》〉）]*|[^。．！？!?]+$/g);
+    if(m) m.forEach(function(s){ s=s.trim(); if(s) out.push(s); });
+  });
+  return out;
+}
+function build(){
+  var text=$("input").value;
+  var sents=toSentences(text);
+  var bullet=$("oBullet").checked;
+  if(!sents.length){ $("sheets").innerHTML=""; $("info").textContent="文章を入れて「シートを作る」を押してください。"; $("dlRow").style.display="none"; return; }
+  var paper=PAPER[$("oPaper").value], W=paper[0], H=paper[1];
+  var contentH=H-MARGIN*2, contentW=W-MARGIN*2;
+  var chosen=+$("oSize").value;
+  var fs = chosen>0 ? chosen : 16;             // 自動は読みやすい16pt
+  var fsmm=fs*PT, pitch=fsmm*LH;
+  var fullPer=Math.max(4,Math.floor(contentH/fsmm));      // 高さいっぱいの字数
+  var perSet=+$("oPer").value;
+  var per = perSet>0 ? perSet : fullPer;                  // 1列の字数（縦の長さ）
+  if(per>fullPer) per=fullPer;                            // 紙からはみ出さない範囲に
+  var colH=per*fsmm;                                      // 1列の高さ
+  var rowGap=Math.max(3, fsmm*1.2);                       // 段と段のすき間
+  var rowsPerPage=Math.max(1, Math.floor((contentH+rowGap)/(colH+rowGap))); // 1枚に積める段数
+  var colsPerRow=Math.max(1, Math.floor(contentW/pitch)); // 1段に入る列数
+  // 各文を列グループに分割（長い文は per 字ごとに折り返し）
+  var groups=[], over=0;
+  sents.forEach(function(s){
+    var line=(bullet?"・":"")+s, g=[];
+    for(var i=0;i<line.length;i+=per) g.push(line.slice(i,i+per));
+    if(!g.length) g=[""];
+    if(g.length>2) over++;
+    groups.push(g);
+  });
+  // ページ→段→列 に、文のまとまりを崩さず割りつけ（段の右→左、段は上→下）
+  var pagesArr=[], page=[], row=[], rowFill=0;
+  function newRow(){ if(row.length) page.push(row); row=[]; rowFill=0; }
+  function newPage(){ newRow(); if(page.length) pagesArr.push(page); page=[]; }
+  groups.forEach(function(g){
+    if(rowFill>0 && rowFill+g.length>colsPerRow) newRow();     // この段に入らなければ次の段へ
+    if(page.length>=rowsPerPage && (rowFill===0)) newPage();   // 段がいっぱいなら次の紙へ
+    for(var c=0;c<g.length;c++){
+      if(rowFill>=colsPerRow){ newRow(); if(page.length>=rowsPerPage) newPage(); }
+      row.push(g[c]); rowFill++;
+    }
+  });
+  newPage();
+  var html="";
+  pagesArr.forEach(function(pg,pi){
+    html+='<div class="page" style="width:'+W+'mm;height:'+H+'mm">';
+    pg.forEach(function(rw,ri){
+      var top=MARGIN + ri*(colH+rowGap);
+      html+='<div class="cols" style="top:'+top.toFixed(1)+'mm;right:'+MARGIN+'mm;height:'+colH.toFixed(1)+'mm">';
+      rw.forEach(function(ct){
+        var st='width:'+pitch.toFixed(2)+'mm;height:'+colH.toFixed(1)+'mm;font-size:'+fs+'pt;line-height:'+pitch.toFixed(2)+'mm';
+        html+='<div class="col" style="'+st+'">'+esc(zen(ct))+'</div>';
+      });
+      html+='</div>';
+    });
+    html+=(pagesArr.length>1?'<div class="pgno">'+(pi+1)+' / '+pagesArr.length+'</div>':'')+'</div>';
+  });
+  $("pageStyle").textContent="@page{size:"+W+"mm "+H+"mm;margin:0}";
+  $("sheets").innerHTML=html;
+  $("info").textContent=sents.length+"文 ・ 文字"+fs+"pt ・ 1列"+per+"字 ・ 1枚"+rowsPerPage+"段 ・ 全"+pagesArr.length+"枚"+(over?"（長い文は折り返しています）":"");
+  $("dlRow").style.display="flex";
+  fit();
+}
+function fit(){ var s=$("sheets"); s.style.zoom=""; var p=s.firstChild; if(!p) return; var z=Math.min(1,($("prev").clientWidth-4)/p.getBoundingClientRect().width); s.style.zoom=z<1?z:""; }
+window.addEventListener("resize",fit);
+$("makeBtn").addEventListener("click",build);
+["oPaper","oSize","oPer","oBullet"].forEach(function(k){ $(k).addEventListener("change",function(){ if($("input").value.trim()) build(); }); });
+$("printBtn").addEventListener("click",function(){ var s=$("sheets"),z=s.style.zoom; s.style.zoom=""; window.print(); s.style.zoom=z; });
+// PNG: 各ページを SVG foreignObject 経由で画像化（スタイルを内蔵）
+function cssText(){ return [...document.styleSheets].map(function(ss){ try{ return [...ss.cssRules].map(function(r){return r.cssText;}).join("\n"); }catch(e){ return ""; } }).join("\n"); }
+function pageToPng(pageEl, scale, cb){
+  var w=pageEl.offsetWidth, h=pageEl.offsetHeight;
+  var clone=pageEl.cloneNode(true); clone.style.margin="0"; clone.style.boxShadow="none";
+  var xml=new XMLSerializer().serializeToString(clone);
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'">'
+    +'<foreignObject x="0" y="0" width="'+w+'" height="'+h+'">'
+    +'<div xmlns="http://www.w3.org/1999/xhtml"><style>'+cssText()+'</style>'+xml+'</div>'
+    +'</foreignObject></svg>';
+  var img=new Image();
+  img.onload=function(){ var c=document.createElement("canvas"); c.width=w*scale; c.height=h*scale; var ctx=c.getContext("2d"); ctx.scale(scale,scale); ctx.fillStyle="#fff"; ctx.fillRect(0,0,w,h); ctx.drawImage(img,0,0); c.toBlob(cb,"image/png"); };
+  img.onerror=function(){ cb(null); };
+  img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+}
+$("pngBtn").addEventListener("click",function(){
+  var pages=[...document.querySelectorAll("#sheets .page")];
+  if(!pages.length) return;
+  var i=0;
+  (function next(){
+    if(i>=pages.length) return;
+    pageToPng(pages[i],2,function(blob){
+      if(blob){ var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="一文ずつシート_"+(i+1)+".png"; a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);},1000); }
+      i++; setTimeout(next,400);
+    });
+  })();
+});
+</script>
+</body>
+</html>
