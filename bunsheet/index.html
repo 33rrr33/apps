@@ -41,7 +41,7 @@
   <div class="card">
     <textarea id="input" placeholder="ここに文章を貼りつけてください。&#10;句点（。！？）ごとに1文として、1行ずつ縦書きで並べます。"></textarea>
     <div class="row" style="margin-top:10px">
-      <label class="opt">用紙 <select id="oPaper"><option value="A4L">A4 横</option><option value="B4L">B4 横</option><option value="A3L">A3 横</option></select></label>
+      <label class="opt">用紙 <select id="oPaper"><option value="A4L">A4 横</option><option value="W297H105">297×105mm（細長）</option><option value="B4L">B4 横</option><option value="A3L">A3 横</option></select></label>
       <label class="opt">文字 <select id="oSize"><option value="0">自動</option><option>12</option><option>14</option><option selected>16</option><option>18</option><option>20</option><option>24</option></select></label>
       <label class="opt">1列の字数 <select id="oPer"><option value="0">自動（高さいっぱい）</option><option>8</option><option>10</option><option>12</option><option>15</option><option>20</option><option>25</option><option>30</option></select></label>
       <label class="opt"><input type="checkbox" id="oBullet" checked> 行頭に ・ を付ける</label>
@@ -58,7 +58,7 @@
   <div id="prev"><div id="sheets"></div></div>
 </div>
 <script>
-var PAPER={A4L:[297,210],B4L:[364,257],A3L:[420,297]};
+var PAPER={A4L:[297,210],W297H105:[297,105],B4L:[364,257],A3L:[420,297]};
 var PT=0.3528, LH=1.9, MARGIN=12;
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
@@ -94,12 +94,18 @@ function build(){
   var rowGap=Math.max(3, fsmm*1.2);                       // 段と段のすき間
   var rowsPerPage=Math.max(1, Math.floor((contentH+rowGap)/(colH+rowGap))); // 1枚に積める段数
   var colsPerRow=Math.max(1, Math.floor(contentW/pitch)); // 1段に入る列数
-  // 各文を列グループに分割（長い文は per 字ごとに折り返し）
+  // 各文を列グループに分割（長い文は折り返し）。・付きのときは先頭行を ・／空白だけにそろえ、本文は1つ下げる
   var groups=[], over=0;
   sents.forEach(function(s){
-    var line=(bullet?"・":"")+s, g=[];
-    for(var i=0;i<line.length;i+=per) g.push(line.slice(i,i+per));
-    if(!g.length) g=[""];
+    var g=[];
+    if(bullet){
+      var cap=Math.max(1,per-1);                 // 先頭に ・ or 空白を置くぶん1字少なく
+      for(var i=0;i<s.length;i+=cap) g.push((i===0?"・":"　")+s.slice(i,i+cap));
+      if(!g.length) g=["・"];
+    } else {
+      for(var i=0;i<s.length;i+=per) g.push(s.slice(i,i+per));
+      if(!g.length) g=[""];
+    }
     if(g.length>2) over++;
     groups.push(g);
   });
@@ -156,15 +162,21 @@ function pageToPng(pageEl, scale, cb){
   img.onerror=function(){ cb(null); };
   img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
 }
+var _dl; async function getDL(){ if(_dl!==undefined) return _dl; _dl=null; try{ if(window.claude&&claude.use) _dl=await claude.use("downloads"); }catch(e){} return _dl; }
+async function saveBlob(blob,filename){
+  var dl=await getDL();
+  if(dl){ try{ await dl.save({filename:filename,data:blob}); return; }catch(e){ if(e&&e.code==="declined") return; } }
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+}
 $("pngBtn").addEventListener("click",function(){
   var pages=[...document.querySelectorAll("#sheets .page")];
   if(!pages.length) return;
   var i=0;
   (function next(){
     if(i>=pages.length) return;
-    pageToPng(pages[i],2,function(blob){
-      if(blob){ var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="一文ずつシート_"+(i+1)+".png"; a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);},1000); }
-      i++; setTimeout(next,400);
+    pageToPng(pages[i],2,async function(blob){
+      if(blob){ await saveBlob(blob,"一文ずつシート_"+(i+1)+".png"); }
+      i++; setTimeout(next,500);
     });
   })();
 });
