@@ -907,5 +907,25 @@
    "cta": "保存"
   },
   "experiment": "v3_redesign"
+ },
+ "JNa1e6f-MuU": {
+  "title": "iPhoneの容量がいっぱいの人、データを消さずに空く… #Shorts",
+  "published": "2026-11-30T12:00",
+  "age_at_record": 55.1,
+  "views48": 64,
+  "likes": 1,
+  "comments": 1,
+  "late": false,
+  "tags": {
+   "length": "短縮版",
+   "slot": "昼12:00",
+   "layout": "画面録画風",
+   "title_style": "シリーズ名だけ",
+   "title_type": "内容型",
+   "hook": "{容量いっぱい}の人 データ消さないで！",
+   "hook_type": "煽り型",
+   "cta": "保存"
+  },
+  "experiment": "v3_redesign"
  }
 }
