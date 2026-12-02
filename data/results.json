@@ -927,5 +927,25 @@
    "cta": "保存"
   },
   "experiment": "v3_redesign"
+ },
+ "WBbSR7GM6C0": {
+  "title": "設定アプリに赤い①が付いたままの人へ… #Shorts",
+  "published": "2026-12-01T06:00",
+  "age_at_record": 48.1,
+  "views48": 385,
+  "likes": 0,
+  "comments": 1,
+  "late": false,
+  "tags": {
+   "length": "短縮版",
+   "slot": "朝6:00",
+   "layout": "画面録画風",
+   "title_style": "シリーズ名だけ",
+   "title_type": "番号型",
+   "hook": "設定アプリに {赤い①}付いたまま？",
+   "hook_type": "疑問型",
+   "cta": "保存"
+  },
+  "experiment": "v3_redesign"
  }
 }

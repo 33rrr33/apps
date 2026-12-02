@@ -1101,7 +1101,7 @@
     "title": "ロック画面から機内モードにできる人、盗まれたら危ない… #Shorts",
     "made": "2026-12-01",
     "comment": "あなたのiPhone、ロック中でもコントロールセンター開けませんでしたか？👇「開けた」「開けなかった」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
-    "comment_posted": false,
+    "comment_posted": true,
     "layout": "rec",
     "publish_at": "2026-12-03T06:00:00+09:00",
     "hook_type": "疑問型",
@@ -1123,6 +1123,24 @@
     "layout": "rec",
     "publish_at": "2026-12-04T12:00:00+09:00",
     "hook_type": "疑問型",
+    "format": "13秒1ネタ",
+    "first_frame": "超拡大＋赤丸"
+   },
+   "2026-12-05T06:00": {
+    "kind": "short",
+    "series_key": "b20261202_second",
+    "theme": "iPhone隠し神機能",
+    "num": 4,
+    "disp_num": 19,
+    "episode": "episodes/b20261202_second/ep04_passcode.py",
+    "id": "7ea2H_lE4BA",
+    "title": "パスコードが数字だけの人、盗み見されたら危ない… #Shorts",
+    "made": "2026-12-03",
+    "comment": "あなたのパスコード、数字だけでしたか？👇「数字だけ」「英数字にした」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
+    "comment_posted": false,
+    "layout": "rec",
+    "publish_at": "2026-12-05T06:00:00+09:00",
+    "hook_type": "煽り型",
     "format": "13秒1ネタ",
     "first_frame": "超拡大＋赤丸"
    }
