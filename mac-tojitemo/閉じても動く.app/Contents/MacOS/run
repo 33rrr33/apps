@@ -1,0 +1,21 @@
+#!/bin/bash
+# ふたを閉じてもMacが止まらないようにする（オン／オフ切り替え）
+TITLE="閉じても動く"
+state=$(/usr/bin/pmset -g | /usr/bin/awk '/SleepDisabled/{print $2}')
+
+if [ "$state" = "1" ]; then
+  msg="いまは【オン】です。\nふたを閉じても動き続けます。\n\n使い終わったら、オフに戻してください。"
+  btn="オフにする"; val=0
+  done_msg="【オフ】に戻しました。\nふたを閉じると、いつもどおりスリープします。"
+else
+  msg="いまは【オフ】です。\nふたを閉じるとスリープします。\n\nオンにすると、ふたを閉じても\nZoomやClaudeが動き続けます。\n\n※カバンの中では熱くなりやすいので\n　長時間の入れっぱなしに注意してください。"
+  btn="オンにする"; val=1
+  done_msg="【オン】にしました！\nふたを閉じても動き続けます。\n\n使い終わったら、もう一度このアプリを開いて\nオフに戻してください。"
+fi
+
+/usr/bin/osascript -e "display dialog \"$msg\" buttons {\"やめる\", \"$btn\"} default button 2 cancel button 1 with title \"$TITLE\"" >/dev/null 2>&1 || exit 0
+
+/usr/bin/osascript -e "do shell script \"/usr/bin/pmset -a disablesleep $val\" with prompt \"設定を変えるため、Macのパスワードを入れてください。\" with administrator privileges" >/dev/null 2>&1 || exit 0
+
+/usr/bin/osascript -e "display dialog \"$done_msg\" buttons {\"OK\"} default button 1 with title \"$TITLE\"" >/dev/null 2>&1
+exit 0
