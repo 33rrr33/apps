@@ -1137,7 +1137,7 @@
     "title": "パスコードが数字だけの人、盗み見されたら危ない… #Shorts",
     "made": "2026-12-03",
     "comment": "あなたのパスコード、数字だけでしたか？👇「数字だけ」「英数字にした」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
-    "comment_posted": false,
+    "comment_posted": true,
     "layout": "rec",
     "publish_at": "2026-12-05T06:00:00+09:00",
     "hook_type": "煽り型",
@@ -1159,6 +1159,24 @@
     "layout": "rec",
     "publish_at": "2026-12-06T12:00:00+09:00",
     "hook_type": "即効型",
+    "format": "13秒1ネタ",
+    "first_frame": "超拡大＋赤丸"
+   },
+   "2026-12-07T06:00": {
+    "kind": "short",
+    "series_key": "b20261207_first",
+    "theme": "iPhone爆速神操作",
+    "num": 1,
+    "disp_num": 21,
+    "episode": "episodes/b20261207_first/ep01_call_screen.py",
+    "id": "tK0s-1eQWAM",
+    "title": "知らない番号から電話が来る人、iPhoneが代わりに出てくれる… #Shorts",
+    "made": "2026-12-05",
+    "comment": "知らない番号の電話、いつもどうしてますか？👇「出ちゃう」「無視する」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
+    "comment_posted": false,
+    "layout": "rec",
+    "publish_at": "2026-12-07T06:00:00+09:00",
+    "hook_type": "煽り型",
     "format": "13秒1ネタ",
     "first_frame": "超拡大＋赤丸"
    }

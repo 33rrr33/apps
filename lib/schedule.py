@@ -17,6 +17,9 @@ import datetime as dt, json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JST = dt.timezone(dt.timedelta(hours=9))
 CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"
+
+def circ(n):  # 21以降は丸数字が無いので数字（タイトルは1本完結で別に付けるため内部用）
+    return CIRCLED[n - 1] if 1 <= n <= len(CIRCLED) else f"({n})"
 DAYS = "月火水木金土日"
 # Weekend longs are ALWAYS published at 17:30 JST (user rule 2026-10-31; 06:00 is forbidden for longs).
 LONG_TIME = "17:30"
@@ -151,7 +154,7 @@ def v3_slot(publish):
     elif v3_strategy().get("format_pin"): fmt = v3_strategy()["format_pin"]
     return dict(kind="short", format=fmt, publish_at=publish.strftime("%Y-%m-%dT%H:%M:00+09:00"), half=half, half_ja=HALF_JA[half],
                 theme=h["title"], theme_spoken=h["spoken"], series_key=key, week=key, num=num, notify_subscribers=False,
-                title=f"{h['title']}{CIRCLED[off + num - 1]} #Shorts", disp_num=off + num, num_offset=off,
+                title=f"{h['title']}{circ(off + num)} #Shorts", disp_num=off + num, num_offset=off,
                 hook_split=h["hook_split"], hook_type=v3_hook(d),
                 topic=tp, episode=f"{h['episode_dir']}/ep{num:02d}_{tp['slug']}.py" if tp else None,
                 part=f"{h['storage_dir']}/part_{num}.mp4", related_long=[rl[0], rl[1]] if rl else None,
@@ -192,7 +195,7 @@ def slot(publish):
                               "ショートは平日の各実行が、このエピソードを render して予約する。") if ahead else None)
         tp = h["topics"][num - 1] if h["topics"] else None
         return dict(base, kind="short", num=num, notify_subscribers=False,
-                    title=f"{h['title']}{CIRCLED[num - 1]} #Shorts", hook_split=h["hook_split"],
+                    title=f"{h['title']}{circ(num)} #Shorts", hook_split=h["hook_split"],
                     topic=tp, episode=f"{h['episode_dir']}/ep{num:02d}_{tp['slug']}.py" if tp else None,
                     part=f"{h['storage_dir']}/part_{num}.mp4", related_long=related_long(half, wk["monday"]),
                     next_topic=(h["topics"][num]["topic"] if h["topics"] and num < 5 else None))
