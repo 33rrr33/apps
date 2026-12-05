@@ -1179,6 +1179,24 @@
     "hook_type": "煽り型",
     "format": "13秒1ネタ",
     "first_frame": "超拡大＋赤丸"
+   },
+   "2026-12-08T12:00": {
+    "kind": "short",
+    "series_key": "b20261207_first",
+    "theme": "iPhone爆速神操作",
+    "num": 2,
+    "disp_num": 22,
+    "episode": "episodes/b20261207_first/ep02_mask_faceid.py",
+    "id": "r-1bxbSJP1g",
+    "title": "マスクのたびにパスコードを打ってる人、盗み見に注意… #Shorts",
+    "made": "2026-12-06",
+    "comment": "マスクのとき、パスコード打ってましたか？👇「打ってた」「Face IDで開く」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
+    "comment_posted": false,
+    "layout": "rec",
+    "publish_at": "2026-12-08T12:00:00+09:00",
+    "hook_type": "疑問型",
+    "format": "13秒1ネタ",
+    "first_frame": "超拡大＋赤丸"
    }
   },
   "parked": []
