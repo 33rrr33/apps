@@ -1152,7 +1152,7 @@
     "disp_num": 20,
     "episode": "episodes/b20261202_second/ep05_stolen_protect.py",
     "id": "PgeUh9jgFCA",
-    "title": "iPhoneを盗まれたらパスワードまで変えられる人へ… #Shorts",
+    "title": "パスコードを盗み見されたら、パスワードまで変えられる人へ… #Shorts",
     "made": "2026-12-04",
     "comment": "あなたのiPhone、「盗難デバイスの保護」はオンでしたか？👇「オフだった」「オンだった」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
     "comment_posted": false,
@@ -1160,7 +1160,14 @@
     "publish_at": "2026-12-06T12:00:00+09:00",
     "hook_type": "即効型",
     "format": "13秒1ネタ",
-    "first_frame": "超拡大＋赤丸"
+    "first_frame": "超拡大＋赤丸",
+    "retitled": [
+     {
+      "from": "iPhoneを盗まれたらパスワードまで変えられる人へ… #Shorts",
+      "at": "2026-12-06T10:58+09:00",
+      "why": "12/5パスコード回HIT（1,021回）の言葉『パスコード』『盗み見』に寄せる"
+     }
+    ]
    },
    "2026-12-07T06:00": {
     "kind": "short",
