@@ -52,7 +52,45 @@ def wait(cid):
     raise SystemExit(f"container {cid} timeout")
 
 
+def stage(files):
+    rels = []
+    os.makedirs(os.path.join(ROOT, "media"), exist_ok=True)
+    for f in files:
+        rel = "media/ig_" + os.path.basename(f)
+        subprocess.run(["cp", f, os.path.join(ROOT, rel)], check=True)
+        git("add", "-f", rel); rels.append(rel)
+    git("commit", "-q", "-m", f"Stage {len(rels)} file(s) for Instagram" + FOOT)
+    git("push", "-q", "origin", "shorts-bot")
+    sha = git("rev-parse", "HEAD")
+    return rels, [f"https://raw.githubusercontent.com/33rrr33/apps/{sha}/{r}" for r in rels]
+
+
+def unstage(rels):
+    git("rm", "-q", *rels)
+    git("commit", "-q", "-m", f"Remove {len(rels)} staged Instagram file(s)" + FOOT)
+    git("push", "-q", "origin", "shorts-bot")
+
+
+def carousel(metap, images):
+    """python3 lib/igpost.py carousel out/X.meta.json out/X_slide1.jpg ..."""
+    meta = json.load(open(metap))
+    rels, urls = stage(images)
+    try:
+        kids = [call("POST", f"{IG_USER}/media", {"image_url": u, "is_carousel_item": "true"})["id"] for u in urls]
+        for k in kids: wait(k)
+        c = call("POST", f"{IG_USER}/media", {"media_type": "CAROUSEL", "children": ",".join(kids),
+                                              "caption": caption(meta)})["id"]
+        wait(c)
+        mid = call("POST", f"{IG_USER}/media_publish", {"creation_id": c})["id"]
+    finally:
+        unstage(rels)
+    info = call("GET", mid, {"fields": "permalink,media_product_type,media_type"})
+    print(json.dumps({"carousel": {"id": mid, **info}}, ensure_ascii=False))
+
+
 def main():
+    if sys.argv[1] == "carousel":
+        return carousel(sys.argv[2], sys.argv[3:])
     mp4, metap = sys.argv[1], sys.argv[2]
     mode = sys.argv[3] if len(sys.argv) > 3 else "both"
     meta = json.load(open(metap))
