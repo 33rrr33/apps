@@ -1007,5 +1007,25 @@
    "cta": "保存"
   },
   "experiment": "v3_redesign"
+ },
+ "7ea2H_lE4BA": {
+  "title": "パスコードが数字だけの人、盗み見されたら危ない… #Shorts",
+  "published": "2026-12-05T06:00",
+  "age_at_record": 48.1,
+  "views48": 1022,
+  "likes": 1,
+  "comments": 1,
+  "late": false,
+  "tags": {
+   "length": "短縮版",
+   "slot": "朝6:00",
+   "layout": "画面録画風",
+   "title_style": "シリーズ名だけ",
+   "title_type": "内容型",
+   "hook": "パスコード {数字だけ}は危ない！",
+   "hook_type": "煽り型",
+   "cta": "保存"
+  },
+  "experiment": "v3_redesign"
  }
 }

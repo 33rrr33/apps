@@ -1190,7 +1190,7 @@
     "title": "知らない番号から電話が来る人、iPhoneが代わりに出てくれる… #Shorts",
     "made": "2026-12-05",
     "comment": "知らない番号の電話、いつもどうしてますか？👇「出ちゃう」「無視する」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
-    "comment_posted": false,
+    "comment_posted": true,
     "layout": "rec",
     "publish_at": "2026-12-07T06:00:00+09:00",
     "hook_type": "煽り型",
@@ -1212,6 +1212,24 @@
     "layout": "rec",
     "publish_at": "2026-12-08T12:00:00+09:00",
     "hook_type": "疑問型",
+    "format": "13秒1ネタ",
+    "first_frame": "超拡大＋赤丸"
+   },
+   "2026-12-09T06:00": {
+    "kind": "short",
+    "series_key": "b20261207_first",
+    "theme": "iPhone爆速神操作",
+    "num": 3,
+    "disp_num": 23,
+    "episode": "episodes/b20261207_first/ep03_app_lock.py",
+    "id": "Flb9yhoiGas",
+    "title": "iPhoneを人に渡すとき、LINEを開かれたくない人へ… #Shorts",
+    "made": "2026-12-07",
+    "comment": "LINEにロック、かけてましたか？👇「かけてた」「今やった」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
+    "comment_posted": false,
+    "layout": "rec",
+    "publish_at": "2026-12-09T06:00:00+09:00",
+    "hook_type": "煽り型",
     "format": "13秒1ネタ",
     "first_frame": "超拡大＋赤丸"
    }
