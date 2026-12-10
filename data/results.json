@@ -1067,5 +1067,25 @@
    "cta": "保存"
   },
   "experiment": "v3_redesign"
+ },
+ "r-1bxbSJP1g": {
+  "title": "マスクのたびにパスコードを打ってる人、盗み見に注意… #Shorts",
+  "published": "2026-12-08T12:00",
+  "age_at_record": 55.1,
+  "views48": 213,
+  "likes": 0,
+  "comments": 1,
+  "late": false,
+  "tags": {
+   "length": "短縮版",
+   "slot": "昼12:00",
+   "layout": "画面録画風",
+   "title_style": "シリーズ名だけ",
+   "title_type": "内容型",
+   "hook": "マスクのたびに {パスコード}打ってない？",
+   "hook_type": "疑問型",
+   "cta": "保存"
+  },
+  "experiment": "v3_redesign"
  }
 }
