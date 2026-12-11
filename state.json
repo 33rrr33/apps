@@ -1304,6 +1304,24 @@
     "hook_type": "即効型",
     "format": "13秒1ネタ",
     "first_frame": "超拡大＋赤丸"
+   },
+   "2026-12-14T12:00": {
+    "kind": "short",
+    "series_key": "b20261212_second",
+    "theme": "iPhone隠し神機能",
+    "num": 3,
+    "disp_num": 23,
+    "episode": "episodes/b20261212_second/ep03_tracking.py",
+    "id": "EfypMLF6kRI",
+    "title": "アプリに行動を追跡されたままの人、今すぐ確認… #Shorts",
+    "made": "2026-12-12T06:20",
+    "comment": "「トラッキング」の一覧、オンのアプリはありましたか？👇「なかった」「◯個オフにした」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
+    "comment_posted": false,
+    "layout": "rec",
+    "publish_at": "2026-12-14T12:00:00+09:00",
+    "hook_type": "煽り型",
+    "format": "13秒1ネタ",
+    "first_frame": "超拡大＋赤丸"
    }
   },
   "parked": []
