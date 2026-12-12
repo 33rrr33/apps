@@ -1107,5 +1107,25 @@
    "cta": "保存"
   },
   "experiment": "v3_redesign"
+ },
+ "oXX9jnJjza0": {
+  "title": "「ウイルスに感染しました」と出た人、押してない？… #Shorts",
+  "published": "2026-12-10T12:00",
+  "age_at_record": 55.1,
+  "views48": 373,
+  "likes": 1,
+  "comments": 1,
+  "late": false,
+  "tags": {
+   "length": "短縮版",
+   "slot": "昼12:00",
+   "layout": "画面録画風",
+   "title_style": "シリーズ名だけ",
+   "title_type": "内容型",
+   "hook": "ウイルス感染の表示 {押して}ない？",
+   "hook_type": "疑問型",
+   "cta": "保存"
+  },
+  "experiment": "v3_redesign"
  }
 }
