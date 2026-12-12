@@ -1277,7 +1277,7 @@
     "disp_num": 21,
     "episode": "episodes/b20261212_second/ep01_pw_security.py",
     "id": "7XSFyUVCTKc",
-    "title": "漏れたパスワード、そのまま使ってない？… #Shorts",
+    "title": "パスワードを使い回してる人、漏れたら危ない… #Shorts",
     "made": "2026-12-10T06:10",
     "comment": "「セキュリティ」に何件出てきましたか？👇「0件だった」「◯件あった」でコメントしてね！フォローしておくとiPhoneの守り方が毎日届きます",
     "comment_posted": false,
@@ -1285,7 +1285,9 @@
     "publish_at": "2026-12-12T12:00:00+09:00",
     "hook_type": "疑問型",
     "format": "13秒1ネタ",
-    "first_frame": "超拡大＋赤丸"
+    "first_frame": "超拡大＋赤丸",
+    "title_before": "漏れたパスワード、そのまま使ってない？… #Shorts",
+    "hook_type_note": "1h前：勝ち型「〜人、〜危ない…」に寄せた（？止めの12/10は373回で伸びず）"
    },
    "2026-12-13T06:00": {
     "kind": "short",
