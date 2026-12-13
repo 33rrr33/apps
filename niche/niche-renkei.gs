@@ -13,7 +13,7 @@
  * Googleの中（スクリプト プロパティ）にしまいます。
  */
 const KEY = '__KEY__';
-const VERSION = 1;
+const VERSION = 2;
 const MAX_MSGS = 80;
 
 /* ===================== 入口 ===================== */
@@ -72,6 +72,8 @@ function route(req) {
       linePush('📹 ビデオ通話に入ってください\n' + url);
       return { url: url };
     }
+    case 'suggest': return suggest(req.context || '', req.skip || [], !!req.force);
+    case 'eventAdd': addEvent(String(req.title || ''), req.date, req.time || '', 60); return {};
     case 'ai': return aiRun(String(req.text || ''), req.context || '', req.by || 'ボード');
     default: throw new Error('unknown action');
   }
@@ -87,7 +89,7 @@ function tz() { return Session.getScriptTimeZone() || 'Asia/Tokyo'; }
 function fmt(d, f) { return Utilities.formatDate(d, 'Asia/Tokyo', f); }
 
 const CFG_KEYS = ['line_token', 'sb_token', 'sb_secret', 'gemini_key', 'gemini_model', 'ac_id', 'bot_id', 'hub_id',
-  'cal_exclude', 'video_url', 'lat', 'lon', 'place', 'solar_url'];
+  'cal_exclude', 'video_url', 'lat', 'lon', 'place', 'solar_url', 'garbage', 'morning'];
 function setConfig(c) {
   const pr = props();
   CFG_KEYS.forEach(function (k) {
@@ -101,7 +103,7 @@ function cfgFlags() {
     line: !!prop('line_token'), group: !!load().target, sb: !!(prop('sb_token') && prop('sb_secret')),
     ai: !!prop('gemini_key'), ac_id: prop('ac_id'), bot_id: prop('bot_id'), hub_id: prop('hub_id'),
     video_url: prop('video_url'), solar_url: prop('solar_url'), cal_exclude: prop('cal_exclude'),
-    gemini_model: prop('gemini_model')
+    gemini_model: prop('gemini_model'), morning: prop('morning')
   };
 }
 
@@ -164,6 +166,7 @@ function ensureTrigger() {
 }
 function minuteTick() {
   const now = Date.now();
+  try { morningCheck(); } catch (e) { console.error(e); }
   const d0 = load();
   if (!d0.rems.some(function (r) { return r.at <= now; })) return;
   const fired = [];
@@ -328,23 +331,90 @@ function weatherText() {
       '%、あした 最高' + dl.temperature_2m_max[1] + '℃ 最低' + dl.temperature_2m_min[1] + '℃ 降水' + dl.precipitation_probability_max[1] + '%';
   } catch (e) { return ''; }
 }
+function garbageText() {
+  let g = []; try { g = JSON.parse(prop('garbage') || '[]'); } catch (e) {}
+  const on = function (dt) {
+    const w = dt.getDay(), nth = Math.ceil(dt.getDate() / 7);
+    return g.filter(function (x) { return x.name && x.days.indexOf(w) >= 0 && (!x.weeks.length || x.weeks.indexOf(nth) >= 0); }).map(function (x) { return x.name; }).join('・') || 'なし';
+  };
+  if (!g.length) return '';
+  const t = new Date(), m = new Date(t.getTime() + 864e5);
+  return 'ごみの日：きょう ' + on(t) + '、あした ' + on(m);
+}
+function homeContext(d, nMsgs, context) {
+  let evs = [];
+  try { evs = listEvents(7).slice(0, 25).map(function (e) { return fmt(new Date(e.start), e.allDay ? 'M/d(E)' : 'M/d(E) H:mm') + ' ' + e.title + (e.where ? '＠' + e.where : ''); }); } catch (e) {}
+  const sb = !!(prop('sb_token') && prop('sb_secret'));
+  return [
+    'いま：' + fmt(new Date(), 'yyyy-MM-dd(E) HH:mm'),
+    weatherText(),
+    garbageText(),
+    '予定（7日分）：' + (evs.join(' / ') || 'なし'),
+    'メモ：' + (d.memos.filter(function (m) { return !m.done; }).map(function (m) { return m.text; }).join(' / ') || 'なし'),
+    'アラーム：' + (d.rems.map(function (r) { return fmt(new Date(r.at), 'M/d H:mm') + ' ' + r.title; }).join(' / ') || 'なし'),
+    sb && prop('ac_id') ? 'エアコン：' + (d.ac.on ? 'ON ' + d.ac.mode + ' ' + d.ac.temp + '℃' : 'OFF') : '',
+    '最近のLINE：' + d.msgs.filter(function (m) { return !m.hidden; }).slice(-nMsgs).map(function (m) { return fmt(new Date(m.ts), 'M/d H:mm') + ' ' + m.name + '「' + m.text + '」'; }).join(' '),
+    context ? 'ボードからの補足：' + context : ''
+  ].filter(String).join('\n');
+}
+
+/* ===== AIからの提案（ボードに出す） ===== */
+function suggest(context, skip, force) {
+  const key = prop('gemini_key'); if (!key) throw new Error('AIの鍵（Gemini APIキー）が設定されていません');
+  const cache = CacheService.getScriptCache();
+  if (!force) { const hit = cache.get('sugg'); if (hit) return JSON.parse(hit); }
+  const d = load();
+  const sys = [
+    'あなたは夫婦の家のリビングにある表示板「ニッチボード」のアシスタントです。関西の家庭です。',
+    '下の情報（予定・天気・ごみの日・メモ・アラーム・LINEのやりとり）を見て、夫婦の役に立つ「気づき・提案」を0〜4個出します。',
+    '良い例：雨の予報なのに外出の予定がある→傘／明日がごみの日→前の晩のアラーム／LINEで決まった約束がカレンダーにない→予定に入れる／',
+    '頼まれごとがメモにない→メモする／予定の前に準備がいる→声かけ／寒暖差が大きい→服装／忙しい日が続く→ひとこと気づかい。',
+    '「いま」以降に役立つことだけ。すでにメモ・アラーム・予定に入っていることは出さない。当たり前すぎること、根拠のないことは出さない。何もなければ空の配列。',
+    'text は30字以内のやさしい一言（例：「明日10時の歯医者、カレンダーに入れておく？」）。icon は絵文字1つ。',
+    'すぐ実行できるものは action に入れる：memo（text=メモ内容）、reminder（text=アラーム名, date, time）、event（text=予定名, date, time。終日なら time は空）、line（text=夫婦のLINEに送る文）。',
+    'それ以外は action.type を none に。date は YYYY-MM-DD、time は HH:MM（24時間）。',
+    '次の内容はもう見せたので出さない：' + (skip.slice(-20).join(' / ') || 'なし')
+  ].join('\n');
+  const schema = {
+    type: 'object', properties: {
+      suggestions: { type: 'array', items: { type: 'object', properties: {
+        icon: { type: 'string' }, text: { type: 'string' },
+        action: { type: 'object', properties: {
+          type: { type: 'string', enum: ['none', 'memo', 'reminder', 'event', 'line'] },
+          text: { type: 'string' }, date: { type: 'string' }, time: { type: 'string' }
+        }, required: ['type', 'text', 'date', 'time'] }
+      }, required: ['icon', 'text', 'action'] } }
+    }, required: ['suggestions']
+  };
+  const o = gemini(key, prop('gemini_model') || 'gemini-3.6-flash', sys, homeContext(d, 25, context), schema);
+  const res = { suggestions: (o.suggestions || []).slice(0, 4), at: Date.now() };
+  cache.put('sugg', JSON.stringify(res), 1800);
+  return res;
+}
+
+/* ===== 朝のひとこと（毎朝LINEに送る） ===== */
+function morningCheck() {
+  const t = prop('morning'); if (!t || !prop('gemini_key') || !prop('line_token')) return;
+  const now = new Date(), hm = fmt(now, 'HH:mm'), day = fmt(now, 'yyyy-MM-dd');
+  if (hm < t || props().getProperty('morning_sent') === day) return;
+  if (hm > addMin(t, 60)) { props().setProperty('morning_sent', day); return; } // 1時間すぎたら、きょうは送らない
+  props().setProperty('morning_sent', day);
+  const sys = [
+    'あなたは夫婦の家の表示板「ニッチボード」です。関西の家庭です。',
+    '毎朝、夫婦のLINEグループに送る「朝のひとこと」を書きます。',
+    'きょうの天気（傘・服装）、ごみの日、きょうの予定、気をつけること・提案を、絵文字を使って5〜8行で短く。最後に一言あたたかい言葉。'
+  ].join('\n');
+  const o = gemini(prop('gemini_key'), prop('gemini_model') || 'gemini-3.6-flash', sys, homeContext(load(), 15, ''),
+    { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] });
+  linePush('☀️ おはようございます\n' + o.text);
+}
+function addMin(hm, m) { const p = hm.split(':'); const x = (+p[0]) * 60 + (+p[1]) + m; return ('0' + Math.floor(x / 60) % 24).slice(-2) + ':' + ('0' + x % 60).slice(-2); }
+
 function aiRun(text, context, by) {
   const key = prop('gemini_key'); if (!key) throw new Error('AIの鍵（Gemini APIキー）が設定されていません');
   if (!text.trim()) return { reply: 'なんでも聞いてください。例）「明日の予定は？」「夜9時にゴミ出しのアラーム」「エアコン24度で冷房つけて」' };
   const d = load();
-  const now = new Date();
-  let evs = [];
-  try { evs = listEvents(7).slice(0, 25).map(function (e) { return fmt(new Date(e.start), e.allDay ? 'M/d(E)' : 'M/d(E) H:mm') + ' ' + e.title; }); } catch (e) {}
-  const ctx = [
-    'いま：' + fmt(now, 'yyyy-MM-dd(E) HH:mm'),
-    weatherText(),
-    '予定（7日分）：' + (evs.join(' / ') || 'なし'),
-    'メモ：' + (d.memos.filter(function (m) { return !m.done; }).map(function (m) { return m.text; }).join(' / ') || 'なし'),
-    'アラーム：' + (d.rems.map(function (r) { return fmt(new Date(r.at), 'M/d H:mm') + ' ' + r.title; }).join(' / ') || 'なし'),
-    'エアコン：' + (d.ac.on ? 'ON ' + d.ac.mode + ' ' + d.ac.temp + '℃' : 'OFF'),
-    '最近のLINE：' + d.msgs.slice(-12).map(function (m) { return m.name + '「' + m.text + '」'; }).join(' '),
-    context ? 'ボードからの補足：' + context : ''
-  ].filter(String).join('\n');
+  const ctx = homeContext(d, 12, context);
   const sb = !!(prop('sb_token') && prop('sb_secret'));
   const canAc = sb && !!prop('ac_id'), canBath = sb && !!prop('bot_id');
   const sys = [

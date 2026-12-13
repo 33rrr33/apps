@@ -47,11 +47,18 @@
     display:grid;place-items:center;cursor:pointer;font-size:1em;padding:0;flex:none}
 
   /* 時計 */
-  #clockCard{grid-area:clock;justify-content:center}
+  #clockCard{grid-area:clock}
+  #suggBox{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:.7em;border-top:1px solid var(--line);padding-top:.55em}
+  #suggBox .ttl button{margin-left:auto;background:none;border:0;color:var(--sub);cursor:pointer;font-size:1.1em;padding:0 .2em}
+  .sg{display:flex;align-items:center;gap:.5em;background:var(--accent-soft);border-radius:calc(var(--r)*.6);padding:.4em .55em;margin-bottom:.35em}
+  .sg .i{font-size:1.3em;flex:none}
+  .sg .t{flex:1;min-width:0;line-height:1.4;font-size:.95em}
+  .sg .go{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:.25em .7em;font-weight:700;cursor:pointer;font-size:.8em;white-space:nowrap;flex:none}
+  .sg .x{background:none;border:0;color:var(--faint);cursor:pointer;flex:none;padding:0 .1em}
   #date{font-size:1.8em;font-weight:700}
   #date .sun{color:var(--red)} #date .sat{color:var(--blue)}
   #holiday{font-weight:700;font-size:.95em;min-height:1.3em}
-  #time{font-size:clamp(44px,13vmin,220px);font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:.04em 0 .1em}
+  #time{font-size:clamp(44px,11vmin,200px);font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:.04em 0 .1em}
   #time .sec{font-size:.3em;color:var(--sub);margin-left:.15em;letter-spacing:0}
   #tools{position:absolute;top:clamp(6px,1.2vmin,14px);right:clamp(6px,1.2vmin,14px);display:flex;gap:.35em;opacity:.45}
   #tools:hover{opacity:1}
@@ -214,6 +221,7 @@
     <div id="holiday"></div>
     <div id="time"></div>
     <div class="gRow"><span class="gLbl">🗑 きょう</span><span id="gToday"></span><span class="gLbl" style="margin-left:.4em">あした</span><span id="gTmr"></span></div>
+    <div id="suggBox"><p class="ttl">💡 AIからの提案<button id="suggRe" title="もう一度考える">↻</button></p><div class="scroll" id="sugg"></div></div>
   </section>
 
   <section class="card" id="weatherCard">
@@ -369,6 +377,8 @@
       <li><a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> で「APIキーを作成」→ コピーして下に貼る。</li>
     </ol>
     <div class="row"><label class="l">APIキー</label><input type="password" class="wide" id="cAi" autocomplete="off"></div>
+    <div class="row"><label class="ck2"><input type="checkbox" id="cMorningOn"> 毎朝</label><input type="time" id="cMorning" value="07:00">
+      <span class="note">に、夫婦のLINEへ「朝のひとこと」（天気・ごみ・予定・提案）を送る</span></div>
     <div class="row"><label class="l">モデル名</label><input type="text" id="cModel" placeholder="gemini-3.6-flash"><span class="note">ふつうは空のままでOK</span></div>
 
     <h3>④ カレンダー</h3>
@@ -521,7 +531,7 @@ function applyState(j){
   ["v","msgs","memos","rems","ac","cfg"].forEach(function(k){if(j[k]!==undefined)D[k]=j[k]});
   lsSet(LS_CACHE,JSON.stringify(D));
   if(!seen&&D.msgs.length){seen=D.msgs[D.msgs.length-1].ts;lsSet(LS_SEEN,String(seen))} // はじめて開いたときは全部「既読」
-  renderMsgs();renderMemo();renderRems();renderAc();renderHomeSubs();
+  renderMsgs();renderMemo();renderRems();renderAc();renderHomeSubs();watchMsgs();
   if(D.cfg&&D.cfg.hub_id&&!$("room").textContent)pullRoom();
 }
 function pullState(force){
@@ -896,7 +906,7 @@ function fillSet(){
   ["cLine","cAi","cSbT","cSbS"].forEach(function(id){$(id).value="";});
   $("cLine").placeholder=c.line?"（設定済み・変えるときだけ入力）":"";$("cAi").placeholder=c.ai?"（設定済み・変えるときだけ入力）":"";
   $("cSbT").placeholder=$("cSbS").placeholder=c.sb?"（設定済み・変えるときだけ入力）":"";
-  $("cModel").value=c.gemini_model||"";$("cCalEx").value=c.cal_exclude||(gasOn()?"":"祝日, 誕生日");
+  $("cModel").value=c.gemini_model||"";$("cMorningOn").checked=!!c.morning;if(c.morning)$("cMorning").value=c.morning;$("cCalEx").value=c.cal_exclude||(gasOn()?"":"祝日, 誕生日");
   $("cSolar").value=c.solar_url||S.solar||"";$("cVideo").value=c.video_url||S.video||"";
   if(gasOn())st("gasSt","ok","つながっています");
 }
@@ -906,7 +916,8 @@ $("btnSet").addEventListener("click",openSet);
 $("setClose").addEventListener("click",closeSet);
 $("set").addEventListener("click",function(e){if(e.target===$("set"))closeSet()});
 
-function sendPlace(){if(gasOn())gas("setConfig",{cfg:{lat:S.place.lat,lon:S.place.lon,place:S.place.name}}).catch(function(){})}
+function sendPlace(){if(gasOn())gas("setConfig",{cfg:{lat:S.place.lat,lon:S.place.lon,place:S.place.name,garbage:JSON.stringify(S.garbage)}}).catch(function(){})}
+var gTimer=null;function sendGarbageSoon(){clearTimeout(gTimer);gTimer=setTimeout(sendPlace,3000)}
 $("placeSel").addEventListener("change",function(){
   var p=PLACES.filter(function(x){return x[0]===$("placeSel").value})[0];if(!p)return;
   S.place={name:p[0],lat:p[1],lon:p[2]};save();fillSet();loadWeather();sendPlace();toast(p[0]+"の天気にしました");
@@ -930,12 +941,13 @@ $("gList").addEventListener("input",function(e){
   var t=e.target,g=S.garbage[+t.dataset.i];if(!g)return;
   if(t.dataset.k==="name")g.name=t.value;
   else if(t.dataset.k){var arr=t.dataset.k==="day"?g.days:g.weeks,v=+t.value,p=arr.indexOf(v);if(t.checked&&p<0)arr.push(v);if(!t.checked&&p>=0)arr.splice(p,1);arr.sort()}
-  save();
+  save();sendGarbageSoon();
 });
 $("gList").addEventListener("click",function(e){
   var t=e.target;
   if(t.dataset.c){S.garbage[+t.dataset.i].color=t.dataset.c;save();renderGEdit()}
   if(t.dataset.del!==undefined){S.garbage.splice(+t.dataset.del,1);save();renderGEdit()}
+  sendGarbageSoon();
 });
 $("gAdd").addEventListener("click",function(){S.garbage.push({name:"",days:[],weeks:[],color:COLORS[S.garbage.length%COLORS.length]});save();renderGEdit()});
 ["nOn","nStart","nEnd"].forEach(function(id){$(id).addEventListener("change",function(){S.night={on:$("nOn").checked,start:$("nStart").value||"23:00",end:$("nEnd").value||"06:00"};save()})});
@@ -962,7 +974,7 @@ $("gasSave").addEventListener("click",function(){
   if(m[2]==="/dev"){st("gasSt","err","最後が /dev のURLは「テスト用」です。「デプロイ」→「新しいデプロイ」で出る、最後が /exec のURLを貼ってください");return}
   var u=m[1]+"/exec";$("gasUrl").value=u;
   lsSet(LS_GAS,u);st("gasSt","wait","確認中…");
-  gas("ping").then(function(j){D.cfg=j.cfg;st("gasSt","ok","つながりました！");sendPlace();fillSet();pullState(true);pullCal()},
+  gas("ping").then(function(j){D.cfg=j.cfg;st("gasSt","ok","つながりました！");sendPlace();setTimeout(function(){loadSugg(true)},2000);fillSet();pullState(true);pullCal()},
     function(e){st("gasSt","err","つながりません："+e.message+"（コードのコピーからやり直すと確実です）")});
 });
 $("hookCopy").addEventListener("click",function(){if(!gasOn()){toast("先に①をしてください");return}copyText(hookUrl()).then(function(){toast("コピーしました")})});
@@ -973,10 +985,10 @@ function saveCfg(c,stId){
     function(e){st(stId,"err","保存できません："+e.message);throw e});
 }
 $("cfgSave").addEventListener("click",function(){
-  var c={gemini_model:$("cModel").value.trim(),cal_exclude:$("cCalEx").value.trim()};
+  var c={gemini_model:$("cModel").value.trim(),cal_exclude:$("cCalEx").value.trim(),morning:$("cMorningOn").checked?($("cMorning").value||"07:00"):""};
   if($("cLine").value.trim())c.line_token=$("cLine").value.trim();
   if($("cAi").value.trim())c.gemini_key=$("cAi").value.trim();
-  saveCfg(c,"cfgSt").then(function(){pullCal();pullState(true)},function(){});
+  saveCfg(c,"cfgSt").then(function(){pullCal();pullState(true);sendPlace();setTimeout(function(){loadSugg(true)},1500)},function(){});
 });
 function opt(list,cur,pref){
   var a=list.slice().sort(function(x,y){return(pref(y)?1:0)-(pref(x)?1:0)});
@@ -1020,14 +1032,64 @@ $("batBtn").addEventListener("click",function(){
   toast("保存しました。shell:startup のフォルダーに入れてください");
 });
 
+/* ---------- AIからの提案 ---------- */
+var LS_SUGG="niche_sugg_v1",LS_SKIP="niche_skip_v1";
+var sugg=[],suggAt=0,suggBusy=false,skip=[];
+try{var sc0=JSON.parse(lsGet(LS_SUGG,"null"));if(sc0){sugg=sc0.list||[];suggAt=sc0.at||0}}catch(e){}
+try{skip=JSON.parse(lsGet(LS_SKIP,"[]"))}catch(e){}
+var GO={memo:"📝 メモする",reminder:"⏰ アラーム",event:"📅 予定に入れる",line:"💬 LINEで送る"};
+function renderSugg(){
+  var box=$("sugg");
+  if(!gasOn()||!cfg("ai")){box.innerHTML='<div class="muted" style="line-height:1.6">AIをつなぐと、予定・天気・LINE・ごみの日を見て、AIが気づいたことを提案します。</div>';return}
+  var L=sugg.filter(function(x){return skip.indexOf(x.text)<0});
+  if(suggBusy&&!L.length){box.innerHTML='<div class="muted">考えています…</div>';return}
+  if(!L.length){box.innerHTML='<div class="muted">いまは特に提案はありません'+(suggAt?"（"+hm(new Date(suggAt))+" 確認）":"")+"</div>";return}
+  box.innerHTML=L.map(function(x,i){
+    var a=x.action||{},go=GO[a.type];
+    return'<div class="sg"><span class="i">'+esc(x.icon||"💡")+'</span><span class="t">'+esc(x.text)+"</span>"+
+      (go?'<button class="go" data-go="'+i+'">'+go+"</button>":"")+'<button class="x" data-x="'+i+'" title="けす">✕</button></div>';
+  }).join("");
+  box._list=L;
+}
+function boardCtx(){return "ボードの天気："+weatherSummary}
+function loadSugg(force){
+  if(!gasOn()||!cfg("ai")||suggBusy){renderSugg();return}
+  suggBusy=true;renderSugg();
+  gas("suggest",{context:boardCtx(),skip:skip,force:!!force},90000).then(function(j){
+    sugg=j.suggestions||[];suggAt=j.at||Date.now();lsSet(LS_SUGG,JSON.stringify({list:sugg,at:suggAt}));
+  },function(e){if(force)toast("⚠ 提案："+e.message)}).then(function(){suggBusy=false;renderSugg()});
+}
+function skipIt(t){skip.push(t);skip=skip.slice(-40);lsSet(LS_SKIP,JSON.stringify(skip));renderSugg()}
+$("sugg").addEventListener("click",function(e){
+  var L=$("sugg")._list||[],t=e.target;
+  if(t.dataset.x!==undefined){skipIt(L[+t.dataset.x].text);return}
+  if(t.dataset.go===undefined)return;
+  var x=L[+t.dataset.go],a=x.action||{},p;
+  if(a.type==="memo")p=act("memoAdd",{text:a.text||x.text,by:"AIの提案"},"メモしました");
+  else if(a.type==="line")p=act("say",{text:a.text||x.text},"LINEに送りました");
+  else if(a.type==="reminder"){
+    var at=new Date((a.date||ymd(new Date()))+"T"+(a.time||"09:00")+":00").getTime();
+    if(isNaN(at)||at<Date.now()){toast("時刻がはっきりしないので、アラームのタブから入れてください");return}
+    p=act("remAdd",{title:a.text||x.text,at:at,repeat:"none",line:true,by:"AIの提案"},"アラームを入れました（"+hm(new Date(at))+"）");
+  }
+  else if(a.type==="event")p=gas("eventAdd",{title:a.text||x.text,date:a.date,time:a.time}).then(function(){toast("カレンダーに入れました");pullCal()},function(e){toast("⚠ "+e.message);throw e});
+  if(p)p.then(function(){skipIt(x.text)},function(){});
+});
+$("suggRe").addEventListener("click",function(){loadSugg(true)});
+// 新しいLINEが来たら（20分に1回まで）考え直す
+var lastMsgTs=0;
+function watchMsgs(){var l=D.msgs.length?D.msgs[D.msgs.length-1].ts:0;if(lastMsgTs&&l>lastMsgTs&&Date.now()-suggAt>20*60000)loadSugg(true);lastMsgTs=l}
+
 /* ---------- 起動 ---------- */
-function renderAll(){renderMsgs();renderMemo();renderRems();renderCal();renderAc();renderHomeSubs()}
+function renderAll(){renderMsgs();renderMemo();renderRems();renderCal();renderAc();renderHomeSubs();renderSugg()}
 renderAll();tick();
 setInterval(tick,1000);
 loadWeather();setInterval(loadWeather,30*60000);
 pullState(true);pullCal();pullRoom();
 setInterval(function(){if(document.visibilityState==="visible")pullState(false)},15000);
 setInterval(pullCal,5*60000);setInterval(pullRoom,10*60000);
+setTimeout(function(){loadSugg(Date.now()-suggAt>60*60000)},4000); // 起動して少ししてから
+setInterval(function(){if(!inNight(new Date()))loadSugg(true)},2*3600000); // 2時間ごと（夜はお休み）
 wake();
 setInterval(function(){var d=new Date();if(d.getHours()===4&&d.getMinutes()===0&&!anyModal()&&!$("alarm").classList.contains("on"))location.reload()},60000);
 })();
