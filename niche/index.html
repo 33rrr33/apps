@@ -7,239 +7,440 @@
 <meta name="description" content="スイッチニッチの棚に置くWindows端末用の表示板">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#101214">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ニッチボード">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" href="../icon-192.png">
 <style>
   :root{
-    --bg:#101214;--panel:#1a1d21;--panel2:#22262b;--ink:#eef0f2;--sub:#9aa3ad;--faint:#5f6872;
-    --line:#2c3137;--accent:#f0a24a;--accent-soft:#3a2b1a;--blue:#6fb3ff;--red:#ff7a6b;--green:#5fd39a;
-    --r:clamp(10px,1.6vmin,20px);
+    --bg:#101214;--panel:#1a1d21;--panel2:#23272c;--ink:#eef0f2;--sub:#9aa3ad;--faint:#5f6872;
+    --line:#2c3137;--accent:#f0a24a;--accent-soft:#3a2b1a;--blue:#6fb3ff;--red:#ff7a6b;--green:#5fd39a;--lineg:#06c755;
+    --r:clamp(10px,1.4vmin,18px);--gap:clamp(6px,1.2vmin,16px);
   }
   :root[data-theme="light"]{
-    --bg:#eceae5;--panel:#fff;--panel2:#f5f3ef;--ink:#23211e;--sub:#6f6a62;--faint:#a39d93;
+    --bg:#eceae5;--panel:#fff;--panel2:#f3f1ec;--ink:#23211e;--sub:#6f6a62;--faint:#a39d93;
     --line:#e0dcd4;--accent:#c96f3f;--accent-soft:#fbeee4;--blue:#2f7fd8;--red:#d9483a;--green:#1f9d6b;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;margin:0;overflow:hidden}
   body{background:var(--bg);color:var(--ink);
     font-family:"Yu Gothic UI","Yu Gothic","Meiryo UI","Hiragino Kaku Gothic ProN",system-ui,sans-serif;
-    font-size:clamp(12px,2.2vmin,26px);user-select:none;cursor:default}
-  button,input,select{font:inherit;color:inherit}
-  #board{position:absolute;inset:0;padding:clamp(8px,1.6vmin,22px);display:grid;gap:clamp(8px,1.6vmin,22px);
-    grid-template-columns:1.25fr 1fr;grid-template-rows:1.15fr 1fr;
-    grid-template-areas:"clock weather" "garbage memo";transition:transform 1s}
-  @media (orientation:portrait){
-    #board{grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;
-      grid-template-areas:"clock clock" "weather weather" "garbage memo"}
-  }
+    font-size:clamp(12px,1.9vmin,24px);user-select:none;cursor:default}
+  button,input,select,textarea{font:inherit;color:inherit}
+  #board{position:absolute;inset:0;padding:var(--gap);display:grid;gap:var(--gap);
+    grid-template-columns:1fr 1.15fr 1fr;grid-template-rows:1fr 1fr auto;
+    grid-template-areas:"clock line cal" "weather line memo" "home home home";transition:transform 1s}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
-    padding:clamp(10px,2vmin,26px);overflow:hidden;display:flex;flex-direction:column;min-height:0;min-width:0}
-  .ttl{font-size:.8em;color:var(--sub);font-weight:700;letter-spacing:.06em;margin:0 0 .5em;display:flex;align-items:center;gap:.4em}
+    padding:clamp(8px,1.6vmin,20px);overflow:hidden;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
+  .ttl{font-size:.8em;color:var(--sub);font-weight:700;letter-spacing:.05em;margin:0 0 .45em;display:flex;align-items:center;gap:.4em;flex:none}
+  .ttl .r{margin-left:auto;font-weight:400}
+  .muted{color:var(--faint);font-size:.88em}
+  .scroll{flex:1;overflow:auto;min-height:0;scrollbar-width:thin}
+  .btn{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:.4em 1em;font-weight:700;cursor:pointer;white-space:nowrap}
+  .btn.sub{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+  .btn.line{background:var(--lineg)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .in{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:.4em .8em;outline:none;user-select:text;min-width:0}
+  .in:focus{border-color:var(--accent)}
+  .iconbtn{background:var(--panel2);border:1px solid var(--line);border-radius:999px;width:2.3em;height:2.3em;
+    display:grid;place-items:center;cursor:pointer;font-size:1em;padding:0;flex:none}
 
   /* 時計 */
-  #clockCard{grid-area:clock;justify-content:center;position:relative}
-  #date{font-size:2.1em;font-weight:700;letter-spacing:.02em}
-  #date .dow{margin-left:.25em}
+  #clockCard{grid-area:clock;justify-content:center}
+  #date{font-size:1.8em;font-weight:700}
   #date .sun{color:var(--red)} #date .sat{color:var(--blue)}
-  #holiday{color:var(--red);font-weight:700;font-size:1em;min-height:1.3em}
-  #time{font-size:clamp(48px,17vmin,260px);font-weight:700;line-height:1;letter-spacing:-.02em;
-    font-variant-numeric:tabular-nums;margin:.05em 0}
-  #time .sec{font-size:.32em;color:var(--sub);margin-left:.15em;letter-spacing:0}
-  #greet{color:var(--sub);font-size:1.05em}
-  #tools{position:absolute;top:clamp(8px,1.4vmin,18px);right:clamp(8px,1.4vmin,18px);display:flex;gap:.4em;opacity:.35;transition:opacity .2s}
+  #holiday{font-weight:700;font-size:.95em;min-height:1.3em}
+  #time{font-size:clamp(44px,13vmin,220px);font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:.04em 0 .1em}
+  #time .sec{font-size:.3em;color:var(--sub);margin-left:.15em;letter-spacing:0}
+  #tools{position:absolute;top:clamp(6px,1.2vmin,14px);right:clamp(6px,1.2vmin,14px);display:flex;gap:.35em;opacity:.45}
   #tools:hover{opacity:1}
-  .iconbtn{background:var(--panel2);border:1px solid var(--line);border-radius:999px;width:2.4em;height:2.4em;
-    display:grid;place-items:center;cursor:pointer;font-size:1em;padding:0}
+  .gRow{display:flex;align-items:center;gap:.4em;margin-top:.3em;flex-wrap:wrap}
+  .gLbl{color:var(--sub);font-size:.85em;white-space:nowrap}
+  .chip{padding:.12em .65em;border-radius:999px;font-weight:700;font-size:.92em;color:#fff}
+  .chip.none{background:var(--panel2);color:var(--faint);font-weight:400}
 
   /* 天気 */
   #weatherCard{grid-area:weather}
-  #wNow{display:flex;align-items:center;gap:.6em}
-  #wIcon{font-size:4.2em;line-height:1}
-  #wTemp{font-size:3.4em;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-  #wTemp small{font-size:.4em;color:var(--sub)}
-  #wDesc{font-size:1.05em}
-  #wHL{color:var(--sub);font-size:.95em}
+  #wNow{display:flex;align-items:center;gap:.5em}
+  #wIcon{font-size:3.3em;line-height:1}
+  #wTemp{font-size:2.6em;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  #wTemp small{font-size:.42em;color:var(--sub)}
+  #wHL{color:var(--sub);font-size:.9em}
   #wHL .hi{color:var(--red);font-weight:700} #wHL .lo{color:var(--blue);font-weight:700}
-  #umb{margin-top:.5em;padding:.35em .7em;border-radius:999px;background:var(--accent-soft);color:var(--accent);
-    font-weight:700;display:inline-block;font-size:.95em;align-self:flex-start}
+  #umb{margin-top:.4em;padding:.25em .7em;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.9em;align-self:flex-start}
   #umb:empty{display:none}
-  #hours{display:grid;grid-template-columns:repeat(6,1fr);gap:.3em;margin-top:auto;padding-top:.6em}
-  .hr{background:var(--panel2);border-radius:calc(var(--r)*.6);text-align:center;padding:.35em .1em;font-size:.85em}
-  .hr .h{color:var(--sub)} .hr .i{font-size:1.5em;line-height:1.3} .hr .p{color:var(--blue);font-size:.85em}
-  #tmr{color:var(--sub);font-size:.9em;margin-top:.4em}
-  #wErr{color:var(--sub);font-size:.85em}
+  #tmr{color:var(--sub);font-size:.85em;margin-top:.3em}
+  #hours{display:grid;grid-template-columns:repeat(6,1fr);gap:.25em;margin-top:auto;padding-top:.4em}
+  .hr{background:var(--panel2);border-radius:calc(var(--r)*.6);text-align:center;padding:.25em .1em;font-size:.8em}
+  .hr .h{color:var(--sub)} .hr .i{font-size:1.4em;line-height:1.25} .hr .p{color:var(--blue);font-size:.85em}
 
-  /* ごみ・カレンダー */
-  #garbageCard{grid-area:garbage}
-  .gRow{display:flex;align-items:center;gap:.5em;margin-bottom:.35em}
-  .gLbl{color:var(--sub);font-size:.85em;width:3.6em;flex:none;white-space:nowrap}
-  .gChips{display:flex;flex-wrap:wrap;gap:.3em}
-  .chip{padding:.2em .7em;border-radius:999px;font-weight:700;font-size:1em;color:#fff}
-  .chip.none{background:var(--panel2);color:var(--faint);font-weight:400}
-  .chip.today{box-shadow:0 0 0 2px var(--ink) inset}
-  #calWrap{margin-top:auto}
-  #cal{display:grid;grid-template-columns:repeat(7,1fr);gap:.12em;text-align:center;font-size:.78em;
-    font-variant-numeric:tabular-nums;padding-top:.4em}
-  #cal .hd{color:var(--sub);font-size:.85em}
-  #cal .d{padding:.12em 0;border-radius:6px;position:relative}
-  #cal .d.sun,#cal .d.hol{color:var(--red)} #cal .d.sat{color:var(--blue)}
-  #cal .d.other{opacity:.25}
-  #cal .d.now{background:var(--accent);color:#fff;font-weight:700}
-  #cal .dot{position:absolute;left:50%;bottom:0;width:.35em;height:.35em;border-radius:50%;transform:translateX(-50%)}
-  #calTtl{font-size:.8em;color:var(--sub);margin-top:.5em}
+  /* LINE */
+  #lineCard{grid-area:line}
+  #lineCard .ttl .dot{width:.7em;height:.7em;border-radius:50%;background:var(--lineg)}
+  #msgs{display:flex;flex-direction:column;gap:.45em;padding-right:.2em}
+  .msg{display:flex;flex-direction:column;align-items:flex-start;max-width:92%;cursor:pointer}
+  .msg .nm{font-size:.72em;color:var(--sub);margin:0 .4em .1em}
+  .msg .bb{background:var(--panel2);border-radius:1em;border-top-left-radius:.3em;padding:.4em .75em;line-height:1.45;word-break:break-word;white-space:pre-wrap}
+  .msg .tm{font-size:.68em;color:var(--faint);margin:.1em .4em 0}
+  .msg.self{align-self:flex-end;align-items:flex-end}
+  .msg.self .bb{background:var(--lineg);color:#fff;border-radius:1em;border-top-right-radius:.3em}
+  .msg.hid{opacity:.35}
+  .msg.new .bb{box-shadow:0 0 0 2px var(--accent)}
+  .day{align-self:center;font-size:.72em;color:var(--faint);background:var(--panel2);padding:.1em .8em;border-radius:999px;margin:.2em 0}
+  .send{display:flex;gap:.35em;margin-top:.45em;flex:none}
+  .send .in{flex:1}
 
-  /* 伝言 */
+  /* 予定 */
+  #calCard{grid-area:cal}
+  .evDay{font-size:.78em;color:var(--sub);font-weight:700;margin:.5em 0 .2em}
+  .evDay:first-child{margin-top:0}
+  .ev{display:flex;gap:.5em;align-items:baseline;padding:.25em 0;border-bottom:1px dashed var(--line)}
+  .ev .t{flex:none;width:3.4em;color:var(--sub);font-variant-numeric:tabular-nums;font-size:.9em}
+  .ev .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ev .c{width:.55em;height:.55em;border-radius:50%;flex:none;align-self:center}
+  .ev.now .n{font-weight:700;color:var(--accent)}
+  .ev.past{opacity:.4}
+  #nextEv{background:var(--accent-soft);color:var(--accent);border-radius:calc(var(--r)*.6);padding:.35em .7em;font-weight:700;margin-bottom:.4em;font-size:.95em;flex:none}
+  #nextEv:empty{display:none}
+
+  /* メモ・アラーム */
   #memoCard{grid-area:memo}
-  #memoList{flex:1;overflow:auto;display:flex;flex-direction:column;gap:.35em;min-height:0}
-  .memo{background:var(--panel2);border-radius:calc(var(--r)*.6);padding:.45em .6em;display:flex;gap:.5em;align-items:flex-start}
-  .memo .t{flex:1;font-size:1.05em;line-height:1.4;word-break:break-all}
-  .memo .w{color:var(--faint);font-size:.7em;display:block}
-  .memo button{background:none;border:0;color:var(--faint);cursor:pointer;font-size:1em;padding:0 .2em}
-  #memoEmpty{color:var(--faint);font-size:.9em}
-  #memoForm{display:flex;gap:.4em;margin-top:.5em}
-  #memoIn{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:.4em .8em;outline:none;user-select:text}
-  #memoIn:focus{border-color:var(--accent)}
-  .btn{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:.4em 1em;font-weight:700;cursor:pointer}
-  .btn.sub{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+  .tabs{display:flex;gap:.3em;margin-bottom:.45em;flex:none}
+  .tab{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:.25em;text-align:center;cursor:pointer;font-size:.85em;font-weight:700;color:var(--sub)}
+  .tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .item{background:var(--panel2);border-radius:calc(var(--r)*.6);padding:.4em .6em;display:flex;gap:.5em;align-items:flex-start;margin-bottom:.35em}
+  .item .t{flex:1;line-height:1.4;word-break:break-word}
+  .item .w{color:var(--faint);font-size:.7em;display:block}
+  .item.done .t{text-decoration:line-through;opacity:.5}
+  .item button{background:none;border:0;color:var(--faint);cursor:pointer;font-size:1em;padding:0 .15em}
+  .item .ck{width:1.2em;height:1.2em;margin-top:.15em;accent-color:var(--accent)}
+  .remAt{font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
+  .addRow{display:flex;gap:.3em;margin-top:.4em;flex:none;flex-wrap:wrap}
+  .addRow .in{flex:1}
+  .addRow input[type=time],.addRow select{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:.35em .6em}
 
-  /* 夜モード */
+  /* 家のボタン */
+  #home{grid-area:home;display:grid;grid-template-columns:2.4fr 1fr 1fr 1fr 1fr;gap:var(--gap)}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:clamp(6px,1.2vmin,14px) clamp(8px,1.4vmin,16px);
+    display:flex;align-items:center;gap:.6em;min-width:0;cursor:pointer;text-align:left}
+  .tile .ic{font-size:1.9em;line-height:1;flex:none}
+  .tile .tx{min-width:0}
+  .tile .a{font-weight:700;white-space:nowrap}
+  .tile .b{font-size:.75em;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile:active{transform:scale(.98)}
+  #acTile{cursor:default;gap:.5em}
+  #acPow{width:2.6em;height:2.6em;border-radius:50%;border:2px solid var(--line);background:var(--panel2);font-size:1.1em;cursor:pointer;flex:none}
+  #acPow.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  #acTemp{font-size:1.7em;font-weight:700;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:center}
+  #acTemp small{font-size:.5em;color:var(--sub)}
+  .modes{display:flex;gap:.2em;flex-wrap:wrap}
+  .mode{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:.12em .55em;font-size:.78em;cursor:pointer}
+  .mode.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  /* 夜・アラーム */
   #night{position:fixed;inset:0;background:#000;color:#555;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:50;cursor:pointer}
   #night.on{display:flex}
   #nTime{font-size:clamp(40px,14vmin,200px);font-weight:700;font-variant-numeric:tabular-nums;transition:transform 2s}
-  #nSub{font-size:clamp(12px,2.4vmin,28px);color:#3d3d3d}
+  #nSub{font-size:clamp(12px,2.2vmin,26px);color:#3d3d3d}
+  #alarm{position:fixed;inset:0;background:rgba(200,80,30,.96);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:90;text-align:center;padding:4vmin}
+  #alarm.on{display:flex;animation:pulse 1s infinite alternate}
+  @keyframes pulse{to{background:rgba(240,140,40,.96)}}
+  #alTime{font-size:clamp(40px,12vmin,180px);font-weight:700;font-variant-numeric:tabular-nums}
+  #alTitle{font-size:clamp(20px,6vmin,90px);font-weight:700;margin:.2em 0 .6em}
+  #alStop{font-size:clamp(18px,4vmin,50px);background:#fff;color:#c4501e;border:0;border-radius:999px;padding:.4em 2em;font-weight:700;cursor:pointer}
 
-  /* 設定 */
-  #set{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:60;align-items:center;justify-content:center;padding:2vmin}
-  #set.on{display:flex}
-  #setBox{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);width:min(860px,100%);max-height:100%;
-    overflow:auto;padding:clamp(14px,2.4vmin,30px);font-size:clamp(13px,1.9vmin,20px);user-select:text}
-  #setBox h2{margin:0 0 .6em;font-size:1.4em;display:flex;justify-content:space-between;align-items:center}
-  #setBox h3{margin:1.4em 0 .5em;font-size:1.05em;border-left:4px solid var(--accent);padding-left:.5em}
-  #setBox p.note{color:var(--sub);font-size:.88em;margin:.3em 0}
+  /* モーダル */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:60;align-items:center;justify-content:center;padding:2vmin}
+  .modal.on{display:flex}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);width:min(880px,100%);max-height:100%;
+    overflow:auto;padding:clamp(14px,2.4vmin,28px);font-size:clamp(13px,1.8vmin,19px);user-select:text}
+  .box h2{margin:0 0 .6em;font-size:1.35em;display:flex;justify-content:space-between;align-items:center;gap:.5em}
+  .box h3{margin:1.3em 0 .45em;font-size:1.05em;border-left:4px solid var(--accent);padding-left:.5em}
+  .box p.note,.note{color:var(--sub);font-size:.88em;margin:.3em 0}
   .row{display:flex;flex-wrap:wrap;gap:.5em;align-items:center;margin:.4em 0}
-  .row select,.row input[type=text],.row input[type=time]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:.35em .6em}
+  .row select,.row input[type=text],.row input[type=password],.row input[type=time],.row input[type=url]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:.35em .6em;min-width:0}
+  .row input.wide{flex:1;min-width:14em}
+  .row label.l{width:9em;flex:none;color:var(--sub);font-size:.9em}
+  .stabs{display:flex;gap:.3em;margin-bottom:.6em;flex-wrap:wrap}
+  .stab{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:.3em 1em;cursor:pointer;font-weight:700}
+  .stab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .spane{display:none}.spane.on{display:block}
   .gEdit{background:var(--panel2);border-radius:10px;padding:.6em;margin:.4em 0}
   .gEdit input[type=text]{width:9em}
-  .ck{display:inline-flex;align-items:center;gap:.15em;margin-right:.35em;cursor:pointer}
+  .ck2{display:inline-flex;align-items:center;gap:.15em;margin-right:.35em;cursor:pointer}
   .colors{display:inline-flex;gap:.3em}
   .colors span{width:1.4em;height:1.4em;border-radius:50%;cursor:pointer;border:2px solid transparent}
   .colors span.sel{border-color:var(--ink)}
-  ol.guide{padding-left:1.4em;margin:.3em 0} ol.guide li{margin:.35em 0;line-height:1.6}
+  ol.guide{padding-left:1.4em;margin:.3em 0} ol.guide li{margin:.35em 0;line-height:1.65}
   code{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:.05em .4em;font-size:.9em;word-break:break-all}
+  a.link{color:var(--accent);font-weight:700}
+  .st{font-size:.85em;font-weight:700} .st.ok{color:var(--green)} .st.err{color:var(--red)} .st.wait{color:var(--sub)}
+  .badge{display:inline-block;font-size:.75em;padding:.05em .55em;border-radius:999px;background:var(--panel2);color:var(--faint);margin-left:.3em;font-weight:700}
+  .badge.ok{background:rgba(95,211,154,.15);color:var(--green)}
+  #sheet .box{width:min(460px,100%)}
+  #sheet .q{background:var(--panel2);border-radius:10px;padding:.6em .8em;margin-bottom:.8em;white-space:pre-wrap;word-break:break-word}
+  #sheet .btn{display:block;width:100%;margin:.35em 0;padding:.6em}
+  #aiLog{min-height:8em;max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:.5em;margin-bottom:.6em}
+  .aiQ{align-self:flex-end;background:var(--accent);color:#fff;border-radius:1em;padding:.4em .8em;max-width:85%}
+  .aiA{align-self:flex-start;background:var(--panel2);border-radius:1em;padding:.5em .8em;max-width:90%;white-space:pre-wrap;line-height:1.55}
+  #aiMic.on{background:var(--red);color:#fff}
   #toast{position:fixed;left:50%;bottom:4vmin;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:.5em 1.2em;border-radius:999px;
-    font-weight:700;opacity:0;transition:opacity .3s;z-index:80;pointer-events:none}
+    font-weight:700;opacity:0;transition:opacity .3s;z-index:95;pointer-events:none;max-width:90vw;text-align:center}
   #toast.on{opacity:1}
+
+  /* iPhone など縦長・小さい画面：縦に並べてスクロール */
+  @media (max-width:760px),(orientation:portrait){
+    html,body{overflow:auto;height:auto}
+    body{font-size:15px}
+    #board{position:static;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 20px)}
+    #clockCard{order:1} #home{order:2} #lineCard{order:3;height:70vh} #calCard{order:4;max-height:60vh} #memoCard{order:5;max-height:70vh} #weatherCard{order:6}
+    #time{font-size:64px}
+    #home{grid-template-columns:1fr 1fr}
+    #acTile{grid-column:1 / -1;flex-wrap:wrap}
+    #tools{opacity:1}
+  }
 </style>
 </head>
 <body>
 <div id="board">
   <section class="card" id="clockCard">
     <div id="tools">
+      <button class="iconbtn" id="btnAi" title="AI">✨</button>
       <button class="iconbtn" id="btnFull" title="全画面">⛶</button>
       <button class="iconbtn" id="btnSet" title="設定">⚙</button>
     </div>
     <div id="date"></div>
     <div id="holiday"></div>
     <div id="time"></div>
-    <div id="greet"></div>
+    <div class="gRow"><span class="gLbl">🗑 きょう</span><span id="gToday"></span><span class="gLbl" style="margin-left:.4em">あした</span><span id="gTmr"></span></div>
   </section>
 
   <section class="card" id="weatherCard">
-    <p class="ttl">🌤 天気 <span id="wPlace"></span></p>
+    <p class="ttl">🌤 天気 <span id="wPlace"></span><span class="r" id="room"></span></p>
     <div id="wNow">
       <div id="wIcon">…</div>
-      <div>
-        <div id="wTemp"></div>
-        <div id="wDesc"></div>
-        <div id="wHL"></div>
-      </div>
+      <div><div id="wTemp"></div><div id="wDesc"></div><div id="wHL"></div></div>
     </div>
     <div id="umb"></div>
     <div id="tmr"></div>
     <div id="hours"></div>
-    <div id="wErr"></div>
   </section>
 
-  <section class="card" id="garbageCard">
-    <p class="ttl">🗑 ごみの日</p>
-    <div class="gRow"><span class="gLbl">きょう</span><div class="gChips" id="gToday"></div></div>
-    <div class="gRow"><span class="gLbl">あした</span><div class="gChips" id="gTmr"></div></div>
-    <div id="calWrap"><div id="calTtl"></div><div id="cal"></div></div>
+  <section class="card" id="lineCard">
+    <p class="ttl"><span class="dot"></span> LINE（夫婦のグループ）
+      <label class="r" style="cursor:pointer"><input type="checkbox" id="showHid"> 非表示も見る</label></p>
+    <div class="scroll" id="msgScroll"><div id="msgs"></div></div>
+    <form class="send" id="sayForm" autocomplete="off">
+      <input class="in" id="sayIn" placeholder="LINEに送る（「AI」で始めるとAIに聞けます）" maxlength="300">
+      <button class="btn line" type="submit">送信</button>
+    </form>
+  </section>
+
+  <section class="card" id="calCard">
+    <p class="ttl">📅 予定（Googleカレンダー）<span class="r" id="calAt"></span></p>
+    <div id="nextEv"></div>
+    <div class="scroll" id="evs"></div>
   </section>
 
   <section class="card" id="memoCard">
-    <p class="ttl">📝 伝言メモ</p>
-    <div id="memoList"></div>
-    <form id="memoForm" autocomplete="off">
-      <input id="memoIn" type="text" placeholder="例：牛乳を買ってきて" maxlength="80">
+    <div class="tabs"><div class="tab on" data-t="memo">📝 伝言メモ</div><div class="tab" data-t="rem">⏰ アラーム</div></div>
+    <div class="scroll" id="memoPane"></div>
+    <div class="scroll" id="remPane" style="display:none"></div>
+    <form class="addRow" id="memoForm" autocomplete="off">
+      <input class="in" id="memoIn" placeholder="例：牛乳を買ってきて" maxlength="200">
+      <button class="btn" type="submit">追加</button>
+    </form>
+    <form class="addRow" id="remForm" autocomplete="off" style="display:none">
+      <input type="time" id="remTime" required>
+      <select id="remRep"><option value="none">1回</option><option value="daily">毎日</option><option value="weekdays">平日</option></select>
+      <input class="in" id="remIn" placeholder="例：ゴミ出し" maxlength="80" required>
       <button class="btn" type="submit">追加</button>
     </form>
   </section>
+
+  <div id="home">
+    <div class="tile" id="acTile">
+      <button id="acPow" title="エアコン オン・オフ">⏻</button>
+      <div class="tx" style="flex:none">
+        <div class="a">エアコン</div>
+        <div class="b" id="acSt">未接続</div>
+      </div>
+      <button class="iconbtn" id="acDn">－</button>
+      <div id="acTemp">--<small>℃</small></div>
+      <button class="iconbtn" id="acUp">＋</button>
+      <div class="modes" id="acModes">
+        <span class="mode" data-m="cool">冷房</span><span class="mode" data-m="heat">暖房</span><span class="mode" data-m="dry">除湿</span><span class="mode" data-m="auto">自動</span>
+      </div>
+    </div>
+    <button class="tile" id="bathTile"><span class="ic">🛁</span><span class="tx"><span class="a" style="display:block">お風呂</span><span class="b" style="display:block">お湯はり</span></span></button>
+    <button class="tile" id="solarTile"><span class="ic">☀️</span><span class="tx"><span class="a" style="display:block">太陽光</span><span class="b" style="display:block" id="solarSub">発電を見る</span></span></button>
+    <button class="tile" id="videoTile"><span class="ic">📹</span><span class="tx"><span class="a" style="display:block">ビデオ通話</span><span class="b" style="display:block">iPhoneとつなぐ</span></span></button>
+    <button class="tile" id="aiTile"><span class="ic">✨</span><span class="tx"><span class="a" style="display:block">AIに聞く</span><span class="b" style="display:block">声でもOK</span></span></button>
+  </div>
 </div>
 
 <div id="night"><div id="nTime"></div><div id="nSub">夜モード　画面をさわると5分だけ明るくなります</div></div>
+<div id="alarm"><div id="alTime"></div><div id="alTitle"></div><button id="alStop">とめる</button></div>
 
-<div id="set">
-  <div id="setBox">
-    <h2>⚙ 設定 <button class="btn" id="setClose">とじる</button></h2>
+<!-- LINEメッセージをタップしたとき -->
+<div class="modal" id="sheet"><div class="box">
+  <div class="q" id="shQ"></div>
+  <button class="btn sub" id="shHide">🙈 非表示にする</button>
+  <button class="btn sub" id="shMemo">📝 伝言メモにする</button>
+  <button class="btn sub" id="shPlan">⏰ AIで予定・アラームにする</button>
+  <button class="btn sub" id="shAsk">✨ AIに聞く（このメッセージについて）</button>
+  <button class="btn sub" id="shReply">↩ 返信する</button>
+  <button class="btn" id="shClose" style="margin-top:.8em">とじる</button>
+</div></div>
 
+<!-- AI -->
+<div class="modal" id="aiBox"><div class="box">
+  <h2>✨ AIに聞く <button class="btn sub" id="aiClose">とじる</button></h2>
+  <div id="aiLog"><div class="aiA">なんでも聞いてください。
+例）「今日の予定と天気をまとめて」「夜9時にゴミ出しのアラーム」「エアコンを24度の冷房で」「牛乳をメモして」</div></div>
+  <form class="send" id="aiForm" autocomplete="off">
+    <button class="iconbtn" type="button" id="aiMic" title="声で話す">🎤</button>
+    <input class="in" id="aiIn" placeholder="ここに入力、または🎤で話す">
+    <button class="btn" type="submit">送る</button>
+  </form>
+  <p class="note"><label><input type="checkbox" id="aiSpeak"> 答えを読み上げる</label></p>
+</div></div>
+
+<!-- 設定 -->
+<div class="modal" id="set"><div class="box">
+  <h2>⚙ 設定 <button class="btn" id="setClose">とじる</button></h2>
+  <div class="stabs">
+    <span class="stab on" data-p="pBase">基本</span>
+    <span class="stab" data-p="pLink">つなぐ（Google・LINE・AI）</span>
+    <span class="stab" data-p="pHome">家電・太陽光・通話</span>
+    <span class="stab" data-p="pWin">Windows・iPhone</span>
+  </div>
+
+  <div class="spane on" id="pBase">
     <h3>天気の場所</h3>
-    <div class="row">
-      <select id="placeSel"></select>
-      <button class="btn sub" id="geoBtn" type="button">📍 いまの場所を使う</button>
-    </div>
+    <div class="row"><select id="placeSel"></select><button class="btn sub" id="geoBtn" type="button">📍 いまの場所を使う</button></div>
     <p class="note" id="placeNow"></p>
-
     <h3>ごみの日</h3>
-    <p class="note">曜日にチェックを入れます。「第◯」を選ぶと、その週だけになります（何も選ばなければ毎週）。</p>
+    <p class="note">曜日にチェック。「第◯」を選ぶとその週だけ（何も選ばなければ毎週）。</p>
     <div id="gList"></div>
     <button class="btn sub" id="gAdd" type="button">＋ ごみの種類を追加</button>
-
     <h3>夜モード（画面を暗くする）</h3>
+    <div class="row"><label class="ck2"><input type="checkbox" id="nOn"> 使う</label><input type="time" id="nStart"> から <input type="time" id="nEnd"> まで</div>
+    <h3>見た目・この端末</h3>
     <div class="row">
-      <label class="ck"><input type="checkbox" id="nOn"> 使う</label>
-      <input type="time" id="nStart"> から <input type="time" id="nEnd"> まで
+      <label class="ck2"><input type="radio" name="theme" value="dark"> 暗い色</label>
+      <label class="ck2"><input type="radio" name="theme" value="light"> 明るい色</label>
     </div>
-
-    <h3>見た目</h3>
-    <div class="row">
-      <label class="ck"><input type="radio" name="theme" value="dark"> 暗い色（おすすめ）</label>
-      <label class="ck"><input type="radio" name="theme" value="light"> 明るい色</label>
-    </div>
-
-    <h3>Windowsで「置きっぱなし表示」にする方法</h3>
-    <ol class="guide">
-      <li><b>画面が消えないようにする：</b>Windowsの「設定」→「システム」→「電源」→「画面とスリープ」で、
-        「電源に接続時、画面の電源を切る」と「スリープ」を<b>なし</b>にします。<br>
-        <span class="note">（このページを開いている間は、画面が消えないようにする仕組みも入っています：<span id="wlState">確認中</span>）</span></li>
-      <li><b>アプリとして入れる：</b>Edgeでこのページを開き、右上の「…」→「アプリ」→「このサイトをアプリとしてインストール」。
-        デスクトップやスタートにアイコンができます。</li>
-      <li><b>電源を入れたら自動で全画面表示：</b>下のボタンで「起動用ファイル」を保存し、
-        <code>Windowsキー＋R</code> で <code>shell:startup</code> と入力して開いたフォルダーに、そのファイルを入れます。
-        次から、Windowsを起動すると自動でこのボードが全画面で開きます。<br>
-        <button class="btn" id="batBtn" type="button" style="margin-top:.4em">⬇ 起動用ファイルを保存（niche-board.bat）</button><br>
-        <span class="note">全画面を終わるときは <code>Alt＋F4</code>。</span></li>
-      <li><b>パスワード入力をなくしたいとき：</b>「設定」→「アカウント」→「サインイン オプション」で、スリープからの復帰時のサインインを「しない」にできます（家族だけが使う場所でおすすめ）。</li>
-    </ol>
-    <p class="note">設定・メモは、この端末の中だけに保存されます。</p>
+    <div class="row"><label class="l">この端末の名前</label><input type="text" id="devName" placeholder="ボード" maxlength="12"><span class="note">メモやAIに「だれが」として付きます</span></div>
+    <div class="row"><label class="ck2"><input type="checkbox" id="alarmSound" checked> アラームの時刻にこの端末で音を鳴らす</label>
+      <button class="btn sub" type="button" id="alarmTest">🔔 音のテスト</button></div>
   </div>
-</div>
+
+  <div class="spane" id="pLink">
+    <h3>① Googleとつなぐ（カレンダー・LINE・AI・家電の中継役）</h3>
+    <p class="note">あなたのGoogleアカウントの中に、小さなプログラムを置きます（無料）。LINEやエアコンのやりとりはここを通ります。</p>
+    <ol class="guide">
+      <li><button class="btn" type="button" id="copyGs">📋 コードをコピー</button> <span class="st" id="copySt"></span></li>
+      <li><a class="link" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> で新しいプロジェクトを作り、中身を全部消して貼り付け、💾保存。</li>
+      <li>右上「デプロイ」→「新しいデプロイ」→ ⚙「ウェブアプリ」。<br>次のユーザーとして実行：<b>自分</b>　アクセスできるユーザー：<b>全員</b> →「デプロイ」。<br>
+        「アクセスを承認」→ 自分のアカウント →「詳細」→「（安全ではないページ）に移動」→「許可」。</li>
+      <li>出てきた「ウェブアプリのURL」をここに貼って「つなぐ」。</li>
+    </ol>
+    <div class="row"><input type="url" class="wide" id="gasUrl" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn" type="button" id="gasSave">つなぐ</button></div>
+    <p class="st" id="gasSt"></p>
+
+    <h3>② LINE（夫婦のグループをボードに表示・通知）<span class="badge" id="bLine">未設定</span></h3>
+    <ol class="guide">
+      <li><a class="link" href="https://entry.line.biz/start/jp/" target="_blank" rel="noopener">LINE公式アカウント</a>を作る（無料。名前は「わが家ボード」など）。</li>
+      <li><a class="link" href="https://manager.line.biz/" target="_blank" rel="noopener">LINE Official Account Manager</a> →「設定」→「Messaging API」→「Messaging APIを利用する」。<br>
+        「アカウント設定」で <b>グループ・複数人トークへの参加を許可する</b> をオン。「応答設定」で <b>応答メッセージをオフ・Webhookをオン</b>。</li>
+      <li><a class="link" href="https://developers.line.biz/console/" target="_blank" rel="noopener">LINE Developers</a> → そのチャネル →「Messaging API設定」：<br>
+        「Webhook URL」に下のURLを貼って「更新」→「Webhookの利用」をオン。<span class="note">（「検証」で 302 などのエラーが出ても、そのままで大丈夫です）</span><br>
+        <code id="hookUrl">（①でつなぐと出ます）</code> <button class="btn sub" type="button" id="hookCopy">コピー</button></li>
+      <li>同じページの一番下「チャネルアクセストークン（長期）」を「発行」してコピーし、下に貼る。</li>
+      <li>公式アカウントを友だち追加 → 夫婦2人と公式アカウントで <b>グループ</b> を作る → グループで何か送るとボードに出ます。</li>
+    </ol>
+    <div class="row"><label class="l">チャネルアクセストークン</label><input type="password" class="wide" id="cLine" autocomplete="off"></div>
+    <p class="note">無料プランでは、ボードからLINEに送る通知（アラーム・送信）は月200通まで。「AI …」への返事は数えられません。</p>
+
+    <h3>③ AI（Googleの無料 Gemini API）<span class="badge" id="bAi">未設定</span></h3>
+    <ol class="guide">
+      <li><a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> で「APIキーを作成」→ コピーして下に貼る。</li>
+    </ol>
+    <div class="row"><label class="l">APIキー</label><input type="password" class="wide" id="cAi" autocomplete="off"></div>
+    <div class="row"><label class="l">モデル名</label><input type="text" id="cModel" placeholder="gemini-3.6-flash"><span class="note">ふつうは空のままでOK</span></div>
+
+    <h3>④ カレンダー</h3>
+    <div class="row"><label class="l">出さないカレンダー</label><input type="text" class="wide" id="cCalEx" placeholder="例：祝日, 誕生日"></div>
+    <p class="note">Googleカレンダーで表示中のカレンダーが出ます。奥さんのカレンダーは、Googleカレンダーで「共有」してもらうと出せます。</p>
+
+    <div class="row" style="margin-top:1em"><button class="btn" type="button" id="cfgSave">💾 ②〜④を保存</button><span class="st" id="cfgSt"></span></div>
+    <p class="note">鍵は、ボードには残さず、あなたのGoogleの中だけにしまいます。</p>
+  </div>
+
+  <div class="spane" id="pHome">
+    <h3>エアコン・お風呂（SwitchBot）<span class="badge" id="bSb">未設定</span></h3>
+    <p class="note">エアコンのメーカーアプリは外からつなげないので、<b>SwitchBot ハブ</b>（ハブ2なら室温も出ます）でエアコンを動かします。
+      お風呂は、給湯器リモコンの「お湯はり」ボタンに <b>SwitchBot ボット</b>（ボタンを押すロボット）を貼って押させます。</p>
+    <ol class="guide">
+      <li>SwitchBotアプリでハブを登録し、「リモコン」にエアコンを追加（ボタンを押して覚えさせる）。ボットも追加。</li>
+      <li>SwitchBotアプリ →「プロフィール」→「設定」→「アプリバージョン」を10回タップ →「開発者向けオプション」で
+        <b>トークン</b> と <b>クライアントシークレット</b> をコピーして下に貼る。</li>
+    </ol>
+    <div class="row"><label class="l">トークン</label><input type="password" class="wide" id="cSbT" autocomplete="off"></div>
+    <div class="row"><label class="l">シークレット</label><input type="password" class="wide" id="cSbS" autocomplete="off"></div>
+    <div class="row"><button class="btn" type="button" id="sbSave">保存して機器を読み込む</button><span class="st" id="sbSt"></span></div>
+    <div class="row"><label class="l">エアコン</label><select id="selAc"><option value="">（読み込んでください）</option></select></div>
+    <div class="row"><label class="l">お湯はりボット</label><select id="selBot"><option value="">（読み込んでください）</option></select></div>
+    <div class="row"><label class="l">室温（ハブ2・温湿度計）</label><select id="selHub"><option value="">（読み込んでください）</option></select></div>
+
+    <h3>太陽光</h3>
+    <p class="note">メーカーがわかったら、そのメーカーの見守りページにつなげられます。今は「太陽光」ボタンで、下のページを開きます（メーカーのアプリの中にあるWeb版のURLなど）。</p>
+    <div class="row"><label class="l">太陽光のページ</label><input type="url" class="wide" id="cSolar" placeholder="https://…"></div>
+
+    <h3>ビデオ通話</h3>
+    <p class="note">ボタンを押すと、ボードで通話が開き、同じURLが夫婦のLINEに届きます。iPhoneはそのURLをタップするだけ（初回は無料アプリ「Jitsi Meet」を入れるとスムーズ）。
+      Google Meet の「いつでも使える会議URL」を入れてもOKです。</p>
+    <div class="row"><label class="l">通話のURL</label><input type="url" class="wide" id="cVideo"><button class="btn sub" type="button" id="videoNew">新しく作る</button></div>
+    <div class="row"><button class="btn" type="button" id="homeSave">💾 保存</button><span class="st" id="homeSt"></span></div>
+  </div>
+
+  <div class="spane" id="pWin">
+    <h3>iPhoneでも使う（外出先からエアコン・お風呂・メモ）</h3>
+    <p class="note">下のリンクをiPhoneで開くと、つなぐ設定が入った状態でボードが開きます。Safariの共有ボタン →「ホーム画面に追加」でアプリのように使えます。</p>
+    <div class="row"><button class="btn line" type="button" id="phoneLine">LINEに送る</button><button class="btn sub" type="button" id="phoneCopy">リンクをコピー</button></div>
+    <p class="note">※ リンクには合言葉が入っています。夫婦以外には送らないでください。</p>
+
+    <h3>Windows（Surface）で「置きっぱなし表示」にする</h3>
+    <ol class="guide">
+      <li><b>画面が消えないように：</b>「設定」→「システム」→「電源」→「画面とスリープ」で、電源接続時の「画面の電源を切る」「スリープ」を <b>なし</b>。
+        <span class="note">（このページを開いている間も画面を消さない仕組み：<span id="wlState">確認中</span>）</span></li>
+      <li><b>電源を入れたら自動で全画面：</b>下のボタンでファイルを保存 → <code>Windowsキー＋R</code> で <code>shell:startup</code> → 開いたフォルダーに入れる。
+        アラームの音が自動で鳴るように設定してあります。<br>
+        <button class="btn" id="batBtn" type="button" style="margin-top:.4em">⬇ 起動用ファイルを保存（niche-board.bat）</button>
+        <span class="note">全画面を終わるときは <code>Alt＋F4</code>。</span></li>
+      <li><b>サインインを省く（家族だけの場所なら）：</b>「設定」→「アカウント」→「サインイン オプション」→ 復帰時のサインインを「しない」。</li>
+      <li><b>音：</b>Surfaceの音量を上げておきます。ボードを開いたら一度画面をさわると、確実に音が出るようになります。</li>
+    </ol>
+  </div>
+</div></div>
 <div id="toast"></div>
 
 <script>
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id)};
-var LS="niche_board_v1";
+var LS="niche_board_v1",LS_GAS="niche_gas_v1",LS_KEY="niche_key_v1",LS_RUNG="niche_rung_v1",LS_CACHE="niche_state_v1",LS_CAL="niche_cal_v1",LS_SEEN="niche_seen_v1";
 var DOW=["日","月","火","水","木","金","土"];
 var COLORS=["#e5533d","#2f80ed","#27ae60","#f2994a","#9b51e0","#7f8c8d"];
 var PLACES=[
   ["札幌",43.0642,141.3469],["仙台",38.2682,140.8694],["新潟",37.9161,139.0364],["東京",35.6895,139.6917],
   ["横浜",35.4437,139.6380],["さいたま",35.8617,139.6455],["千葉",35.6074,140.1065],["静岡",34.9756,138.3828],
   ["名古屋",35.1815,136.9066],["金沢",36.5613,136.6562],["京都",35.0116,135.7681],["大阪",34.6937,135.5023],
-  ["神戸",34.6901,135.1955],["岡山",34.6551,133.9195],["広島",34.3853,132.4553],["高松",34.3401,134.0434],
-  ["松山",33.8392,132.7657],["福岡",33.5904,130.4017],["熊本",32.8032,130.7079],["鹿児島",31.5966,130.5571],["那覇",26.2124,127.6809]
+  ["神戸",34.6901,135.1955],["奈良",34.6851,135.8048],["和歌山",34.2260,135.1675],["岡山",34.6551,133.9195],["広島",34.3853,132.4553],
+  ["高松",34.3401,134.0434],["松山",33.8392,132.7657],["福岡",33.5904,130.4017],["熊本",32.8032,130.7079],["鹿児島",31.5966,130.5571],["那覇",26.2124,127.6809]
 ];
-// 祝日（2026〜2027）
 var HOL={
   "2026-01-01":"元日","2026-01-12":"成人の日","2026-02-11":"建国記念の日","2026-02-23":"天皇誕生日","2026-03-20":"春分の日",
   "2026-04-29":"昭和の日","2026-05-03":"憲法記念日","2026-05-04":"みどりの日","2026-05-05":"こどもの日","2026-05-06":"振替休日",
@@ -250,101 +451,153 @@ var HOL={
   "2027-07-19":"海の日","2027-08-11":"山の日","2027-09-20":"敬老の日","2027-09-23":"秋分の日","2027-10-11":"スポーツの日",
   "2027-11-03":"文化の日","2027-11-23":"勤労感謝の日"
 };
-
 var DEF={
-  place:{name:"東京",lat:35.6895,lon:139.6917},
+  place:{name:"大阪",lat:34.6937,lon:135.5023},
   garbage:[
     {name:"燃えるごみ",days:[1,4],weeks:[],color:"#e5533d"},
     {name:"プラ",days:[3],weeks:[],color:"#2f80ed"},
     {name:"びん・缶",days:[5],weeks:[2,4],color:"#27ae60"}
   ],
-  memo:[],
-  night:{on:true,start:"22:30",end:"06:00"},
-  theme:"dark"
+  memo:[],rems:[],
+  night:{on:true,start:"23:00",end:"06:00"},
+  theme:"dark",devName:"",alarmSound:true,video:"",solar:"",aiSpeak:false
 };
-var S;
-try{S=JSON.parse(localStorage.getItem(LS))||null}catch(e){S=null}
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var S;try{S=JSON.parse(lsGet(LS,"null"))}catch(e){S=null}
 if(!S)S=JSON.parse(JSON.stringify(DEF));
 for(var k in DEF)if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(DEF[k]));
-function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function save(){lsSet(LS,JSON.stringify(S))}
 
 function pad(n){return(n<10?"0":"")+n}
 function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
-function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove("on")},2200)}
+function hm(d){return d.getHours()+":"+pad(d.getMinutes())}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove("on")},2800)}
+function st(id,cls,msg){var e=$(id);e.className="st "+cls;e.textContent=msg}
+function me(){return S.devName||(isPhone()?"iPhone":"ボード")}
+function isPhone(){return /iPhone|Android/.test(navigator.userAgent)}
+function rnd(n){var a=new Uint8Array(n),s="abcdefghijkmnpqrstuvwxyz23456789",o="";crypto.getRandomValues(a);for(var i=0;i<n;i++)o+=s[a[i]%s.length];return o}
 function applyTheme(){document.documentElement.setAttribute("data-theme",S.theme==="light"?"light":"dark")}
 applyTheme();
+
+/* ---------- iPhone用リンクで開いたとき ---------- */
+(function(){
+  var m=/[#&]c=([^&]+)/.exec(location.hash);if(!m)return;
+  try{
+    var o=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+    if(o.g&&o.k){lsSet(LS_GAS,o.g);lsSet(LS_KEY,o.k);if(o.p)S.place=o.p;if(o.v)S.video=o.v;if(o.s)S.solar=o.s;S.garbage=o.gb||S.garbage;save();setTimeout(function(){toast("つなぐ設定を入れました")},500)}
+  }catch(e){}
+  history.replaceState(null,"",location.pathname);
+})();
+
+/* ---------- Google（中継役）との通信 ---------- */
+function gasUrl(){return lsGet(LS_GAS,"")}
+function gasKey(){var k=lsGet(LS_KEY,"");if(!k){k=rnd(24);lsSet(LS_KEY,k)}return k}
+function gasOn(){return !!gasUrl()}
+function gas(action,data,ms){
+  var body=JSON.stringify(Object.assign({token:gasKey(),action:action},data||{}));
+  var ctl=window.AbortController?new AbortController():null,timer=ctl&&setTimeout(function(){ctl.abort()},ms||60000);
+  return fetch(gasUrl(),{method:"POST",body:body,redirect:"follow",signal:ctl&&ctl.signal})
+    .then(function(r){return r.text()})
+    .then(function(t){
+      clearTimeout(timer);
+      var j;try{j=JSON.parse(t)}catch(e){
+        if(/<html|<!DOCTYPE/i.test(t))throw new Error("URLか「アクセスできるユーザー＝全員」を確認してください");
+        throw new Error("返事が読めませんでした")}
+      if(!j.ok)throw new Error(j.error||"エラー");
+      return j;
+    },function(e){clearTimeout(timer);throw new Error(e.name==="AbortError"?"時間切れ":"つながりません（ネット接続）")});
+}
+
+/* ---------- 状態 ---------- */
+var D={v:0,msgs:[],memos:[],rems:[],ac:{on:false,temp:26,mode:"cool",fan:"auto"},cfg:{}};
+try{var c0=JSON.parse(lsGet(LS_CACHE,"null"));if(c0)D=c0}catch(e){}
+var calEvents=[];try{calEvents=JSON.parse(lsGet(LS_CAL,"[]"))}catch(e){}
+function applyState(j){
+  if(j.unchanged)return;
+  ["v","msgs","memos","rems","ac","cfg"].forEach(function(k){if(j[k]!==undefined)D[k]=j[k]});
+  lsSet(LS_CACHE,JSON.stringify(D));
+  if(!seen&&D.msgs.length){seen=D.msgs[D.msgs.length-1].ts;lsSet(LS_SEEN,String(seen))} // はじめて開いたときは全部「既読」
+  renderMsgs();renderMemo();renderRems();renderAc();renderHomeSubs();
+  if(D.cfg&&D.cfg.hub_id&&!$("room").textContent)pullRoom();
+}
+function pullState(force){
+  if(!gasOn())return Promise.resolve();
+  return gas("state",{v:force?0:D.v},30000).then(applyState,function(){});
+}
+function pullCal(){
+  if(!gasOn())return;
+  gas("calendar",{days:7}).then(function(j){calEvents=j.events||[];lsSet(LS_CAL,JSON.stringify(calEvents));renderCal()},function(e){$("calAt").textContent="⚠ "+e.message});
+}
+function pullRoom(){
+  if(!gasOn()||!D.cfg||!D.cfg.hub_id)return;
+  gas("room").then(function(j){if(j.room)$("room").textContent="🏠 室内 "+Math.round(j.room.temp*10)/10+"℃ "+(j.room.hum!=null?j.room.hum+"%":"")},function(){});
+}
+function act(action,data,okMsg){
+  return gas(action,data).then(function(j){applyState(j);if(okMsg)toast(okMsg);return j},function(e){toast("⚠ "+e.message);throw e});
+}
 
 /* ---------- 時計 ---------- */
 var lastDay="";
 function tick(){
   var d=new Date();
-  var hh=d.getHours(),mm=d.getMinutes();
-  $("time").innerHTML=hh+":"+pad(mm)+'<span class="sec">'+pad(d.getSeconds())+"</span>";
-  $("nTime").textContent=hh+":"+pad(mm);
+  $("time").innerHTML=d.getHours()+":"+pad(d.getMinutes())+'<span class="sec">'+pad(d.getSeconds())+"</span>";
+  $("nTime").textContent=hm(d);
   var key=ymd(d);
   if(key!==lastDay){
     lastDay=key;
     var w=d.getDay(),cls=w===0||HOL[key]?"sun":(w===6?"sat":"");
-    var reiwa=d.getFullYear()-2018;
-    $("date").innerHTML=(d.getMonth()+1)+"月"+d.getDate()+'日<span class="dow '+cls+'">（'+DOW[w]+"）</span>";
-    $("holiday").textContent=HOL[key]||("令和"+reiwa+"年");
-    $("holiday").style.color=HOL[key]?"":"var(--sub)";
-    renderGarbage();renderCal();
+    $("date").innerHTML=(d.getMonth()+1)+"月"+d.getDate()+'日<span class="'+cls+'">（'+DOW[w]+"）</span>";
+    $("holiday").textContent=HOL[key]||("令和"+(d.getFullYear()-2018)+"年");
+    $("holiday").style.color=HOL[key]?"var(--red)":"var(--sub)";
+    renderGarbage();
   }
-  var g=hh<4?"夜ふかしは ほどほどに":hh<10?"おはようございます":hh<17?"こんにちは":"おかえりなさい";
-  $("greet").textContent=g;
-  checkNight(d);
+  if(d.getSeconds()===0){renderCal();renderRems()}
+  checkNight(d);checkAlarms(d);
 }
 
-/* ---------- 天気（Open-Meteo・キー不要） ---------- */
+/* ---------- 天気 ---------- */
 var WC={0:["☀️","晴れ"],1:["🌤","おおむね晴れ"],2:["⛅","くもり時々晴れ"],3:["☁️","くもり"],45:["🌫","霧"],48:["🌫","霧"],
   51:["🌦","弱い霧雨"],53:["🌦","霧雨"],55:["🌧","強い霧雨"],56:["🌧","着氷性の霧雨"],57:["🌧","着氷性の霧雨"],
   61:["🌧","小雨"],63:["🌧","雨"],65:["🌧","大雨"],66:["🌧","冷たい雨"],67:["🌧","冷たい雨"],
   71:["🌨","小雪"],73:["🌨","雪"],75:["❄️","大雪"],77:["🌨","雪あられ"],80:["🌦","にわか雨"],81:["🌧","にわか雨"],82:["⛈","激しいにわか雨"],
   85:["🌨","にわか雪"],86:["❄️","強いにわか雪"],95:["⛈","雷雨"],96:["⛈","雷雨（ひょう）"],99:["⛈","激しい雷雨"]};
 function wc(c){return WC[c]||["🌡","—"]}
-var WKEY="niche_board_weather";
+var WKEY="niche_board_weather",weatherSummary="";
 function loadWeather(){
   var p=S.place;
   var url="https://api.open-meteo.com/v1/forecast?latitude="+p.lat+"&longitude="+p.lon+
-    "&current=temperature_2m,apparent_temperature,weather_code"+
-    "&hourly=temperature_2m,precipitation_probability,weather_code"+
-    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"+
-    "&timezone=Asia%2FTokyo&forecast_days=2";
+    "&current=temperature_2m,apparent_temperature,weather_code&hourly=temperature_2m,precipitation_probability,weather_code"+
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=2";
   fetch(url).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
-    j._at=Date.now();j._place=p.name;
-    try{localStorage.setItem(WKEY,JSON.stringify(j))}catch(e){}
-    renderWeather(j,false);
+    j._at=Date.now();j._place=p.name;lsSet(WKEY,JSON.stringify(j));renderWeather(j,false);
   }).catch(function(){
-    var c=null;try{c=JSON.parse(localStorage.getItem(WKEY))}catch(e){}
-    if(c&&c._place===p.name)renderWeather(c,true);
-    else $("wErr").textContent="天気を取得できませんでした（インターネット接続を確認してください）";
+    var c=null;try{c=JSON.parse(lsGet(WKEY,"null"))}catch(e){}
+    if(c&&c._place===p.name)renderWeather(c,true);else $("wDesc").textContent="天気を取得できませんでした";
   });
 }
 function renderWeather(j,stale){
   $("wPlace").textContent="・"+S.place.name;
-  var c=j.current,w=wc(c.weather_code);
+  var c=j.current,w=wc(c.weather_code),dl=j.daily;
   $("wIcon").textContent=w[0];
   $("wTemp").innerHTML=Math.round(c.temperature_2m)+"<small>℃</small>";
-  $("wDesc").textContent=w[1]+"　体感 "+Math.round(c.apparent_temperature)+"℃";
-  var dl=j.daily;
-  $("wHL").innerHTML='最高 <span class="hi">'+Math.round(dl.temperature_2m_max[0])+'℃</span>　最低 <span class="lo">'+Math.round(dl.temperature_2m_min[0])+"℃</span>　降水 "+(dl.precipitation_probability_max[0]==null?"-":dl.precipitation_probability_max[0])+"%";
-  // 今後の時間
-  var now=new Date(),h=j.hourly,start=0;
-  for(var i=0;i<h.time.length;i++){if(new Date(h.time[i])>=new Date(now.getFullYear(),now.getMonth(),now.getDate(),now.getHours())){start=i;break}}
+  $("wDesc").textContent=w[1]+"　体感 "+Math.round(c.apparent_temperature)+"℃"+(stale?"（前の情報）":"");
+  var pmax=function(i){return dl.precipitation_probability_max[i]==null?"-":dl.precipitation_probability_max[i]};
+  $("wHL").innerHTML='最高 <span class="hi">'+Math.round(dl.temperature_2m_max[0])+'℃</span>　最低 <span class="lo">'+Math.round(dl.temperature_2m_min[0])+"℃</span>　降水 "+pmax(0)+"%";
+  var now=new Date(),h=j.hourly,start=0,cut=new Date(now.getFullYear(),now.getMonth(),now.getDate(),now.getHours());
+  for(var i=0;i<h.time.length;i++){if(new Date(h.time[i])>=cut){start=i;break}}
   var html="",maxP=0;
   for(var n=1;n<=6;n++){
     var idx=start+n*2;if(idx>=h.time.length)break;
-    var t=new Date(h.time[idx]),pp=h.precipitation_probability[idx];
-    html+='<div class="hr"><div class="h">'+t.getHours()+'時</div><div class="i">'+wc(h.weather_code[idx])[0]+'</div><div>'+Math.round(h.temperature_2m[idx])+'°</div><div class="p">'+(pp==null?"":pp+"%")+"</div></div>";
+    var pp=h.precipitation_probability[idx];
+    html+='<div class="hr"><div class="h">'+new Date(h.time[idx]).getHours()+'時</div><div class="i">'+wc(h.weather_code[idx])[0]+'</div><div>'+Math.round(h.temperature_2m[idx])+'°</div><div class="p">'+(pp==null?"":pp+"%")+"</div></div>";
   }
   for(var m=start;m<Math.min(start+12,h.time.length);m++)maxP=Math.max(maxP,h.precipitation_probability[m]||0);
   $("hours").innerHTML=html;
   $("umb").textContent=maxP>=50?"☂ かさを持っていこう（"+maxP+"%）":maxP>=30?"🌂 おりたたみ傘があると安心（"+maxP+"%）":"";
-  $("tmr").textContent="あした："+wc(dl.weather_code[1])[0]+" "+wc(dl.weather_code[1])[1]+"　"+Math.round(dl.temperature_2m_max[1])+"℃ / "+Math.round(dl.temperature_2m_min[1])+"℃　降水 "+(dl.precipitation_probability_max[1]==null?"-":dl.precipitation_probability_max[1])+"%";
-  var at=new Date(j._at);
-  $("wErr").textContent=stale?"※ "+at.getHours()+":"+pad(at.getMinutes())+" の情報（いまは接続できていません）":"";
+  $("tmr").textContent="あした："+wc(dl.weather_code[1])[0]+" "+wc(dl.weather_code[1])[1]+"　"+Math.round(dl.temperature_2m_max[1])+"℃ / "+Math.round(dl.temperature_2m_min[1])+"℃　降水 "+pmax(1)+"%";
+  weatherSummary=S.place.name+" いま"+w[1]+" "+Math.round(c.temperature_2m)+"℃、きょう最高"+Math.round(dl.temperature_2m_max[0])+"℃ 最低"+Math.round(dl.temperature_2m_min[0])+"℃ 降水"+pmax(0)+"%、この先12時間の最大降水確率"+maxP+"%";
 }
 
 /* ---------- ごみの日 ---------- */
@@ -352,138 +605,320 @@ function garbageOn(d){
   var w=d.getDay(),nth=Math.ceil(d.getDate()/7);
   return S.garbage.filter(function(g){return g.name&&g.days.indexOf(w)>=0&&(!g.weeks.length||g.weeks.indexOf(nth)>=0)});
 }
-function chips(list,today){
+function chips(list){
   if(!list.length)return'<span class="chip none">なし</span>';
-  return list.map(function(g){return'<span class="chip'+(today?" today":"")+'" style="background:'+g.color+'">'+esc(g.name)+"</span>"}).join("");
+  return list.map(function(g){return'<span class="chip" style="background:'+g.color+'">'+esc(g.name)+"</span>"}).join(" ");
 }
-function renderGarbage(){
-  var d=new Date(),t=new Date(d);t.setDate(d.getDate()+1);
-  $("gToday").innerHTML=chips(garbageOn(d),true);
-  $("gTmr").innerHTML=chips(garbageOn(t),false);
+function renderGarbage(){var d=new Date(),t=new Date(d);t.setDate(d.getDate()+1);$("gToday").innerHTML=chips(garbageOn(d));$("gTmr").innerHTML=chips(garbageOn(t))}
+
+/* ---------- LINE ---------- */
+var seen=+lsGet(LS_SEEN,"0"),curMsg=null;
+function renderMsgs(){
+  var box=$("msgs"),sc=$("msgScroll");
+  if(!gasOn()||!D.cfg||!D.cfg.line){
+    box.innerHTML='<div class="muted" style="padding:1em .2em;line-height:1.7">LINEのやりとりをここに出せます。<br>⚙ 設定 →「つなぐ」の①②をしてください。<br>夫婦2人＋公式アカウントのグループの会話が表示されます。</div>';return}
+  if(!D.cfg.group&&!D.msgs.length){box.innerHTML='<div class="muted" style="padding:1em .2em">公式アカウントを夫婦のグループに入れて、何か送ってください。</div>';return}
+  var atBottom=sc.scrollHeight-sc.scrollTop-sc.clientHeight<60;
+  var show=$("showHid").checked,html="",lastD="",today=ymd(new Date());
+  D.msgs.forEach(function(m){
+    if(m.hidden&&!show)return;
+    var d=new Date(m.ts),dk=ymd(d);
+    if(dk!==lastD){lastD=dk;html+='<div class="day">'+(dk===today?"きょう":(d.getMonth()+1)+"/"+d.getDate()+"（"+DOW[d.getDay()]+"）")+"</div>"}
+    html+='<div class="msg'+(m.self?" self":"")+(m.hidden?" hid":"")+(m.ts>seen&&!m.self?" new":"")+'" data-id="'+esc(m.id)+'">'+
+      (m.self?"":'<div class="nm">'+esc(m.name)+"</div>")+'<div class="bb">'+esc(m.text)+'</div><div class="tm">'+hm(d)+(m.hidden?"・非表示":"")+"</div></div>";
+  });
+  box.innerHTML=html||'<div class="muted">メッセージはまだありません</div>';
+  if(atBottom||!renderMsgs._done){sc.scrollTop=sc.scrollHeight;renderMsgs._done=1}
+  clearTimeout(renderMsgs._t);renderMsgs._t=setTimeout(function(){var l=D.msgs.length?D.msgs[D.msgs.length-1].ts:0;if(l>seen){seen=l;lsSet(LS_SEEN,String(l))}},60000);
 }
+$("showHid").addEventListener("change",renderMsgs);
+$("msgs").addEventListener("click",function(e){
+  var el=e.target.closest(".msg");if(!el)return;
+  curMsg=D.msgs.filter(function(m){return String(m.id)===el.dataset.id})[0];if(!curMsg)return;
+  $("shQ").textContent=(curMsg.self?"ボード":curMsg.name)+"："+curMsg.text;
+  $("shHide").textContent=curMsg.hidden?"👀 また表示する":"🙈 非表示にする";
+  $("sheet").classList.add("on");
+});
+function closeSheet(){$("sheet").classList.remove("on")}
+$("shClose").addEventListener("click",closeSheet);
+$("sheet").addEventListener("click",function(e){if(e.target===$("sheet"))closeSheet()});
+$("shHide").addEventListener("click",function(){var m=curMsg;closeSheet();act("hideMsg",{id:m.id,hidden:!m.hidden},m.hidden?"表示しました":"非表示にしました")});
+$("shMemo").addEventListener("click",function(){var m=curMsg;closeSheet();addMemo((m.self?"":m.name+"：")+m.text)});
+$("shPlan").addEventListener("click",function(){var m=curMsg;closeSheet();
+  openAi();aiAsk("このLINEメッセージの内容を、予定（Googleカレンダー）かアラームにしてください。日時がはっきりしないときは確認してください。\n「"+m.name+"："+m.text+"」",true)});
+$("shAsk").addEventListener("click",function(){var m=curMsg;closeSheet();openAi();$("aiIn").value="「"+m.text+"」について、";$("aiIn").focus()});
+$("shReply").addEventListener("click",function(){var m=curMsg;closeSheet();$("sayIn").value=(m.self?"":m.name+"さん、");$("sayIn").focus()});
+$("sayForm").addEventListener("submit",function(e){
+  e.preventDefault();var v=$("sayIn").value.trim();if(!v)return;
+  if(!gasOn()){toast("⚙ 設定でLINEをつないでください");return}
+  if(/^\s*[@＠]?(AI|ＡＩ|ai)[\s　:：、,]/.test(v+" ")){$("sayIn").value="";openAi();aiAsk(v.replace(/^\s*[@＠]?(AI|ＡＩ|ai)[\s　:：、,]*/,""));return}
+  act("say",{text:v},"LINEに送りました").then(function(){$("sayIn").value="";$("sayIn").blur()},function(){});
+});
+
+/* ---------- 予定 ---------- */
 function renderCal(){
-  var now=new Date(),y=now.getFullYear(),m=now.getMonth();
-  $("calTtl").textContent=y+"年"+(m+1)+"月";
-  var first=new Date(y,m,1),start=new Date(y,m,1-first.getDay());
-  var html=DOW.map(function(x){return'<div class="hd">'+x+"</div>"}).join("");
-  var last=new Date(y,m+1,0),cells=Math.ceil((first.getDay()+last.getDate())/7)*7;
-  for(var i=0;i<cells;i++){
-    var d=new Date(start);d.setDate(start.getDate()+i);
-    var key=ymd(d),cls="d";
-    if(d.getMonth()!==m)cls+=" other";
-    if(d.getDay()===0)cls+=" sun";else if(d.getDay()===6)cls+=" sat";
-    if(HOL[key])cls+=" hol";
-    if(key===ymd(now))cls+=" now";
-    var gs=d.getMonth()===m?garbageOn(d):[];
-    var dot=gs.length?'<span class="dot" style="background:'+gs[0].color+'"></span>':"";
-    html+='<div class="'+cls+'"'+(HOL[key]?' title="'+HOL[key]+'"':"")+">"+d.getDate()+dot+"</div>";
-  }
-  $("cal").innerHTML=html;
+  var box=$("evs");
+  if(!gasOn()){box.innerHTML='<div class="muted" style="line-height:1.7">Googleカレンダーの予定をここに出せます。<br>⚙ 設定 →「つなぐ」の①をしてください。</div>';$("nextEv").textContent="";return}
+  var now=Date.now(),html="",lastD="",today=ymd(new Date()),tmr=ymd(new Date(now+864e5)),next=null;
+  calEvents.forEach(function(e){
+    if(e.end<now&&ymd(new Date(e.start))!==today)return;
+    var d=new Date(e.start),dk=ymd(d);
+    if(dk!==lastD){lastD=dk;html+='<div class="evDay">'+(dk===today?"きょう":dk===tmr?"あした":(d.getMonth()+1)+"/"+d.getDate())+"（"+DOW[d.getDay()]+"）</div>"}
+    var cls=e.allDay?"":(e.end<now?" past":(e.start<=now?" now":""));
+    if(!e.allDay&&e.start>now&&!next)next=e;
+    html+='<div class="ev'+cls+'"><span class="c" style="background:'+esc(e.color||"#888")+'"></span><span class="t">'+(e.allDay?"終日":hm(d))+'</span><span class="n">'+esc(e.title)+(e.where?' <span class="muted">📍'+esc(e.where)+"</span>":"")+"</span></div>";
+  });
+  box.innerHTML=html||'<div class="muted">7日間の予定はありません</div>';
+  if(next&&next.start-now<6*36e5){var mm=Math.round((next.start-now)/6e4);$("nextEv").textContent="次は "+hm(new Date(next.start))+" "+next.title+"（あと"+(mm<60?mm+"分":Math.floor(mm/60)+"時間"+(mm%60)+"分")+"）"}
+  else $("nextEv").textContent="";
 }
 
-/* ---------- 伝言メモ ---------- */
+/* ---------- メモ・アラーム ---------- */
+var curTab="memo";
+document.querySelectorAll(".tab").forEach(function(t){t.addEventListener("click",function(){
+  curTab=t.dataset.t;document.querySelectorAll(".tab").forEach(function(x){x.classList.toggle("on",x===t)});
+  $("memoPane").style.display=$("memoForm").style.display=curTab==="memo"?"":"none";
+  $("remPane").style.display=$("remForm").style.display=curTab==="rem"?"":"none";
+})});
+function memos(){return gasOn()?D.memos:S.memo}
 function renderMemo(){
-  var L=$("memoList");
-  if(!S.memo.length){L.innerHTML='<div id="memoEmpty">家族への伝言をここに書けます</div>';return}
-  L.innerHTML=S.memo.map(function(m,i){
+  var L=memos();
+  if(!L.length){$("memoPane").innerHTML='<div class="muted">家族への伝言をここに書けます。'+(gasOn()?"iPhoneやLINEの「AI メモ…」からも入ります。":"")+"</div>";return}
+  $("memoPane").innerHTML=L.map(function(m){
     var d=new Date(m.ts);
-    return'<div class="memo"><div class="t">'+esc(m.text)+'<span class="w">'+(d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+":"+pad(d.getMinutes())+'</span></div><button data-i="'+i+'" title="けす">✕</button></div>';
+    return'<div class="item'+(m.done?" done":"")+'"><input type="checkbox" class="ck" data-done="'+esc(m.id)+'"'+(m.done?" checked":"")+'><div class="t">'+esc(m.text)+'<span class="w">'+(d.getMonth()+1)+"/"+d.getDate()+" "+hm(d)+(m.by?"・"+esc(m.by):"")+'</span></div><button data-del="'+esc(m.id)+'" title="けす">✕</button></div>';
   }).join("");
 }
-$("memoForm").addEventListener("submit",function(e){
-  e.preventDefault();var v=$("memoIn").value.trim();if(!v)return;
-  S.memo.unshift({text:v,ts:Date.now()});S.memo=S.memo.slice(0,30);save();renderMemo();$("memoIn").value="";$("memoIn").blur();
+function addMemo(t){
+  if(gasOn())return act("memoAdd",{text:t,by:me()},"メモしました");
+  S.memo.unshift({id:rnd(8),text:t,ts:Date.now(),by:me(),done:false});S.memo=S.memo.slice(0,40);save();renderMemo();toast("メモしました");return Promise.resolve();
+}
+$("memoForm").addEventListener("submit",function(e){e.preventDefault();var v=$("memoIn").value.trim();if(!v)return;$("memoIn").value="";$("memoIn").blur();addMemo(v)});
+$("memoPane").addEventListener("click",function(e){
+  var t=e.target;
+  if(t.dataset.del){if(gasOn())act("memoDel",{id:t.dataset.del});else{S.memo=S.memo.filter(function(m){return m.id!==t.dataset.del});save();renderMemo()}}
+  if(t.dataset.done){if(gasOn())act("memoDone",{id:t.dataset.done,done:t.checked});else{S.memo.forEach(function(m){if(m.id===t.dataset.done)m.done=t.checked});save();renderMemo()}}
 });
-$("memoList").addEventListener("click",function(e){
-  var b=e.target.closest("button[data-i]");if(!b)return;
-  S.memo.splice(+b.dataset.i,1);save();renderMemo();
+function rems(){return gasOn()?D.rems:S.rems}
+var REP={none:"",daily:"毎日",weekdays:"平日"};
+function renderRems(){
+  var L=rems(),now=new Date();
+  if(!L.length){$("remPane").innerHTML='<div class="muted">時刻になると'+(gasOn()?"夫婦のLINEに通知が届き、":"")+"この端末でアラームが鳴ります。</div>";return}
+  $("remPane").innerHTML=L.map(function(r){
+    var d=new Date(r.at),day=ymd(d)===ymd(now)?"きょう":ymd(d)===ymd(new Date(now.getTime()+864e5))?"あした":(d.getMonth()+1)+"/"+d.getDate();
+    return'<div class="item"><div class="t"><span class="remAt">'+day+" "+hm(d)+"</span> "+esc(r.title)+'<span class="w">'+(REP[r.repeat]||"")+(r.line?(REP[r.repeat]?"・":"")+"LINE通知":"")+(r.by?"・"+esc(r.by):"")+'</span></div><button data-del="'+esc(r.id)+'" title="けす">✕</button></div>';
+  }).join("");
+}
+$("remForm").addEventListener("submit",function(e){
+  e.preventDefault();var t=$("remIn").value.trim(),tm=$("remTime").value;if(!t||!tm)return;
+  var p=tm.split(":"),d=new Date();d.setHours(+p[0],+p[1],0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);
+  var rep=$("remRep").value;
+  if(rep==="weekdays")while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);
+  $("remIn").value="";$("remIn").blur();
+  if(gasOn())act("remAdd",{title:t,at:d.getTime(),repeat:rep,line:true,by:me()},"アラームを入れました（"+(d.getMonth()+1)+"/"+d.getDate()+" "+hm(d)+"）");
+  else{S.rems.push({id:rnd(8),title:t,at:d.getTime(),repeat:rep,line:false,by:me()});S.rems.sort(function(a,b){return a.at-b.at});save();renderRems();toast("アラームを入れました")}
+});
+$("remPane").addEventListener("click",function(e){
+  var id=e.target.dataset.del;if(!id)return;
+  if(gasOn())act("remDel",{id:id});else{S.rems=S.rems.filter(function(r){return r.id!==id});save();renderRems()}
 });
 
-/* ---------- 夜モード ---------- */
+/* ---------- アラームを鳴らす ---------- */
+var rung={};try{rung=JSON.parse(lsGet(LS_RUNG,"{}"))}catch(e){}
+var actx=null,beepTimer=null,alarmEnd=0;
+function audio(){if(!actx){var A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A()}if(actx&&actx.state==="suspended")actx.resume();return actx}
+function beep(){
+  var a=audio();if(!a)return;
+  [0,.25,.5].forEach(function(o){
+    var os=a.createOscillator(),g=a.createGain();os.type="square";os.frequency.value=880;
+    g.gain.setValueAtTime(0,a.currentTime+o);g.gain.linearRampToValueAtTime(.25,a.currentTime+o+.02);g.gain.linearRampToValueAtTime(0,a.currentTime+o+.18);
+    os.connect(g);g.connect(a.destination);os.start(a.currentTime+o);os.stop(a.currentTime+o+.2);
+  });
+}
+function ring(r){
+  $("alTime").textContent=hm(new Date(r.at));$("alTitle").textContent=r.title;$("alarm").classList.add("on");
+  wakeUntil=Date.now()+10*60000;checkNight(new Date());
+  if(S.alarmSound&&!isPhone()){clearInterval(beepTimer);beep();beepTimer=setInterval(function(){if(Date.now()>alarmEnd){stopAlarm();return}beep()},1200);alarmEnd=Date.now()+3*60000}
+}
+function stopAlarm(){clearInterval(beepTimer);beepTimer=null;$("alarm").classList.remove("on")}
+$("alStop").addEventListener("click",stopAlarm);
+function checkAlarms(d){
+  var now=d.getTime(),changed=false;
+  rems().forEach(function(r){
+    var key=r.id+"@"+r.at;
+    if(r.at<=now&&now-r.at<10*60000&&!rung[key]){rung[key]=now;changed=true;ring(r);
+      if(!gasOn()){ // この端末だけのアラーム
+        if(r.repeat==="daily"||r.repeat==="weekdays"){var t=new Date(r.at);do{t.setDate(t.getDate()+1)}while(r.repeat==="weekdays"&&(t.getDay()===0||t.getDay()===6));r.at=t.getTime()}
+        else S.rems=S.rems.filter(function(x){return x!==r});
+        save();
+      }
+      setTimeout(renderRems,500);
+    }
+  });
+  if(changed){for(var k in rung)if(now-rung[k]>2*864e5)delete rung[k];lsSet(LS_RUNG,JSON.stringify(rung))}
+}
+$("alarmTest").addEventListener("click",function(){beep()});
+
+/* ---------- エアコン ---------- */
+var acPending=null,acTimer=null;
+function acReady(){return gasOn()&&D.cfg&&D.cfg.ac_id}
+function renderAc(){
+  var a=acPending||D.ac||{};
+  $("acPow").classList.toggle("on",!!a.on);
+  $("acTemp").innerHTML=(a.temp||"--")+"<small>℃</small>";
+  document.querySelectorAll("#acModes .mode").forEach(function(m){m.classList.toggle("on",m.dataset.m===a.mode)});
+  var MN={cool:"冷房",heat:"暖房",dry:"除湿",auto:"自動",fan:"送風"};
+  $("acSt").textContent=!acReady()?"⚙ でSwitchBotをつなぐ":(a.on?"運転中・"+(MN[a.mode]||""):"停止中")+(acPending?"（送信中…）":"");
+}
+function acSend(ch){
+  if(!acReady()){toast("⚙ 設定 →「家電」でSwitchBotをつないでください");return}
+  var base=Object.assign({},acPending||D.ac);Object.assign(base,ch);acPending=base;renderAc();
+  if(!base.on&&ch.power===undefined){acPending=null;D.ac=base;renderAc();return} // 止まっているときは、次につけるときに使う
+  clearTimeout(acTimer);
+  acTimer=setTimeout(function(){
+    var b=acPending;
+    gas("ac",{power:b.on?"on":"off",temp:b.temp,mode:b.mode}).then(function(j){acPending=null;D.ac=j.ac;renderAc();toast("エアコン："+(j.ac.on?j.ac.temp+"℃でつけました":"止めました"))},
+      function(e){acPending=null;renderAc();toast("⚠ "+e.message)});
+  },ch.power!==undefined?100:1200);
+}
+$("acPow").addEventListener("click",function(){var a=acPending||D.ac;acSend({on:!a.on,power:!a.on?"on":"off"})});
+$("acUp").addEventListener("click",function(){var a=acPending||D.ac;acSend({temp:Math.min(30,(a.temp||26)+1)})});
+$("acDn").addEventListener("click",function(){var a=acPending||D.ac;acSend({temp:Math.max(16,(a.temp||26)-1)})});
+$("acModes").addEventListener("click",function(e){var m=e.target.dataset.m;if(m)acSend({mode:m})});
+
+/* ---------- お風呂・太陽光・通話 ---------- */
+function cfg(k){return(D.cfg&&D.cfg[k])||""}
+function renderHomeSubs(){$("solarSub").textContent=(cfg("solar_url")||S.solar)?"発電を見る":"⚙ でページを設定"}
+$("bathTile").addEventListener("click",function(){
+  if(!gasOn()||!cfg("bot_id")){toast("⚙ 設定 →「家電」でお湯はりボットをつないでください");return}
+  if(!confirm("お風呂のお湯はりを始めますか？"))return;
+  act("bath",{},"🛁 お湯はりを始めました（LINEにもお知らせ）");
+});
+$("solarTile").addEventListener("click",function(){
+  var u=cfg("solar_url")||S.solar;if(!u){toast("⚙ 設定 →「家電・太陽光」で太陽光のページを入れてください");return}
+  window.open(u,"_blank");
+});
+$("videoTile").addEventListener("click",function(){
+  var u=cfg("video_url")||S.video;if(!u){toast("⚙ 設定 →「家電・太陽光・通話」で通話のURLを作ってください");return}
+  if(gasOn()&&cfg("line")&&!isPhone())gas("video").then(function(){toast("LINEに通話のURLを送りました")},function(e){toast("⚠ "+e.message)});
+  window.open(u,"_blank");
+});
+
+/* ---------- AI ---------- */
+function openAi(){$("aiBox").classList.add("on");$("aiSpeak").checked=!!S.aiSpeak;setTimeout(function(){$("aiIn").focus()},100)}
+$("btnAi").addEventListener("click",openAi);$("aiTile").addEventListener("click",openAi);
+$("aiClose").addEventListener("click",function(){$("aiBox").classList.remove("on")});
+$("aiSpeak").addEventListener("change",function(){S.aiSpeak=$("aiSpeak").checked;save()});
+function aiLog(cls,t){var e=document.createElement("div");e.className=cls;e.textContent=t;$("aiLog").appendChild(e);$("aiLog").scrollTop=1e9;return e}
+function aiAsk(t,hideQ){
+  if(!gasOn()||!cfg("ai")){aiLog("aiA","AIを使うには、⚙ 設定 →「つなぐ」の①③をしてください。");return}
+  if(!hideQ)aiLog("aiQ",t);else aiLog("aiQ","（LINEメッセージを予定・アラームに）");
+  var w=aiLog("aiA","考えています…");
+  var ctx="ボードの天気："+weatherSummary;
+  gas("ai",{text:t,context:ctx,by:me()},90000).then(function(j){
+    w.textContent=j.reply;pullState(true);if((j.done||[]).some(function(x){return/カレンダー/.test(x)}))setTimeout(pullCal,1500);
+    if(S.aiSpeak&&window.speechSynthesis){var u=new SpeechSynthesisUtterance(j.reply.replace(/[（(][^）)]*[）)]/g,""));u.lang="ja-JP";speechSynthesis.cancel();speechSynthesis.speak(u)}
+  },function(e){w.textContent="⚠ "+e.message});
+}
+$("aiForm").addEventListener("submit",function(e){e.preventDefault();var v=$("aiIn").value.trim();if(!v)return;$("aiIn").value="";aiAsk(v)});
+var rec=null;
+$("aiMic").addEventListener("click",function(){
+  var R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!R){toast("このブラウザーでは声の入力が使えません");return}
+  if(rec){rec.stop();return}
+  rec=new R();rec.lang="ja-JP";rec.interimResults=true;
+  rec.onresult=function(ev){var s="";for(var i=0;i<ev.results.length;i++)s+=ev.results[i][0].transcript;$("aiIn").value=s;
+    if(ev.results[ev.results.length-1].isFinal){rec.stop();setTimeout(function(){if($("aiIn").value.trim())$("aiForm").requestSubmit()},300)}};
+  rec.onend=function(){rec=null;$("aiMic").classList.remove("on")};
+  rec.onerror=function(){toast("声を聞き取れませんでした（マイクの許可を確認）")};
+  rec.start();$("aiMic").classList.add("on");
+});
+
+/* ---------- 夜モード・焼き付き防止・画面を消さない ---------- */
 var wakeUntil=0;
 function inNight(d){
-  if(!S.night.on)return false;
-  var cur=d.getHours()*60+d.getMinutes();
-  var a=S.night.start.split(":"),b=S.night.end.split(":");
+  if(!S.night.on||isPhone())return false;
+  var cur=d.getHours()*60+d.getMinutes(),a=S.night.start.split(":"),b=S.night.end.split(":");
   var s=+a[0]*60+ +a[1],e=+b[0]*60+ +b[1];
   return s<=e?(cur>=s&&cur<e):(cur>=s||cur<e);
 }
-function checkNight(d){
-  var on=inNight(d)&&Date.now()>wakeUntil&&!$("set").classList.contains("on");
-  $("night").classList.toggle("on",on);
-}
+function anyModal(){return !!document.querySelector(".modal.on")}
+function checkNight(d){$("night").classList.toggle("on",inNight(d)&&Date.now()>wakeUntil&&!anyModal())}
 $("night").addEventListener("click",function(){wakeUntil=Date.now()+5*60000;checkNight(new Date())});
-
-/* 焼き付き防止：1分ごとに少しだけ位置をずらす */
 setInterval(function(){
+  if(isPhone()||window.innerWidth<=760)return;
   var x=Math.round(Math.random()*6-3),y=Math.round(Math.random()*6-3);
-  $("board").style.transform="translate("+x+"px,"+y+"px)";
-  $("nTime").style.transform="translate("+(x*8)+"px,"+(y*8)+"px)";
+  $("board").style.transform="translate("+x+"px,"+y+"px)";$("nTime").style.transform="translate("+(x*8)+"px,"+(y*8)+"px)";
 },60000);
-
-/* ---------- 画面を消さない ---------- */
 var lock=null;
 function wake(){
   if(!("wakeLock" in navigator)){$("wlState").textContent="このブラウザーでは使えません";return}
   navigator.wakeLock.request("screen").then(function(l){lock=l;$("wlState").textContent="はたらいています";
-    l.addEventListener("release",function(){$("wlState").textContent="止まっています"})})
-  .catch(function(){$("wlState").textContent="画面をさわると有効になります"});
+    l.addEventListener("release",function(){$("wlState").textContent="止まっています"})}).catch(function(){$("wlState").textContent="画面をさわると有効になります"});
 }
-document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){wake();loadWeather()}});
-document.addEventListener("click",function(){if(!lock||lock.released)wake()});
-
-/* ---------- 全画面 ---------- */
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){wake();loadWeather();pullState(true);pullCal()}});
+document.addEventListener("click",function(){if(!lock||lock.released)wake();audio()},true);
 $("btnFull").addEventListener("click",function(){
-  if(document.fullscreenElement)document.exitFullscreen();
-  else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});
+  if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});
 });
 
 /* ---------- 設定 ---------- */
-function openSet(){
+document.querySelectorAll(".stab").forEach(function(t){t.addEventListener("click",function(){
+  document.querySelectorAll(".stab").forEach(function(x){x.classList.toggle("on",x===t)});
+  document.querySelectorAll(".spane").forEach(function(p){p.classList.toggle("on",p.id===t.dataset.p)});
+})});
+function hookUrl(){return gasOn()?gasUrl()+"?k="+gasKey():""}
+function badge(id,on){$(id).textContent=on?"設定済み":"未設定";$(id).className="badge"+(on?" ok":"")}
+function fillSet(){
   var sel=$("placeSel");
   var opts=PLACES.map(function(p){return'<option value="'+p[0]+'"'+(p[0]===S.place.name?" selected":"")+">"+p[0]+"</option>"});
-  if(!PLACES.some(function(p){return p[0]===S.place.name}))opts.unshift('<option selected value="'+esc(S.place.name)+'">'+esc(S.place.name)+"</option>");
+  if(!PLACES.some(function(p){return p[0]===S.place.name}))opts.unshift('<option selected>'+esc(S.place.name)+"</option>");
   sel.innerHTML=opts.join("");
   $("placeNow").textContent="いま："+S.place.name+"（緯度 "+(+S.place.lat).toFixed(2)+"・経度 "+(+S.place.lon).toFixed(2)+"）";
   renderGEdit();
   $("nOn").checked=S.night.on;$("nStart").value=S.night.start;$("nEnd").value=S.night.end;
   document.querySelectorAll("input[name=theme]").forEach(function(r){r.checked=r.value===S.theme});
-  $("set").classList.add("on");checkNight(new Date());
+  $("devName").value=S.devName;$("alarmSound").checked=S.alarmSound;
+  $("gasUrl").value=gasUrl();$("hookUrl").textContent=hookUrl()||"（①でつなぐと出ます）";
+  var c=D.cfg||{};
+  badge("bLine",c.line);badge("bAi",c.ai);badge("bSb",c.sb);
+  ["cLine","cAi","cSbT","cSbS"].forEach(function(id){$(id).value="";});
+  $("cLine").placeholder=c.line?"（設定済み・変えるときだけ入力）":"";$("cAi").placeholder=c.ai?"（設定済み・変えるときだけ入力）":"";
+  $("cSbT").placeholder=$("cSbS").placeholder=c.sb?"（設定済み・変えるときだけ入力）":"";
+  $("cModel").value=c.gemini_model||"";$("cCalEx").value=c.cal_exclude||(gasOn()?"":"祝日, 誕生日");
+  $("cSolar").value=c.solar_url||S.solar||"";$("cVideo").value=c.video_url||S.video||"";
+  if(gasOn())st("gasSt","ok","つながっています");
 }
-function closeSet(){$("set").classList.remove("on");lastDay="";tick()}
+function openSet(){fillSet();$("set").classList.add("on");checkNight(new Date());if(gasOn())gas("ping").then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));fillSet()},function(){})}
+function closeSet(){$("set").classList.remove("on");lastDay="";tick();renderAll()}
 $("btnSet").addEventListener("click",openSet);
 $("setClose").addEventListener("click",closeSet);
 $("set").addEventListener("click",function(e){if(e.target===$("set"))closeSet()});
 
+function sendPlace(){if(gasOn())gas("setConfig",{cfg:{lat:S.place.lat,lon:S.place.lon,place:S.place.name}}).catch(function(){})}
 $("placeSel").addEventListener("change",function(){
   var p=PLACES.filter(function(x){return x[0]===$("placeSel").value})[0];if(!p)return;
-  S.place={name:p[0],lat:p[1],lon:p[2]};save();openSet();loadWeather();toast(p[0]+"の天気にしました");
+  S.place={name:p[0],lat:p[1],lon:p[2]};save();fillSet();loadWeather();sendPlace();toast(p[0]+"の天気にしました");
 });
 $("geoBtn").addEventListener("click",function(){
   if(!navigator.geolocation){toast("位置情報が使えません");return}
   navigator.geolocation.getCurrentPosition(function(pos){
-    S.place={name:"いまの場所",lat:+pos.coords.latitude.toFixed(4),lon:+pos.coords.longitude.toFixed(4)};
-    save();openSet();loadWeather();toast("いまの場所の天気にしました");
+    S.place={name:"いまの場所",lat:+pos.coords.latitude.toFixed(4),lon:+pos.coords.longitude.toFixed(4)};save();fillSet();loadWeather();sendPlace();toast("いまの場所の天気にしました");
   },function(){toast("位置情報を取得できませんでした")},{timeout:15000});
 });
-
 function renderGEdit(){
   $("gList").innerHTML=S.garbage.map(function(g,i){
-    var days=DOW.map(function(x,w){return'<label class="ck"><input type="checkbox" data-i="'+i+'" data-k="day" value="'+w+'"'+(g.days.indexOf(w)>=0?" checked":"")+">"+x+"</label>"}).join("");
-    var weeks=[1,2,3,4,5].map(function(n){return'<label class="ck"><input type="checkbox" data-i="'+i+'" data-k="week" value="'+n+'"'+(g.weeks.indexOf(n)>=0?" checked":"")+">第"+n+"</label>"}).join("");
+    var days=DOW.map(function(x,w){return'<label class="ck2"><input type="checkbox" data-i="'+i+'" data-k="day" value="'+w+'"'+(g.days.indexOf(w)>=0?" checked":"")+">"+x+"</label>"}).join("");
+    var weeks=[1,2,3,4,5].map(function(n){return'<label class="ck2"><input type="checkbox" data-i="'+i+'" data-k="week" value="'+n+'"'+(g.weeks.indexOf(n)>=0?" checked":"")+">第"+n+"</label>"}).join("");
     var cols=COLORS.map(function(c){return'<span data-i="'+i+'" data-c="'+c+'" style="background:'+c+'"'+(g.color===c?' class="sel"':"")+"></span>"}).join("");
-    return'<div class="gEdit"><div class="row"><input type="text" data-i="'+i+'" data-k="name" value="'+esc(g.name)+'" placeholder="例：燃えるごみ" maxlength="10">'+
-      '<span class="colors">'+cols+'</span><button class="btn sub" type="button" data-del="'+i+'">けす</button></div>'+
-      '<div class="row">'+days+'</div><div class="row" style="color:var(--sub)">'+weeks+"</div></div>";
+    return'<div class="gEdit"><div class="row"><input type="text" data-i="'+i+'" data-k="name" value="'+esc(g.name)+'" placeholder="例：燃えるごみ" maxlength="10"><span class="colors">'+cols+
+      '</span><button class="btn sub" type="button" data-del="'+i+'">けす</button></div><div class="row">'+days+'</div><div class="row" style="color:var(--sub)">'+weeks+"</div></div>";
   }).join("");
 }
 $("gList").addEventListener("input",function(e){
-  var t=e.target,i=+t.dataset.i,g=S.garbage[i];if(!g)return;
+  var t=e.target,g=S.garbage[+t.dataset.i];if(!g)return;
   if(t.dataset.k==="name")g.name=t.value;
-  else if(t.dataset.k==="day"||t.dataset.k==="week"){
-    var arr=t.dataset.k==="day"?g.days:g.weeks,v=+t.value,p=arr.indexOf(v);
-    if(t.checked&&p<0)arr.push(v);if(!t.checked&&p>=0)arr.splice(p,1);arr.sort();
-  }
+  else if(t.dataset.k){var arr=t.dataset.k==="day"?g.days:g.weeks,v=+t.value,p=arr.indexOf(v);if(t.checked&&p<0)arr.push(v);if(!t.checked&&p>=0)arr.splice(p,1);arr.sort()}
   save();
 });
 $("gList").addEventListener("click",function(e){
@@ -492,30 +927,93 @@ $("gList").addEventListener("click",function(e){
   if(t.dataset.del!==undefined){S.garbage.splice(+t.dataset.del,1);save();renderGEdit()}
 });
 $("gAdd").addEventListener("click",function(){S.garbage.push({name:"",days:[],weeks:[],color:COLORS[S.garbage.length%COLORS.length]});save();renderGEdit()});
-
-["nOn","nStart","nEnd"].forEach(function(id){$(id).addEventListener("change",function(){
-  S.night={on:$("nOn").checked,start:$("nStart").value||"22:30",end:$("nEnd").value||"06:00"};save();
-})});
+["nOn","nStart","nEnd"].forEach(function(id){$(id).addEventListener("change",function(){S.night={on:$("nOn").checked,start:$("nStart").value||"23:00",end:$("nEnd").value||"06:00"};save()})});
 document.querySelectorAll("input[name=theme]").forEach(function(r){r.addEventListener("change",function(){S.theme=r.value;save();applyTheme()})});
+$("devName").addEventListener("change",function(){S.devName=$("devName").value.trim();save()});
+$("alarmSound").addEventListener("change",function(){S.alarmSound=$("alarmSound").checked;save()});
 
+function copyText(t){
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
+  var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();return Promise.resolve();
+}
+$("copyGs").addEventListener("click",function(){
+  st("copySt","wait","読み込み中…");
+  fetch("niche-renkei.gs",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+    return copyText(t.replace("__KEY__",gasKey()));
+  }).then(function(){st("copySt","ok","コピーしました。script.google.com に貼り付けてください")},function(){st("copySt","err","コピーできませんでした")});
+});
+$("gasSave").addEventListener("click",function(){
+  var u=$("gasUrl").value.trim();
+  if(!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec/.test(u)){st("gasSt","err","https://script.google.com/macros/s/…/exec の形のURLを貼ってください");return}
+  lsSet(LS_GAS,u);st("gasSt","wait","確認中…");
+  gas("ping").then(function(j){D.cfg=j.cfg;st("gasSt","ok","つながりました！");sendPlace();fillSet();pullState(true);pullCal()},
+    function(e){st("gasSt","err","つながりません："+e.message+"（コードのコピーからやり直すと確実です）")});
+});
+$("hookCopy").addEventListener("click",function(){if(!gasOn()){toast("先に①をしてください");return}copyText(hookUrl()).then(function(){toast("コピーしました")})});
+function saveCfg(c,stId){
+  if(!gasOn()){st(stId,"err","先に①でGoogleとつないでください");return Promise.reject()}
+  st(stId,"wait","保存中…");
+  return gas("setConfig",{cfg:c}).then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));st(stId,"ok","保存しました");fillSet();renderAll();return j},
+    function(e){st(stId,"err","保存できません："+e.message);throw e});
+}
+$("cfgSave").addEventListener("click",function(){
+  var c={gemini_model:$("cModel").value.trim(),cal_exclude:$("cCalEx").value.trim()};
+  if($("cLine").value.trim())c.line_token=$("cLine").value.trim();
+  if($("cAi").value.trim())c.gemini_key=$("cAi").value.trim();
+  saveCfg(c,"cfgSt").then(function(){pullCal();pullState(true)},function(){});
+});
+function opt(list,cur,pref){
+  var a=list.slice().sort(function(x,y){return(pref(y)?1:0)-(pref(x)?1:0)});
+  return'<option value="">（使わない）</option>'+a.map(function(d){return'<option value="'+esc(d.id)+'"'+(d.id===cur?" selected":"")+">"+esc(d.name)+"（"+esc(d.type)+"）</option>"}).join("");
+}
+function loadDevices(){
+  st("sbSt","wait","機器を読み込み中…");
+  gas("sbDevices").then(function(j){
+    var c=D.cfg||{};
+    $("selAc").innerHTML=opt(j.remotes,c.ac_id,function(d){return/Air ?Conditioner|エアコン/i.test(d.type)});
+    $("selBot").innerHTML=opt(j.devices,c.bot_id,function(d){return/^Bot$/i.test(d.type)});
+    $("selHub").innerHTML=opt(j.devices,c.hub_id,function(d){return/Hub 2|Hub 3|Meter|Sensor/i.test(d.type)});
+    st("sbSt","ok","読み込みました。下で選んでください（選ぶと保存されます）");
+  },function(e){st("sbSt","err",e.message)});
+}
+$("sbSave").addEventListener("click",function(){
+  var c={};if($("cSbT").value.trim())c.sb_token=$("cSbT").value.trim();if($("cSbS").value.trim())c.sb_secret=$("cSbS").value.trim();
+  saveCfg(c,"sbSt").then(loadDevices,function(){});
+});
+[["selAc","ac_id"],["selBot","bot_id"],["selHub","hub_id"]].forEach(function(p){$(p[0]).addEventListener("change",function(){var c={};c[p[1]]=$(p[0]).value;saveCfg(c,"sbSt").then(function(){pullRoom()},function(){})})});
+$("videoNew").addEventListener("click",function(){$("cVideo").value="https://meet.jit.si/niche-"+rnd(14)});
+$("homeSave").addEventListener("click",function(){
+  S.solar=$("cSolar").value.trim();S.video=$("cVideo").value.trim();save();renderHomeSubs();
+  if(gasOn())saveCfg({solar_url:S.solar,video_url:S.video},"homeSt").catch(function(){});else st("homeSt","ok","この端末に保存しました");
+});
+function phoneLink(){
+  var o={g:gasUrl(),k:gasKey(),p:S.place,v:cfg("video_url")||S.video,s:cfg("solar_url")||S.solar,gb:S.garbage};
+  return location.origin+location.pathname+"#c="+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(o)))));
+}
+$("phoneCopy").addEventListener("click",function(){if(!gasOn()){toast("先に「つなぐ」の①をしてください");return}copyText(phoneLink()).then(function(){toast("コピーしました")})});
+$("phoneLine").addEventListener("click",function(){
+  if(!gasOn()||!cfg("line")){toast("先に「つなぐ」の①②をしてください");return}
+  gas("say",{text:"iPhone用のボードのリンクです（夫婦だけで使ってください）\n"+phoneLink()}).then(function(j){applyState(j);toast("LINEに送りました")},function(e){toast("⚠ "+e.message)});
+});
 $("batBtn").addEventListener("click",function(){
-  var url=location.href.split("#")[0].split("?")[0];
-  var bat="@echo off\r\nrem Niche Board - fullscreen (close: Alt+F4)\r\n"+
-    "timeout /t 10 /nobreak >nul\r\n"+
-    'start "" msedge --kiosk "'+url+'" --edge-kiosk-type=fullscreen --no-first-run\r\n';
-  var a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([bat],{type:"application/octet-stream"}));
+  var url=location.origin+location.pathname;
+  var bat="@echo off\r\nrem Niche Board - fullscreen (close: Alt+F4)\r\ntimeout /t 10 /nobreak >nul\r\n"+
+    'start "" msedge --kiosk "'+url+'" --edge-kiosk-type=fullscreen --no-first-run --autoplay-policy=no-user-gesture-required\r\n';
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bat],{type:"application/octet-stream"}));
   a.download="niche-board.bat";document.body.appendChild(a);a.click();a.remove();
   toast("保存しました。shell:startup のフォルダーに入れてください");
 });
 
 /* ---------- 起動 ---------- */
-renderMemo();tick();
+function renderAll(){renderMsgs();renderMemo();renderRems();renderCal();renderAc();renderHomeSubs()}
+renderAll();tick();
 setInterval(tick,1000);
 loadWeather();setInterval(loadWeather,30*60000);
+pullState(true);pullCal();pullRoom();
+setInterval(function(){if(document.visibilityState==="visible")pullState(false)},15000);
+setInterval(pullCal,5*60000);setInterval(pullRoom,10*60000);
 wake();
-// 日付が変わった後や長時間つけっぱなしでも新しい版になるよう、毎日4時に読み込み直す
-setInterval(function(){var d=new Date();if(d.getHours()===4&&d.getMinutes()===0&&!$("set").classList.contains("on"))location.reload()},60000);
+setInterval(function(){var d=new Date();if(d.getHours()===4&&d.getMinutes()===0&&!anyModal()&&!$("alarm").classList.contains("on"))location.reload()},60000);
 })();
 </script>
 </body>
