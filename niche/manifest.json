@@ -1,0 +1,14 @@
+{
+  "name": "ニッチボード（スイッチニッチ用）",
+  "short_name": "ニッチボード",
+  "description": "スイッチニッチの棚に置くWindows端末用の、時計・天気・ごみの日・伝言の表示板",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#101214",
+  "theme_color": "#101214",
+  "icons": [
+    { "src": "../icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
