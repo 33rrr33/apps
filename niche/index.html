@@ -954,8 +954,13 @@ $("copyGs").addEventListener("click",function(){
   }).then(function(){st("copySt","ok","コピーしました。script.google.com に貼り付けてください")},function(){st("copySt","err","コピーできませんでした")});
 });
 $("gasSave").addEventListener("click",function(){
-  var u=$("gasUrl").value.trim();
-  if(!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec/.test(u)){st("gasSt","err","https://script.google.com/macros/s/…/exec の形のURLを貼ってください");return}
+  var raw=$("gasUrl").value.replace(/[\s\u3000]+/g,"");
+  var m=/^(https:\/\/script\.google\.com\/(?:a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]{20,})(\/[a-z]*)?/.exec(raw);
+  if(!m){
+    st("gasSt","err",/^AKfy[A-Za-z0-9_-]{20,}$/.test(raw)?"それは「デプロイID」です。下にある「ウェブアプリ」のURL（https://script.google.com/macros/s/…/exec）をコピーしてください"
+      :"https://script.google.com/macros/s/…/exec の形のURLを貼ってください（いま入っているのは別のURLのようです）");return}
+  if(m[2]==="/dev"){st("gasSt","err","最後が /dev のURLは「テスト用」です。「デプロイ」→「新しいデプロイ」で出る、最後が /exec のURLを貼ってください");return}
+  var u=m[1]+"/exec";$("gasUrl").value=u;
   lsSet(LS_GAS,u);st("gasSt","wait","確認中…");
   gas("ping").then(function(j){D.cfg=j.cfg;st("gasSt","ok","つながりました！");sendPlace();fillSet();pullState(true);pullCal()},
     function(e){st("gasSt","err","つながりません："+e.message+"（コードのコピーからやり直すと確実です）")});
