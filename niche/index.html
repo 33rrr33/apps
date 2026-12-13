@@ -298,7 +298,7 @@
 <div class="modal" id="aiBox"><div class="box">
   <h2>✨ AIに聞く <button class="btn sub" id="aiClose">とじる</button></h2>
   <div id="aiLog"><div class="aiA">なんでも聞いてください。
-例）「今日の予定と天気をまとめて」「夜9時にゴミ出しのアラーム」「エアコンを24度の冷房で」「牛乳をメモして」</div></div>
+例）「今日の予定と天気をまとめて」「夜9時にゴミ出しのアラーム」「土曜10時に歯医者を予定に入れて」「牛乳をメモして」</div></div>
   <form class="send" id="aiForm" autocomplete="off">
     <button class="iconbtn" type="button" id="aiMic" title="声で話す">🎤</button>
     <input class="in" id="aiIn" placeholder="ここに入力、または🎤で話す">
@@ -313,7 +313,7 @@
   <div class="stabs">
     <span class="stab on" data-p="pBase">基本</span>
     <span class="stab" data-p="pLink">つなぐ（Google・LINE・AI）</span>
-    <span class="stab" data-p="pHome">家電・太陽光・通話</span>
+    <span class="stab" data-p="pHome">太陽光・通話・家電</span>
     <span class="stab" data-p="pWin">Windows・iPhone</span>
   </div>
 
@@ -380,8 +380,17 @@
   </div>
 
   <div class="spane" id="pHome">
-    <h3>エアコン・お風呂（SwitchBot）<span class="badge" id="bSb">未設定</span></h3>
-    <p class="note">エアコンのメーカーアプリは外からつなげないので、<b>SwitchBot ハブ</b>（ハブ2なら室温も出ます）でエアコンを動かします。
+    <h3>太陽光</h3>
+    <p class="note">メーカーがわかったら、そのメーカーの見守りページにつなげられます。今は「太陽光」ボタンで、下のページを開きます（メーカーのアプリの中にあるWeb版のURLなど）。</p>
+    <div class="row"><label class="l">太陽光のページ</label><input type="url" class="wide" id="cSolar" placeholder="https://…"></div>
+
+    <h3>ビデオ通話</h3>
+    <p class="note">ボタンを押すと、ボードで通話が開き、同じURLが夫婦のLINEに届きます。iPhoneはそのURLをタップするだけ（初回は無料アプリ「Jitsi Meet」を入れるとスムーズ）。
+      Google Meet の「いつでも使える会議URL」を入れてもOKです。</p>
+    <div class="row"><label class="l">通話のURL</label><input type="url" class="wide" id="cVideo"><button class="btn sub" type="button" id="videoNew">新しく作る</button></div>
+    <div class="row"><button class="btn" type="button" id="homeSave">💾 保存</button><span class="st" id="homeSt"></span></div>
+    <h3>エアコン・お風呂（SwitchBotを使う場合だけ）<span class="badge" id="bSb">未設定</span></h3>
+    <p class="note"><b>SwitchBotを使わない場合は、ここは何もしなくて大丈夫です。</b>ボードにエアコン・お風呂のボタンは出ません。<br>エアコンのメーカーアプリは外からつなげないので、<b>SwitchBot ハブ</b>（ハブ2なら室温も出ます）でエアコンを動かします。
       お風呂は、給湯器リモコンの「お湯はり」ボタンに <b>SwitchBot ボット</b>（ボタンを押すロボット）を貼って押させます。</p>
     <ol class="guide">
       <li>SwitchBotアプリでハブを登録し、「リモコン」にエアコンを追加（ボタンを押して覚えさせる）。ボットも追加。</li>
@@ -395,15 +404,6 @@
     <div class="row"><label class="l">お湯はりボット</label><select id="selBot"><option value="">（読み込んでください）</option></select></div>
     <div class="row"><label class="l">室温（ハブ2・温湿度計）</label><select id="selHub"><option value="">（読み込んでください）</option></select></div>
 
-    <h3>太陽光</h3>
-    <p class="note">メーカーがわかったら、そのメーカーの見守りページにつなげられます。今は「太陽光」ボタンで、下のページを開きます（メーカーのアプリの中にあるWeb版のURLなど）。</p>
-    <div class="row"><label class="l">太陽光のページ</label><input type="url" class="wide" id="cSolar" placeholder="https://…"></div>
-
-    <h3>ビデオ通話</h3>
-    <p class="note">ボタンを押すと、ボードで通話が開き、同じURLが夫婦のLINEに届きます。iPhoneはそのURLをタップするだけ（初回は無料アプリ「Jitsi Meet」を入れるとスムーズ）。
-      Google Meet の「いつでも使える会議URL」を入れてもOKです。</p>
-    <div class="row"><label class="l">通話のURL</label><input type="url" class="wide" id="cVideo"><button class="btn sub" type="button" id="videoNew">新しく作る</button></div>
-    <div class="row"><button class="btn" type="button" id="homeSave">💾 保存</button><span class="st" id="homeSt"></span></div>
   </div>
 
   <div class="spane" id="pWin">
@@ -437,7 +437,7 @@ var COLORS=["#e5533d","#2f80ed","#27ae60","#f2994a","#9b51e0","#7f8c8d"];
 var PLACES=[
   ["札幌",43.0642,141.3469],["仙台",38.2682,140.8694],["新潟",37.9161,139.0364],["東京",35.6895,139.6917],
   ["横浜",35.4437,139.6380],["さいたま",35.8617,139.6455],["千葉",35.6074,140.1065],["静岡",34.9756,138.3828],
-  ["名古屋",35.1815,136.9066],["金沢",36.5613,136.6562],["京都",35.0116,135.7681],["大阪",34.6937,135.5023],
+  ["名古屋",35.1815,136.9066],["金沢",36.5613,136.6562],["京都",35.0116,135.7681],["宇治",34.8844,135.7998],["大阪",34.6937,135.5023],
   ["神戸",34.6901,135.1955],["奈良",34.6851,135.8048],["和歌山",34.2260,135.1675],["岡山",34.6551,133.9195],["広島",34.3853,132.4553],
   ["高松",34.3401,134.0434],["松山",33.8392,132.7657],["福岡",33.5904,130.4017],["熊本",32.8032,130.7079],["鹿児島",31.5966,130.5571],["那覇",26.2124,127.6809]
 ];
@@ -452,7 +452,7 @@ var HOL={
   "2027-11-03":"文化の日","2027-11-23":"勤労感謝の日"
 };
 var DEF={
-  place:{name:"大阪",lat:34.6937,lon:135.5023},
+  place:{name:"宇治",lat:34.8844,lon:135.7998},
   garbage:[
     {name:"燃えるごみ",days:[1,4],weeks:[],color:"#e5533d"},
     {name:"プラ",days:[3],weeks:[],color:"#2f80ed"},
@@ -468,6 +468,8 @@ var S;try{S=JSON.parse(lsGet(LS,"null"))}catch(e){S=null}
 if(!S)S=JSON.parse(JSON.stringify(DEF));
 for(var k in DEF)if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(DEF[k]));
 function save(){lsSet(LS,JSON.stringify(S))}
+// 最初の見本（大阪・東京）のままなら、宇治にする
+if(!S.placeV2){if(S.place&&(S.place.name==="大阪"||S.place.name==="東京"))S.place=JSON.parse(JSON.stringify(DEF.place));S.placeV2=true;save()}
 
 function pad(n){return(n<10?"0":"")+n}
 function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
@@ -788,9 +790,18 @@ $("acModes").addEventListener("click",function(e){var m=e.target.dataset.m;if(m)
 
 /* ---------- お風呂・太陽光・通話 ---------- */
 function cfg(k){return(D.cfg&&D.cfg[k])||""}
-function renderHomeSubs(){$("solarSub").textContent=(cfg("solar_url")||S.solar)?"発電を見る":"⚙ でページを設定"}
+function renderHomeSubs(){
+  $("solarSub").textContent=(cfg("solar_url")||S.solar)?"発電を見る":"⚙ でページを設定";
+  // SwitchBot をつないだときだけ、エアコン・お風呂のボタンを出す
+  var ac=!!(gasOn()&&cfg("sb")&&cfg("ac_id")),bath=!!(gasOn()&&cfg("sb")&&cfg("bot_id"));
+  $("acTile").style.display=ac?"":"none";$("bathTile").style.display=bath?"":"none";
+  if(window.innerWidth>760&&!matchMedia("(orientation:portrait)").matches)
+    $("home").style.gridTemplateColumns=(ac?"2.4fr ":"")+(bath?"1fr ":"")+"1fr 1fr 1fr";
+  else $("home").style.gridTemplateColumns="";
+}
+window.addEventListener("resize",function(){renderHomeSubs()});
 $("bathTile").addEventListener("click",function(){
-  if(!gasOn()||!cfg("bot_id")){toast("⚙ 設定 →「家電」でお湯はりボットをつないでください");return}
+  if(!gasOn()||!cfg("bot_id"))return;
   if(!confirm("お風呂のお湯はりを始めますか？"))return;
   act("bath",{},"🛁 お湯はりを始めました（LINEにもお知らせ）");
 });

@@ -345,15 +345,19 @@ function aiRun(text, context, by) {
     '最近のLINE：' + d.msgs.slice(-12).map(function (m) { return m.name + '「' + m.text + '」'; }).join(' '),
     context ? 'ボードからの補足：' + context : ''
   ].filter(String).join('\n');
+  const sb = !!(prop('sb_token') && prop('sb_secret'));
+  const canAc = sb && !!prop('ac_id'), canBath = sb && !!prop('bot_id');
   const sys = [
     'あなたは夫婦の家のリビングにある表示板「ニッチボード」のアシスタントです。関西の家庭です。',
     'やさしく、短く（LINEで読みやすい3〜5行以内）、日本語で答えます。',
     '頼まれたときだけ actions に操作を入れます。頼まれていない操作はしません。お風呂（bath）は、はっきり頼まれたときだけ。',
-    'actions の type：memo（伝言メモ）, reminder（指定時刻にLINE通知とボードのアラーム）, event（Googleカレンダーに予定）, aircon（エアコン）, bath（お風呂のお湯はり開始）。',
+    'actions の type：memo（伝言メモ）, reminder（指定時刻にLINE通知とボードのアラーム）, event（Googleカレンダーに予定）' +
+      (canAc ? ', aircon（エアコン）' : '') + (canBath ? ', bath（お風呂のお湯はり開始）' : '') + '。',
+    (canAc && canBath) ? '' : 'この家では' + (canAc ? '' : 'エアコン') + (!canAc && !canBath ? '・' : '') + (canBath ? '' : 'お風呂') + 'をこのボードから操作できません。頼まれたら、できないことをやさしく伝えます。',
     'date は YYYY-MM-DD、time は HH:MM（24時間）。「明日」「来週月曜」などは、いまの日時から計算します。',
     'repeat は none / daily / weekdays。aircon は power（on/off）, temp（16〜30）, mode（cool/heat/dry/auto/fan）。使わない項目は空文字か0。',
     'reply には、したことと答えを書きます。'
-  ].join('\n');
+  ].filter(String).join('\n');
   const schema = {
     type: 'object', properties: {
       reply: { type: 'string' },
@@ -376,6 +380,8 @@ function aiRun(text, context, by) {
         edit(function (dd) { addRem(dd, a.text, at, a.repeat, true, by + '（AI）'); }); done.push('⏰ アラーム');
       }
       else if (a.type === 'event') { addEvent(a.text, a.date, a.time, 60); done.push('📅 カレンダー'); }
+      else if (a.type === 'aircon' && !canAc) done.push('⚠️ エアコンはつないでいません');
+      else if (a.type === 'bath' && !canBath) done.push('⚠️ お風呂はつないでいません');
       else if (a.type === 'aircon') { acSet({ power: a.power, temp: a.temp, mode: a.mode }); done.push('❄️ エアコン'); }
       else if (a.type === 'bath') { sbCommand(prop('bot_id'), 'press', 'default'); done.push('🛁 お風呂'); }
     } catch (e) { done.push('⚠️ ' + a.type + '：' + errMsg(e)); }
