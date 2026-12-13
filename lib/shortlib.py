@@ -843,6 +843,12 @@ def v3_bottom(c, ep, t, T):
 # middle third (like creator captions), and the action pill sits just above the Shorts UI. Episode: LAYOUT = "rec",
 # optional FOCUS_Y (screen y to keep centred; default 430).
 def rec_frame(c, ep, T, t):
+    if t < T.body and getattr(ep, "HOOK_STYLE", "") == "hand":       # real hand-held iPhone for the hook (handhook.py)
+        import handhook
+        sc = ep.SCREEN(t, T)
+        cr = getattr(ep, "SCREEN_CROP", (0, 0, sc.width, sc.height))
+        c.alpha_composite(handhook.hand_screen(sc.crop(cr), t))
+        return rec_captions(c, ep, T, t)
     ts = t if t >= T.body else T.body + 0.01
     scr = ep.SCREEN(ts, T)
     s = W / scr.width
@@ -851,6 +857,9 @@ def rec_frame(c, ep, T, t):
     top = int(min(max(0, fy - H / 2), max(0, big.height - H)))
     c.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, 255)))
     c.alpha_composite(big.crop((0, top, W, top + H)) if big.height >= H else big, (0, 0) if big.height >= H else (0, (H - big.height) // 2))
+    rec_captions(c, ep, T, t)
+
+def rec_captions(c, ep, T, t):
     # caption: hook from frame 0, then the current telop
     if t < T.body:
         cap = ep.HOOK; k = 1.0
