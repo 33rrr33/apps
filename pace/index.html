@@ -724,6 +724,7 @@
           <header className="bg-slate-900 text-white sticky top-0 z-50 shadow-2xl border-b-2 border-indigo-600 shrink-0">
             <div className="h-16 flex items-center justify-between px-4 gap-3">
               <div className="flex items-center gap-2">
+                <button onClick={() => { loadRecords(); setViewMode('history'); }} className="flex items-center gap-1 bg-indigo-600 pl-2 pr-3 py-2 rounded-lg font-black text-sm active:scale-90 mr-2" title="記録の履歴"><Icon name="List" size={18} />履歴</button>
                 <button onClick={() => setCurrentIdx(p => Math.max(0, p - 1))} className="p-2 bg-slate-800 rounded-lg active:scale-90"><Icon name="ChevronLeft" size={20} /></button>
                 <div className="text-center leading-tight w-40">
                   <div className="text-[10px] text-slate-400 font-black">枠 {currentIdx + 1} / {SESSION_COUNT}</div>
@@ -736,7 +737,6 @@
                 <button onClick={() => { unlockAudio(); setSoundOn(v => !v); showMessage(soundOn ? 'ペース音 OFF' : 'ペース音 ON（通過3秒前からピッ）'); }} className={`p-2 rounded-full active:scale-95 ${soundOn ? 'bg-emerald-600' : 'bg-slate-700'}`} title="ペース音">
                   <Icon name={soundOn ? 'Volume' : 'VolumeX'} size={20} />
                 </button>
-                <button onClick={() => { loadRecords(); setViewMode('history'); }} className="bg-indigo-600 px-5 py-2 rounded-full font-black text-sm active:scale-95">履歴一覧</button>
               </div>
             </div>
             {/* 枠チップ：計測中は緑、保存済みは紫 */}
