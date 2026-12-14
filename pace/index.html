@@ -9,12 +9,13 @@
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ペース走">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="icon" href="../icon-192.png">
-  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap');
     body {
@@ -24,7 +25,9 @@
       min-height: 100vh;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
+      overscroll-behavior: none;
     }
+    .fit-screen { height: 100vh; height: 100dvh; overflow: hidden; }
     .font-mono { font-family: 'BIZ UDGothic', sans-serif !important; font-variant-numeric: tabular-nums; }
     .toast-in { animation: toastIn 0.25s ease-out forwards; }
     @keyframes toastIn { from { transform: translate(-50%, 100%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
@@ -55,11 +58,66 @@
     const KEY_RECORDS = 'paceRunner.v2.records';
     const KEY_SOUND = 'paceRunner.v2.sound';
 
-    const hasGAS = () => typeof google !== 'undefined' && google.script && google.script.run;
     const store = {
       get(k, fb) { try { const v = localStorage.getItem(k); return v == null ? fb : JSON.parse(v); } catch (e) { return fb; } },
-      set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+      set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
     };
+
+    // iPad 本体に保存した記録（uid で1件ずつ区別）
+    const newUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const nowLabel = () => {
+      const d = new Date(), z = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}/${z(d.getMonth() + 1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
+    };
+    const loadRecordsLocal = () => {
+      const list = store.get(KEY_RECORDS, []);
+      if (!Array.isArray(list)) return [];
+      let changed = false;
+      list.forEach(r => { if (!r.uid) { r.uid = newUid(); changed = true; } });
+      if (changed) store.set(KEY_RECORDS, list);
+      return list;
+    };
+
+    // 端末に「このデータは消さないで」とお願いする（対応ブラウザのみ）
+    const requestPersist = async () => {
+      try { if (navigator.storage && navigator.storage.persist) return await navigator.storage.persist(); } catch (e) {}
+      return false;
+    };
+    const isStandalone = () => window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+
+    // ファイルを iPad に保存（共有シート → 「"ファイル"に保存」など）
+    const saveFile = async (filename, text, mime) => {
+      const blob = new Blob([text], { type: mime });
+      try {
+        const file = new File([blob], filename, { type: mime });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          return true;
+        }
+      } catch (e) { if (e && e.name === 'AbortError') return false; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      return true;
+    };
+    const csvCell = (v) => { const t = String(v == null ? '' : v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const recordsToCSV = (records) => {
+      const maxLaps = Math.max(0, ...records.map(r => (r.lapTargets || []).length));
+      const head = ['日時', '学年', '組', '番', '名前', '合計タイム', '合計秒', '目標タイム', '目標との差(秒)', '±2秒以内の周'];
+      for (let i = 1; i <= maxLaps; i++) head.push(`${i}周 目標`, `${i}周 実測`);
+      const rows = records.map(r => {
+        const rep = toReport(r);
+        const ok = rep.laps.filter(l => l && Math.abs(l.diff) <= OK_RANGE).length;
+        const row = [r.date, rep.studentInfo.grade, rep.studentInfo.class, rep.studentInfo.number, rep.studentInfo.name,
+          formatTime(rep.totalTime), rep.totalTime, formatTime(rep.baseTotalSec), rep.totalTime - rep.baseTotalSec, `${ok}/${rep.lapCount}`];
+        for (let i = 0; i < maxLaps; i++) row.push(rep.lapTargets[i] ?? '', rep.laps[i] ? rep.laps[i].lapTime : '');
+        return row;
+      });
+      return '\uFEFF' + [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n');
+    };
+    const fileStamp = () => nowLabel().replace(/[\/: ]/g, '').slice(0, 12);
 
     const sum = (arr) => arr.reduce((a, b) => a + Number(b || 0), 0);
     const cumulative = (arr) => { let t = 0; return arr.map(v => (t += Number(v))); };
@@ -341,39 +399,89 @@
     };
 
     // ================== 履歴画面 ==================
-    const HistoryView = ({ records, loading, onOpen, onBack, onRefresh }) => {
+    const HistoryView = ({ records, onOpen, onBack, onDelete, onImport, persisted, showMessage }) => {
       const [q, setQ] = useState('');
+      const [confirmUid, setConfirmUid] = useState(null);
+      const fileRef = useRef(null);
       const filtered = records.filter(r => {
         if (!q) return true;
         const si = r.studentInfo || {};
         return `${si.grade}-${si.class}-${si.number} ${si.grade}年${si.class}組${si.number}番 ${si.name}`.includes(q);
       });
+      const target = filtered.length ? filtered : records;
+
+      const exportCSV = async () => {
+        if (!target.length) return showMessage('書き出す記録がありません');
+        if (await saveFile(`ペース走記録_${fileStamp()}.csv`, recordsToCSV(target), 'text/csv')) showMessage('CSVを書き出しました');
+      };
+      const exportBackup = async () => {
+        if (!records.length) return showMessage('記録がありません');
+        const data = JSON.stringify({ app: 'pace-runner', version: 2, exportedAt: nowLabel(), records }, null, 1);
+        if (await saveFile(`ペース走バックアップ_${fileStamp()}.json`, data, 'application/json')) showMessage('バックアップを書き出しました');
+      };
+      const onFile = (e) => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            const list = Array.isArray(data) ? data : data.records;
+            if (!Array.isArray(list)) throw new Error();
+            onImport(list);
+          } catch (err) { showMessage('読み込めないファイルです'); }
+        };
+        reader.readAsText(f);
+      };
+
       return (
         <div className="min-h-screen flex flex-col">
-          <header className="bg-slate-900 text-white h-16 flex items-center justify-between px-4 sticky top-0 z-50 shadow-xl">
-            <button onClick={onBack} className="flex items-center gap-2 bg-slate-800 px-4 py-2 rounded-full font-black text-sm active:scale-95"><Icon name="ArrowLeft" size={18} />計測へ戻る</button>
-            <h1 className="text-xl font-black">記録の履歴</h1>
-            <button onClick={onRefresh} className="bg-indigo-600 p-2 rounded-full active:scale-95"><Icon name="Refresh" size={18} className={loading ? 'animate-spin' : ''} /></button>
+          <header className="bg-slate-900 text-white h-16 flex items-center justify-between px-4 sticky top-0 z-50 shadow-xl gap-3">
+            <button onClick={onBack} className="flex items-center gap-2 bg-slate-800 px-4 py-2 rounded-full font-black text-sm active:scale-95 shrink-0"><Icon name="ArrowLeft" size={18} />計測へ戻る</button>
+            <h1 className="text-xl font-black">記録の履歴 <span className="text-sm text-slate-400">{records.length}件</span></h1>
+            <div className="flex gap-2 shrink-0">
+              <button onClick={exportCSV} className="bg-emerald-600 px-4 py-2 rounded-full font-black text-sm active:scale-95">CSV書き出し</button>
+              <button onClick={exportBackup} className="bg-indigo-600 px-4 py-2 rounded-full font-black text-sm active:scale-95">バックアップ</button>
+              <button onClick={() => fileRef.current && fileRef.current.click()} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">読み込み</button>
+              <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={onFile} />
+            </div>
           </header>
-          <main className="p-4 max-w-4xl mx-auto w-full space-y-3">
+          <main className="p-4 max-w-5xl mx-auto w-full space-y-3">
             <input value={q} onChange={e => setQ(e.target.value)} placeholder="名前・クラスで絞り込み（例: 3年1組 / 山田）"
-              className="w-full p-4 rounded-2xl bg-white border-2 border-slate-200 font-bold text-lg outline-none focus:border-indigo-500" />
-            {!hasGAS() && <div className="text-xs text-amber-700 bg-amber-50 p-3 rounded-xl font-bold">スプレッドシート未接続のため、この端末に保存された記録を表示しています。</div>}
-            {filtered.length === 0 && <div className="text-center text-slate-400 font-bold py-20">{loading ? '読み込み中…' : '記録がありません'}</div>}
+              className="w-full p-4 rounded-2xl bg-white border-2 border-slate-200 font-bold text-lg outline-none focus:border-indigo-500 select-text" />
+            <div className="text-xs text-slate-500 bg-white p-3 rounded-xl font-bold leading-relaxed border border-slate-200">
+              記録はこの iPad の中に保存されています（インターネット不要）。
+              {!isStandalone() && <span className="text-amber-700"> Safari の共有ボタン →「ホーム画面に追加」から開くと、記録が消えにくくなります。</span>}
+              {persisted && <span className="text-emerald-700"> 消えにくい保存が有効です。</span>}
+              <br />念のため、ときどき「バックアップ」でファイルに書き出しておくと安心です（機種変更のときは「読み込み」で戻せます）。
+              {q && filtered.length > 0 && <span className="text-indigo-600"> CSV は絞り込んだ {filtered.length} 件を書き出します。</span>}
+            </div>
+            {filtered.length === 0 && <div className="text-center text-slate-400 font-bold py-20">記録がありません</div>}
             <div className="bg-white rounded-3xl shadow overflow-hidden divide-y divide-slate-100">
-              {filtered.map((r, i) => {
+              {filtered.map((r) => {
                 const rep = toReport(r);
                 const diff = rep.totalTime - rep.baseTotalSec;
                 const ok = rep.laps.filter(l => l && Math.abs(l.diff) <= OK_RANGE).length;
                 return (
-                  <button key={i} onClick={() => onOpen(rep)} className="w-full flex items-center gap-4 p-4 text-left active:bg-indigo-50">
-                    <div className="text-[11px] text-slate-400 font-mono w-28 shrink-0">{r.date}</div>
-                    <div className="font-mono font-black text-slate-500 w-28 shrink-0">{rep.studentInfo.grade}年{rep.studentInfo.class}組{rep.studentInfo.number}番</div>
-                    <div className="flex-1 font-black text-lg truncate">{rep.studentInfo.name || '名前未入力'}</div>
-                    <div className="font-mono font-black text-2xl">{formatTime(rep.totalTime)}</div>
-                    <div className={`font-mono font-black w-16 text-right ${Math.abs(diff) <= OK_RANGE ? 'text-emerald-600' : 'text-rose-500'}`}>{signed(diff)}秒</div>
-                    <div className="text-xs font-black bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full shrink-0">OK {ok}/{rep.lapCount}</div>
-                  </button>
+                  <div key={r.uid} className="flex items-center">
+                    <button onClick={() => onOpen(rep)} className="flex-1 min-w-0 flex items-center gap-4 p-4 text-left active:bg-indigo-50">
+                      <div className="text-[11px] text-slate-400 font-mono w-28 shrink-0">{r.date}</div>
+                      <div className="font-mono font-black text-slate-500 w-28 shrink-0">{rep.studentInfo.grade}年{rep.studentInfo.class}組{rep.studentInfo.number}番</div>
+                      <div className="flex-1 font-black text-lg truncate">{rep.studentInfo.name || '名前未入力'}</div>
+                      <div className="font-mono font-black text-2xl">{formatTime(rep.totalTime)}</div>
+                      <div className={`font-mono font-black w-16 text-right ${Math.abs(diff) <= OK_RANGE ? 'text-emerald-600' : 'text-rose-500'}`}>{signed(diff)}秒</div>
+                      <div className="text-xs font-black bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full shrink-0">OK {ok}/{rep.lapCount}</div>
+                    </button>
+                    {confirmUid === r.uid ? (
+                      <div className="flex gap-1 pr-3 shrink-0">
+                        <button onClick={() => { onDelete(r.uid); setConfirmUid(null); }} className="bg-rose-600 text-white px-3 py-2 rounded-xl text-xs font-black">削除する</button>
+                        <button onClick={() => setConfirmUid(null)} className="bg-slate-100 text-slate-500 px-3 py-2 rounded-xl text-xs font-black">やめる</button>
+                      </div>
+                    ) : (
+                      <button onClick={() => setConfirmUid(r.uid)} className="p-3 mr-2 text-slate-300 active:text-rose-500 shrink-0" title="削除"><Icon name="X" size={20} /></button>
+                    )}
+                  </div>
                 );
               })}
             </div>
@@ -400,15 +508,15 @@
       const [report, setReport] = useState(null);
       const [reportBack, setReportBack] = useState('dashboard');
       const [allRecords, setAllRecords] = useState([]);
-      const [recordsLoading, setRecordsLoading] = useState(false);
+      const [persisted, setPersisted] = useState(false);
       const [modal, setModal] = useState(null); // 'save' | 'reset'
       const [toast, setToast] = useState(null);
-      const [isSyncing, setIsSyncing] = useState(false);
       const [soundOn, setSoundOn] = useState(() => store.get(KEY_SOUND, true));
       const [flashIdx, setFlashIdx] = useState(null);
       const toastTimer = useRef(null);
       const cueRef = useRef({});
       const wakeLockRef = useRef(null);
+      const nextRowRef = useRef(null);
 
       const s = sessions[currentIdx];
       const isRunning = !!s.runningSince;
@@ -467,19 +575,37 @@
         else if (mark !== prev.mark && mark >= 1 && mark <= 3) { beep(880, 0.08, 1); }
       }, [now]);
 
+      useEffect(() => {
+        if (nextRowRef.current) nextRowRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, [currentIdx, s.laps]);
+
       // ---- 記録の読み込み ----
-      const loadRecords = () => {
-        if (hasGAS()) {
-          setRecordsLoading(true);
-          google.script.run
-            .withSuccessHandler(r => { setAllRecords(r || []); setRecordsLoading(false); })
-            .withFailureHandler(e => { setRecordsLoading(false); showMessage('読み込み失敗: ' + e.message); })
-            .fetchAllRecords();
-        } else {
-          setAllRecords(store.get(KEY_RECORDS, []));
+      const loadRecords = () => setAllRecords(loadRecordsLocal());
+      useEffect(() => {
+        loadRecords();
+        requestPersist().then(setPersisted);
+        // オフラインでも開けるように（校庭で電波がなくても使える）
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+          navigator.serviceWorker.register('sw.js').catch(() => {});
         }
+      }, []);
+
+      const writeRecords = (list) => {
+        if (!store.set(KEY_RECORDS, list)) { showMessage('保存できませんでした（容量不足の可能性）'); return false; }
+        setAllRecords(list);
+        return true;
       };
-      useEffect(loadRecords, []);
+      const deleteRecord = (uid) => {
+        if (writeRecords(allRecords.filter(r => r.uid !== uid))) showMessage('記録を削除しました');
+      };
+      const importRecords = (list) => {
+        const have = new Set(allRecords.map(r => r.uid));
+        const add = list.filter(r => r && r.studentInfo && Array.isArray(r.lapTargets))
+          .map(r => ({ ...r, uid: r.uid || newUid() }))
+          .filter(r => !have.has(r.uid));
+        const merged = [...add, ...allRecords].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        if (writeRecords(merged)) showMessage(`${add.length}件を読み込みました（重複は除外）`);
+      };
 
       // ================== アクション ==================
       const confirmInfo = () => { patchCurrent({ step: 'course' }); showMessage('走者を確定しました'); };
@@ -547,36 +673,18 @@
       const confirmSave = () => {
         const idx = currentIdx;
         const snapshot = { ...s, isSaved: true };
-        const record = {
-          id: idx,
-          grade: s.studentInfo.grade, class: s.studentInfo.class, number: s.studentInfo.number, name: s.studentInfo.name,
-          totalTime: s.totalTime, laps: s.laps, lapTargets: s.lapTargets, baseTotalSec: s.baseTotalSec
+        const rec = {
+          uid: newUid(), date: nowLabel(), id: idx,
+          studentInfo: { ...s.studentInfo }, totalTime: s.totalTime, laps: s.laps,
+          lapTargets: s.lapTargets, baseTotalSec: s.baseTotalSec, isSaved: true
         };
-        const done = (records) => {
-          patchSession(idx, { isSaved: true });
-          setAllRecords(records || []);
-          setIsSyncing(false);
-          setModal(null);
-          setReport(snapshot);
-          setReportBack('dashboard');
-          setViewMode('result');
-          showMessage('保存完了！レポートを撮影しましょう');
-        };
-        setIsSyncing(true);
-        if (hasGAS()) {
-          google.script.run
-            .withSuccessHandler(done)
-            .withFailureHandler(e => { setIsSyncing(false); showMessage('保存に失敗しました: ' + e.message); })
-            .saveRunningRecord(record);
-        } else {
-          const local = [{
-            date: new Date().toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
-            id: idx, studentInfo: { ...s.studentInfo }, totalTime: s.totalTime, laps: s.laps,
-            lapTargets: s.lapTargets, baseTotalSec: s.baseTotalSec, isSaved: true
-          }, ...store.get(KEY_RECORDS, [])];
-          store.set(KEY_RECORDS, local);
-          setTimeout(() => done(local), 300);
-        }
+        if (!writeRecords([rec, ...loadRecordsLocal()])) return;
+        patchSession(idx, { isSaved: true });
+        setModal(null);
+        setReport(snapshot);
+        setReportBack('dashboard');
+        setViewMode('result');
+        showMessage('iPadに保存しました！レポートを撮影しましょう');
       };
 
       const resetMeasurement = () => { patchCurrent(x => ({ ...clearMeasurement(x), step: 'measure' })); cueRef.current[s.id] = null; setModal(null); };
@@ -591,7 +699,8 @@
         return <ReportView s={report} onBack={() => setViewMode(reportBack)} />;
       }
       if (viewMode === 'history') {
-        return <HistoryView records={allRecords} loading={recordsLoading} onRefresh={loadRecords}
+        return <HistoryView records={allRecords} persisted={persisted} showMessage={showMessage}
+          onDelete={deleteRecord} onImport={importRecords}
           onBack={() => setViewMode('dashboard')}
           onOpen={(rep) => { setReport(rep); setReportBack('history'); setViewMode('result'); }} />;
       }
@@ -607,10 +716,12 @@
       const remainColor = remain > OK_RANGE ? 'text-white' : remain >= -OK_RANGE ? 'text-emerald-400' : 'text-rose-400';
       const barColor = remain > OK_RANGE ? 'bg-indigo-500' : remain >= -OK_RANGE ? 'bg-emerald-400' : 'bg-rose-500';
       const stepIs = (...st) => st.includes(s.step);
+      const isMeasure = s.step === 'measure';
+      const dense = s.lapCount > 8;
 
       return (
-        <div className="flex flex-col min-h-screen">
-          <header className="bg-slate-900 text-white sticky top-0 z-50 shadow-2xl border-b-2 border-indigo-600">
+        <div className={`flex flex-col ${isMeasure ? 'fit-screen' : 'min-h-screen'}`}>
+          <header className="bg-slate-900 text-white sticky top-0 z-50 shadow-2xl border-b-2 border-indigo-600 shrink-0">
             <div className="h-16 flex items-center justify-between px-4 gap-3">
               <div className="flex items-center gap-2">
                 <button onClick={() => setCurrentIdx(p => Math.max(0, p - 1))} className="p-2 bg-slate-800 rounded-lg active:scale-90"><Icon name="ChevronLeft" size={20} /></button>
@@ -622,7 +733,7 @@
               </div>
               <h1 className="hidden md:block text-lg font-black italic font-mono tracking-tighter">PACE RUNNING TRACKER</h1>
               <div className="flex items-center gap-2">
-                <button onClick={() => { unlockAudio(); setSoundOn(v => !v); }} className={`p-2 rounded-full active:scale-95 ${soundOn ? 'bg-emerald-600' : 'bg-slate-700'}`} title="ペース音">
+                <button onClick={() => { unlockAudio(); setSoundOn(v => !v); showMessage(soundOn ? 'ペース音 OFF' : 'ペース音 ON（通過3秒前からピッ）'); }} className={`p-2 rounded-full active:scale-95 ${soundOn ? 'bg-emerald-600' : 'bg-slate-700'}`} title="ペース音">
                   <Icon name={soundOn ? 'Volume' : 'VolumeX'} size={20} />
                 </button>
                 <button onClick={() => { loadRecords(); setViewMode('history'); }} className="bg-indigo-600 px-5 py-2 rounded-full font-black text-sm active:scale-95">履歴一覧</button>
@@ -639,7 +750,19 @@
             </div>
           </header>
 
-          <main className="p-4 space-y-4 max-w-5xl mx-auto w-full pb-32">
+          <main className={`px-4 max-w-6xl mx-auto w-full ${isMeasure ? 'flex-1 min-h-0 flex flex-col gap-3 py-3' : 'space-y-4 py-4 pb-32'}`}>
+            {isMeasure && (
+              <div className="shrink-0 bg-white rounded-2xl shadow-sm border-2 border-slate-200 px-4 py-2 flex items-center gap-4">
+                <span className="font-mono font-black text-slate-500 shrink-0">{s.studentInfo.grade}年{s.studentInfo.class}組{s.studentInfo.number}番</span>
+                <span className="font-black text-2xl truncate">{s.studentInfo.name || '名前未入力'}</span>
+                <span className="flex-1"></span>
+                <span className="font-mono font-black text-orange-600 shrink-0">{s.lapCount}周 / 目標 {formatTime(s.baseTotalSec)}</span>
+                {!isRunning && elapsed === 0 && !s.isSaved && (
+                  <button onClick={() => patchCurrent({ step: 'strategy' })} className="shrink-0 bg-slate-100 text-slate-600 px-4 py-2 rounded-xl text-sm font-black active:scale-95">設定を変更</button>
+                )}
+              </div>
+            )}
+            {!isMeasure && (<React.Fragment>
             {/* 1. 走者 */}
             <section className={`bg-white p-5 rounded-[2rem] shadow-sm border-2 ${!stepIs('info') ? 'step-done' : 'border-indigo-600 ring-4 ring-indigo-500/10'}`}>
               <div className="flex justify-between items-center mb-3">
@@ -734,18 +857,20 @@
               )}
             </section>
 
+            </React.Fragment>)}
+
             {/* 4. 計測 */}
-            <section className={!stepIs('measure') ? 'locked-section' : ''}>
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+            <section className={isMeasure ? 'flex-1 min-h-0' : 'locked-section'}>
+              <div className="grid grid-cols-12 gap-3 h-full">
                 {/* タイマー＆ペース */}
-                <div className="md:col-span-5 md:sticky md:top-28 space-y-3">
-                  <div className="bg-slate-900 rounded-[2.5rem] p-6 text-center shadow-2xl border-b-[12px] border-slate-950 text-white">
+                <div className="col-span-5 h-full min-h-0">
+                  <div className="h-full flex flex-col bg-slate-900 rounded-[2rem] p-4 text-center shadow-2xl border-b-[10px] border-slate-950 text-white">
                     <div className="text-indigo-400 text-[11px] font-black tracking-[0.3em] mb-1">合計タイム</div>
-                    <div className="text-[5.5rem] font-mono font-black leading-none tracking-tighter mb-4">{formatTime(elapsed)}</div>
+                    <div className="text-[5rem] font-mono font-black leading-none tracking-tighter mb-3">{formatTime(elapsed)}</div>
 
                     {/* 現在周のペースナビ */}
                     {nextLapIdx >= 0 && (isRunning || elapsed > 0) && (
-                      <div className="bg-slate-800 rounded-3xl p-4 mb-4 text-left">
+                      <div className="bg-slate-800 rounded-3xl px-4 py-3 mb-3 text-left shrink-0">
                         <div className="flex justify-between items-baseline">
                           <span className="font-black text-indigo-300">{nextLapIdx + 1}周目</span>
                           <span className="font-mono text-slate-400 text-sm">目標 {curTarget}秒 / 通過 {formatTime(plannedCum[nextLapIdx])}</span>
@@ -757,7 +882,7 @@
                           </div>
                         </div>
                         <div className="h-3 bg-slate-700 rounded-full mt-2 overflow-hidden">
-                          <div className={`h-full ${barColor} transition-all`} style={{ width: progress + '%' }}></div>
+                          <div className={`h-full ${barColor}`} style={{ width: progress + '%' }}></div>
                         </div>
                         {lastDone && (
                           <div className={`mt-2 text-sm font-black ${Math.abs(bank) <= OK_RANGE ? 'text-emerald-400' : bank > 0 ? 'text-sky-400' : 'text-rose-400'}`}>
@@ -768,6 +893,7 @@
                     )}
 
                     {/* 操作ボタン */}
+                    <div className="flex-1 min-h-0 flex flex-col">
                     {s.isSaved ? (
                       <div className="space-y-3">
                         <div className="bg-indigo-900 py-5 rounded-3xl font-black text-3xl italic">計測完了</div>
@@ -777,9 +903,9 @@
                         </div>
                       </div>
                     ) : isRunning ? (
-                      <div className="space-y-3">
-                        <button onClick={recordLap} className="w-full py-10 bg-indigo-600 rounded-[2rem] font-black text-6xl shadow-2xl active:scale-95 active:bg-indigo-400 border-b-8 border-indigo-950">LAP</button>
-                        <div className="grid grid-cols-2 gap-3">
+                      <div className="flex-1 flex flex-col gap-3">
+                        <button onClick={recordLap} className="w-full flex-1 min-h-[110px] bg-indigo-600 rounded-[2rem] font-black text-7xl shadow-2xl active:scale-[0.97] active:bg-indigo-400 border-b-8 border-indigo-950">LAP</button>
+                        <div className="grid grid-cols-2 gap-3 shrink-0">
                           <button onClick={pauseTimer} className="py-4 bg-amber-600 rounded-2xl font-black text-xl active:scale-95 flex items-center justify-center gap-2"><Icon name="Pause" size={20} />一時停止</button>
                           <button onClick={cancelLastLap} disabled={!recordedCount} className="py-4 bg-slate-700 rounded-2xl font-black text-xl active:scale-95 disabled:opacity-30">ラップ取消</button>
                         </div>
@@ -798,23 +924,22 @@
                         <button onClick={() => setModal('reset')} className="py-8 bg-slate-800 rounded-[2rem] font-black text-2xl active:scale-95 flex items-center justify-center gap-2"><Icon name="RotateCcw" size={24} />リセット</button>
                       </div>
                     ) : (
-                      <button onClick={startTimer} className="w-full py-10 bg-emerald-500 rounded-[2rem] font-black text-7xl shadow-2xl active:scale-95">START</button>
+                      <button onClick={startTimer} className="w-full flex-1 min-h-[110px] bg-emerald-500 rounded-[2rem] font-black text-7xl shadow-2xl active:scale-[0.97]">START</button>
                     )}
-                  </div>
-                  <div className="text-[11px] text-slate-400 font-bold px-2 leading-relaxed">
-                    ペース音ON：目標通過タイムの3・2・1秒前に「ピッ」、通過時に「ピピッ」と鳴ります。走者に合図するときに使えます。
+                    </div>
                   </div>
                 </div>
 
                 {/* ラップ表 */}
-                <div className="md:col-span-7">
-                  <div className="bg-white rounded-[2.5rem] shadow-xl border-4 border-slate-100 overflow-hidden">
-                    <div className="bg-slate-900 p-5 flex justify-between items-center text-white">
+                <div className="col-span-7 h-full min-h-0">
+                  <div className="h-full flex flex-col bg-white rounded-[2rem] shadow-xl border-4 border-slate-100 overflow-hidden">
+                    <div className="bg-slate-900 px-5 py-3 flex justify-between items-center text-white shrink-0">
                       <h3 className="font-black flex items-center gap-3 text-xl italic"><Icon name="List" className="text-indigo-400" size={26} /> ラップ記録</h3>
                       <div className="bg-indigo-600 px-6 py-1.5 rounded-full font-black text-lg font-mono">{recordedCount} / {s.lapCount}</div>
                     </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto">
                     <table className="w-full font-bold text-center border-collapse smart-table">
-                      <thead className="bg-slate-50 text-slate-400 border-b font-black">
+                      <thead className="bg-slate-50 text-slate-400 border-b font-black sticky top-0 z-10">
                         <tr><th>周</th><th className="border-l">目標</th><th className="border-l text-orange-600">実測</th><th className="border-l">差</th><th className="border-l">通過</th></tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 font-mono">
@@ -822,10 +947,10 @@
                           const lap = s.laps[i];
                           const isNext = nextLapIdx === i && isRunning;
                           return (
-                            <tr key={i + '-' + (lap ? lap.accumulatedTime : 'x')} className={`${isNext ? 'bg-indigo-50 shadow-inner' : ''} ${flashIdx === i && lap ? 'lap-flash' : ''}`}>
-                              <td className={`py-3 text-3xl font-black ${isNext ? 'text-indigo-500' : 'text-slate-300'}`}>{i + 1}</td>
+                            <tr key={i + '-' + (lap ? lap.accumulatedTime : 'x')} ref={nextLapIdx === i ? nextRowRef : null} className={`${isNext ? 'bg-indigo-50 shadow-inner' : ''} ${flashIdx === i && lap ? 'lap-flash' : ''}`}>
+                              <td className={`${dense ? 'py-1 text-2xl' : 'py-3 text-3xl'} font-black ${isNext ? 'text-indigo-500' : 'text-slate-300'}`}>{i + 1}</td>
                               <td className="text-2xl text-slate-400 border-l font-black">{tv}</td>
-                              <td className="text-4xl font-black border-l">{lap ? lap.lapTime : isNext ? <span className="text-indigo-300">{Math.floor(lapElapsed)}</span> : '--'}</td>
+                              <td className={`${dense ? 'text-3xl' : 'text-4xl'} font-black border-l`}>{lap ? lap.lapTime : isNext ? <span className="text-indigo-300">{Math.floor(lapElapsed)}</span> : '--'}</td>
                               <td className="border-l">
                                 {lap ? <span className={`inline-block px-3 py-1 rounded-2xl font-black text-sm ${getEvaluation(lap.diff).tw}`}>{signed(lap.diff)}秒</span> : '--'}
                               </td>
@@ -838,6 +963,7 @@
                         })}
                       </tbody>
                     </table>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -862,8 +988,8 @@
                 <div className="flex justify-between font-black text-slate-400 text-sm"><span>目標との差</span><span className="font-mono text-2xl text-slate-700">{signed(s.totalTime - s.baseTotalSec)}秒</span></div>
               </div>
               <div className="flex flex-col gap-4">
-                <button onClick={confirmSave} disabled={isSyncing} className="w-full py-6 bg-indigo-600 text-white rounded-[2rem] font-black text-3xl shadow-2xl active:scale-95 disabled:opacity-50">{isSyncing ? '保存中…' : '保存してレポート表示'}</button>
-                <button onClick={() => setModal(null)} disabled={isSyncing} className="text-slate-400 font-black text-xl">キャンセル</button>
+                <button onClick={confirmSave} className="w-full py-6 bg-indigo-600 text-white rounded-[2rem] font-black text-3xl shadow-2xl active:scale-95">iPadに保存してレポート表示</button>
+                <button onClick={() => setModal(null)} className="text-slate-400 font-black text-xl">キャンセル</button>
               </div>
             </Modal>
           )}
