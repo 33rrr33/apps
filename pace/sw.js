@@ -1,5 +1,5 @@
 // ペースランニング：オフライン用（一度開けば、電波がなくても開けるようにする）
-const CACHE = 'pace-runner-v1';
+const CACHE = 'pace-runner-v2';
 const CORE = [
   './',
   './index.html',
@@ -30,10 +30,10 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // アプリ本体：ネットにつながれば最新、つながらなければ保存しておいたもの
+  // アプリ本体：ネットにつながれば必ず最新（ブラウザの古い控えは使わない）、つながらなければ保存しておいたもの
   if (url.origin === location.origin) {
     e.respondWith(
-      fetch(req).then((res) => {
+      fetch(req, { cache: 'no-cache' }).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
         return res;
       }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
