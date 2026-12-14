@@ -586,7 +586,7 @@
         requestPersist().then(setPersisted);
         // オフラインでも開けるように（校庭で電波がなくても使える）
         if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-          navigator.serviceWorker.register('sw.js').catch(() => {});
+          navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
         }
       }, []);
 
@@ -736,7 +736,6 @@
                 <button onClick={() => { unlockAudio(); setSoundOn(v => !v); showMessage(soundOn ? 'ペース音 OFF' : 'ペース音 ON（通過3秒前からピッ）'); }} className={`p-2 rounded-full active:scale-95 ${soundOn ? 'bg-emerald-600' : 'bg-slate-700'}`} title="ペース音">
                   <Icon name={soundOn ? 'Volume' : 'VolumeX'} size={20} />
                 </button>
-                <button onClick={() => { loadRecords(); setViewMode('history'); }} className="bg-indigo-600 px-5 py-2 rounded-full font-black text-sm active:scale-95">履歴一覧</button>
               </div>
             </div>
             {/* 枠チップ：計測中は緑、保存済みは紫 */}
