@@ -21,7 +21,7 @@
     .paper{width:auto;margin:0;padding:0;box-shadow:none}
   }
 </style>
-<script src="sheet.js"></script>
+<script src="sheet.js?v=4"></script>
 </head>
 <body>
 <div class="bar" id="bar"></div>
@@ -39,8 +39,8 @@
     `<a href="./">← もどる</a>` +
     link('ja', false, '🇯🇵 日本語') + link('es', false, '🇪🇸 スペイン語') +
     link('ja', true, '🇯🇵 答え') + link('es', true, '🇪🇸 答え') +
-    `<button class="print" onclick="print()">🖨️ 印刷する</button>`;
-  document.getElementById('tip').textContent = '【B4たて・2まい】印刷の画面で、用紙サイズを「B4」にしてください（iPhone・iPadはプリンターの設定で「B4」をえらぶ）。拡大・縮小は100%。「背景のグラフィック」をオンにすると色もつきます（白黒でもOK）。';
+    `<a class="print" style="background:#f0a63e;color:#222;font-weight:800;margin-left:auto" href="pdf/${{ja0:'nihongo',es0:'espanol',ja1:'kotae-nihongo',es1:'kotae-espanol'}[lang+(ans?1:0)]}.pdf">📄 PDFで印刷（B4・2まい）</a>`;
+  document.getElementById('tip').textContent = '【B4たて・2まい】印刷はオレンジの「PDFで印刷」がおすすめ（iPhone・iPadでもかならず2まい）。この画面から印刷するときは、用紙サイズを「B4」にしてください（iPhone・iPadはプリンターの設定で「B4」をえらぶ）。拡大・縮小は100%。「背景のグラフィック」をオンにすると色もつきます（白黒でもOK）。';
   document.getElementById('sheet').innerHTML = renderSheet({ lang, ans, tap: false });
 </script>
 </body>
