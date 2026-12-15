@@ -52,13 +52,27 @@
   /* 本文 */
   #text{font-size:var(--fs);line-height:2.35;letter-spacing:.02em}
   #text h2{font-size:1.35em;margin:0 0 .1em;line-height:2}
-  #text .author{text-align:right;color:var(--sub);margin:0 0 .6em}
+  #text .author{text-align:end;color:var(--sub);margin:0 0 .6em}
   #text p{margin:0 0 .4em;text-indent:1em}
-  #text p.lyric{text-indent:0;padding-left:2em;color:var(--accent);font-weight:700}
+  #text p.lyric{text-indent:0;padding-inline-start:2em;color:var(--accent);font-weight:700}
   .w{cursor:pointer;border-bottom:2px dotted #d9b79f;border-radius:3px;padding:0 1px}
   .w:hover{background:var(--accent-soft)}
   .w.sel{background:var(--hit)}
   .w.seen{border-bottom-color:#8bbf8b}
+  /* 縦書き */
+  body.tate #text{writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl;width:100%;max-width:100%;
+    height:calc(100vh - 330px);height:calc(100dvh - 330px);min-height:380px;
+    overflow-x:auto;overflow-y:hidden;line-height:2.1;padding-bottom:4px;
+    -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  body.tate #text h2{margin:0 0 0 .3em}
+  body.tate #text .author{margin:0 0 0 1em}
+  body.tate #text p{margin:0}
+  body.tate .w{border-bottom:none;border-left:2px dotted #d9b79f}
+  body.tate .w.seen{border-left-color:#8bbf8b}
+  body.tate #reader .card{padding:14px 10px}
+  .tatehint{display:none;font-size:.8rem;color:var(--sub);text-align:center;margin:-6px 0 8px}
+  body.tate .tatehint{display:block}
+  body.tate #final{writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl;width:100%;height:430px;line-height:2;font-size:1.1rem}
   rt{font-size:.5em;color:var(--sub);user-select:none}
   body.nofuri #text rt{display:none}
 
@@ -145,6 +159,7 @@
 
     <div id="reader" class="hidden">
       <div class="tools no-print">
+        <button class="chip on" id="tateBtn">縦書き</button>
         <button class="chip on" id="furiBtn">ふりがな あり</button>
         <button class="chip" id="smaller">A−</button>
         <button class="chip" id="bigger">A＋</button>
@@ -153,6 +168,7 @@
       <p class="hint no-print">下線のあることばを タップすると、よみかた と スペイン語 が出ます。<br>
         <span class="es">Toca las palabras subrayadas para ver cómo se leen y qué significan en español.</span></p>
       <div class="card"><div id="text"></div></div>
+      <p class="tatehint no-print">← 左へ スクロールして 読もう（Desliza hacia la izquierda）</p>
     </div>
   </section>
 
@@ -778,6 +794,7 @@ function render() {
     for (const p of paras) html += `<p${lyric ? ' class="lyric"' : ''}>${lineHTML(p)}</p>`;
   }
   document.getElementById('text').innerHTML = html;
+  toStart();
 }
 
 document.getElementById('saveText').onclick = () => {
@@ -795,12 +812,24 @@ document.getElementById('cancelText').onclick = render;
 
 // ふりがな・文字の大きさ
 const furiBtn = document.getElementById('furiBtn');
+// 縦書きのとき、本文の最初（右はし）を表示する
+function toStart() { const el = document.getElementById('text'); el.scrollLeft = 1e6; el.scrollTop = 0; }
+const tateBtn = document.getElementById('tateBtn');
 function applyView() {
+  const tate = store.tate !== false;
+  document.body.classList.toggle('tate', tate);
+  tateBtn.textContent = tate ? '縦書き' : '横書き';
   document.body.classList.toggle('nofuri', store.furi === false);
   furiBtn.classList.toggle('on', store.furi !== false);
   furiBtn.textContent = store.furi === false ? 'ふりがな なし' : 'ふりがな あり';
   document.documentElement.style.setProperty('--fs', (store.fs || 20) + 'px');
 }
+tateBtn.onclick = () => { store.tate = store.tate === false; save(); applyView(); toStart(); };
+// パソコンのマウスホイールで、縦書きの本文を横にスクロール
+document.getElementById('text').addEventListener('wheel', ev => {
+  if (!document.body.classList.contains('tate') || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
+  ev.preventDefault(); ev.currentTarget.scrollBy({left: -ev.deltaY});
+}, {passive: false});
 furiBtn.onclick = () => { store.furi = store.furi === false; save(); applyView(); };
 document.getElementById('bigger').onclick = () => { store.fs = Math.min(32, (store.fs || 20) + 2); save(); applyView(); };
 document.getElementById('smaller').onclick = () => { store.fs = Math.max(14, (store.fs || 20) - 2); save(); applyView(); };
@@ -840,6 +869,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   ['read', 'kanso', 'note'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
   pop.classList.remove('show');
   if (b.dataset.tab === 'note') renderNote();
+  if (b.dataset.tab === 'read') toStart();
   scrollTo(0, 0);
 });
 
