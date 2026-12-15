@@ -37,6 +37,8 @@ const SHEET = {
     ans: { ja: '答え', es: 'Respuesta' },
     hint: { ja: 'ヒント', es: 'Pista' },
     calc: { ja: 'けいさん', es: 'Cálculos' },
+    what: { ja: 'なに', es: 'qué' },
+    num: { ja: '数', es: 'número' },
     challenge: { ja: 'チャレンジ', es: 'Reto' },
   },
 
@@ -204,7 +206,7 @@ const SHEET = {
       dia: { b: { ja: 'もとのねだん 300円', es: 'precio: 300' }, c: { ja: '代金 □円', es: 'pagas: □' }, r: '(1−0.2)' },
       shiki: '2割引き 300×0.8＝240　／　50円引き 300−50＝250',
       shikiEs: '2 wari: 300 × 0.8 = 240　／　50 yenes: 300 − 50 = 250',
-      ans: { ja: '2割引きのほうが安い', es: 'Es más barato el descuento de 2 wari.' },
+      ans: { ja: '2割引きのほうが安い', es: 'el de 2 wari' },
       steps: [
         { ja: '2割引きの代金は、300かける0.8で、240円です。', es: 'Con 2 wari de descuento pagas 300 por 0.8, que es 240 yenes.' },
         { ja: '50円引きの代金は、300ひく50で、250円です。', es: 'Con 50 yenes de descuento pagas 300 menos 50, que es 250 yenes.' },
@@ -403,7 +405,7 @@ function renderSheet(opt) {
       h += `</tbody></table>`;
     } else {
       if (p.hint) h += `<div class="hint">💡 ${wordT(W.hint)}：${t(p.hint)}</div>`;
-      h += `<div class="dia-row">${diagram(L, p, opt.ans, tap, false)}<div class="calc"><span>${wordT(W.calc)}</span></div></div>`;
+      h += `<div class="dia-row">${diagram(L, p, opt.ans, tap, false)}</div>`;
       const sh = L === 'es' ? (p.shikiEs || p.shiki.replace(/＝/g, ' = ').replace(/×/g, ' × ').replace(/÷/g, ' ÷ ').replace(/＋/g, '+').replace(/→/g, '→').replace(/(\d)%/g, '$1 %')) : p.shiki;
       h += `<div class="lines">
         <div class="ln shiki"><span class="lt">${wordT(W.shiki)}</span><span class="lv">${opt.ans ? `<span class="ans">${escH(sh)}</span>` : ''}</span></div>
@@ -419,14 +421,22 @@ function renderSheet(opt) {
 function diagram(L, p, ans, tap, isSum) {
   const W = SHEET.word;
   const t = o => T(o, L, tap);
-  const bv = ans && p ? `<span class="ans">${escH(L === 'es' ? p.dia.b.es : p.dia.b.ja)}</span>` : '';
-  const cv = ans && p ? `<span class="ans">${escH(L === 'es' ? p.dia.c.es : p.dia.c.ja)}</span>` : '';
-  const rv = ans && p ? `<span class="ans">${escH(p.dia.r.replace('−', ' − ').replace('＋', ' + ').replace(/^\( /, '('))}</span>` : `<span class="sq"></span>`;
-  const rateWord = isSum ? `<span class="rw">× ${t({ ja: '[割合|proporción]', es: 'proporción' })}</span>` : '';
+  // 答え "定員 20人" / "plazas: 20" を「なに」と「数」に分ける
+  const split = v => { const m = String(v).match(/^(.*?)[:：]?\s+(\S+)$/); return m ? [m[1], m[2]] : [v, '']; };
+  const part = (o, i) => ans && p ? `<span class="ans">${escH(split(L === 'es' ? o.es : o.ja)[i])}</span>` : '';
+  const rv = ans && p ? `<span class="ans">${escH(p.dia.r.replace('−', ' − ').replace('＋', ' + '))}</span>` : '';
+  const box = (cls, label, o) => isSum
+    ? `<div class="dbox ${cls}"><span class="dl">${label}</span></div>`
+    : `<div class="dbox ${cls}"><span class="dl">${label}</span>
+        <div class="wl"><span class="wk">${t(W.what)}</span><span class="wv">${o ? part(o, 0) : ''}</span></div>
+        <div class="wl"><span class="wk">${t(W.num)}</span><span class="wv">${o ? part(o, 1) : ''}</span></div></div>`;
+  const arrowTop = isSum
+    ? `<span class="rw">× ${t({ ja: '[割合|proporción]', es: 'proporción' })}</span>`
+    : `<span class="sq">${rv}</span><span class="tw">${t({ ja: '[倍|veces]', es: W.times.es })}</span>`;
   return `<div class="dia${isSum ? ' mini' : ''}">
-    <div class="dbox b"><span class="dl">${t({ ja: '[もとにする量|cantidad base]', es: W.base.es })}</span><span class="dv">${bv}</span></div>
-    <div class="darr"><span class="dr">${isSum ? rateWord : rv + `<span class="tw">${t({ ja: '[倍|veces]', es: W.times.es })}</span>`}</span><span class="dline"></span></div>
-    <div class="dbox c"><span class="dl">${t({ ja: '[くらべる量|cantidad comparada]', es: W.comp.es })}</span><span class="dv">${cv}</span></div>
+    ${box('b', t({ ja: '[もとにする量|cantidad base]', es: W.base.es }), p && p.dia.b)}
+    <div class="darr"><span class="dr">${arrowTop}</span><span class="dline"></span></div>
+    ${box('c', t({ ja: '[くらべる量|cantidad comparada]', es: W.comp.es }), p && p.dia.c)}
   </div>`;
 }
 
@@ -434,7 +444,7 @@ function diagram(L, p, ans, tap, isSum) {
 const SHEET_CSS = `
 .sheet{font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;color:#1d2522;line-height:1.45}
 .sheet-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #1f9e86;padding-bottom:3px;margin-bottom:6px;gap:10px}
-.sh-title{font-size:18px;font-weight:800}
+.sh-title{font-size:21px;font-weight:800}
 .sheet-head.small .sh-title{font-size:13px;color:#555}
 .sh-meta{display:flex;gap:14px;font-size:14px;align-items:flex-end;white-space:nowrap}
 .blank-name{display:inline-block;width:150px;border-bottom:1.5px solid #333;margin-left:6px;height:1.2em}
@@ -442,44 +452,48 @@ const SHEET_CSS = `
 .sumbox{border:2px solid #1f9e86;border-radius:10px;padding:5px 12px;margin-bottom:4px;background:#f2fbf8}
 .sum-top{display:flex;align-items:center;gap:14px;margin-bottom:2px}
 .sum-t{font-weight:800;color:#1f9e86;font-size:14px}
-.sum-l{font-size:12.5px}
-.sum-l.f{font-size:14px;font-weight:800}
+.sum-l{font-size:14px}
+.sum-l.f{font-size:16px;font-weight:800}
 .sum-l.note{color:#b5443a;font-weight:700}
-.prob{border-top:1.5px dashed #b9cfc8;padding:4px 0 5px;break-inside:avoid;page-break-inside:avoid}
+.prob{border-top:1.5px dashed #b9cfc8;padding:6px 0 7px;break-inside:avoid;page-break-inside:avoid}
 .prob.chal{border:2px solid #f0a63e;border-radius:10px;padding:6px 10px;background:#fffaf0;margin-top:4px}
-.pq{display:flex;gap:8px;align-items:flex-start;font-size:15px}
+.pq{display:flex;gap:8px;align-items:flex-start;font-size:17px}
 .pno{flex:0 0 auto;background:#1f9e86;color:#fff;border-radius:6px;min-width:26px;text-align:center;font-weight:800;line-height:24px;height:24px}
 .chal-b{flex:0 0 auto;background:#f0a63e;color:#fff;border-radius:6px;padding:0 8px;font-weight:800;font-size:13px;line-height:24px}
 .ptext{flex:1}
-.pnote{font-size:12px;color:#555;margin:1px 0 0 34px}
-.hint{font-size:12px;color:#6a6355;margin:1px 0 0 34px}
-.dia-row{margin:4px 0 0 34px;display:flex;gap:10px;align-items:stretch}
+.pnote{font-size:13px;color:#555;margin:1px 0 0 34px}
+.hint{font-size:13px;color:#6a6355;margin:1px 0 0 34px}
+.dia-row{margin:6px 0 2px 34px;display:flex;align-items:center}
 .calc{flex:1;border:1.5px dashed #c3cfcb;border-radius:8px;position:relative;min-width:90px}
 .calc span{position:absolute;top:1px;left:6px;font-size:10.5px;color:#999}
 .dia{display:inline-flex;align-items:flex-end;gap:4px}
-.dbox{width:168px;height:48px;border:2px solid #333;border-radius:8px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px}
+.dbox{width:280px;border:2.5px solid #333;border-radius:10px;position:relative;padding:19px 12px 6px}
 .dbox.b{background:#fff8dc}.dbox.c{background:#ffeef1}
-.dl{position:absolute;top:1px;left:7px;font-size:11px;font-weight:700;color:#555}
+.dl{position:absolute;top:2px;left:10px;font-size:13px;font-weight:800;color:#444}
+.wl{display:flex;align-items:flex-end;gap:6px;height:31px}
+.wk{font-size:12px;color:#777;white-space:nowrap;width:52px}
+.wv{flex:1;border-bottom:1.5px solid #555;height:28px;display:flex;align-items:flex-end;justify-content:center;font-size:17px;font-weight:800;padding-bottom:2px;white-space:nowrap}
 .dv{font-size:14.5px;font-weight:800;white-space:nowrap}
-.darr{display:flex;flex-direction:column;align-items:center;width:112px;padding-bottom:17px}
-.dr{font-weight:800;font-size:15px;display:flex;align-items:center;gap:3px;margin-bottom:3px;white-space:nowrap}
-.sq{display:inline-block;width:50px;height:24px;border:2px solid #333;border-radius:4px;background:#fff}
-.dline{width:100%;height:2.5px;background:#333;position:relative}
+.darr{display:flex;flex-direction:column;align-items:center;width:190px;padding:0 6px}
+.dr{font-weight:800;font-size:18px;display:flex;align-items:center;gap:5px;margin-bottom:5px;white-space:nowrap}
+.sq{display:inline-flex;align-items:center;justify-content:center;min-width:110px;height:44px;border:2.5px solid #333;border-radius:6px;background:#fff;font-size:17px;padding:0 6px}
+.dline{width:100%;height:3px;background:#333;position:relative}
 .dline::after{content:"";position:absolute;right:-3px;top:-6px;border:7px solid transparent;border-left:11px solid #333}
 .dia.mini{align-items:center}
-.dia.mini .dbox{width:auto;height:auto;padding:2px 10px;align-items:center}
-.dia.mini .dl{font-size:12px;position:static}
+.dia.mini .dbox{width:auto;height:auto;padding:2px 10px;display:flex;align-items:center}
+.dia.mini .dl{font-size:12.5px;position:static}
 .dia.mini .darr{width:auto;min-width:90px;padding:0 4px}
 .dia.mini .dr{font-size:12px;margin-bottom:1px}
-.lines{display:flex;gap:14px;margin:2px 0 0 34px;flex-wrap:nowrap}
+.lines{display:flex;gap:18px;margin:4px 0 0 34px;flex-wrap:nowrap}
 .ln{display:flex;align-items:flex-end;gap:6px;font-weight:800}
-.ln .lt{font-size:13.5px;white-space:nowrap}
-.ln .lv{border-bottom:1.5px solid #333;min-height:25px;display:inline-flex;align-items:flex-end;padding:0 4px 2px;white-space:nowrap}
-.ln.shiki{flex:1}.ln.shiki .lv{flex:1}.ln.answer .lv{width:150px}
-.ctab{border-collapse:collapse;margin:6px 0 0 34px;font-size:15px}
-.ctab th,.ctab td{border:1.5px solid #333;padding:4px 10px;text-align:center;height:32px}
+.ln .lt{font-size:15px;white-space:nowrap}
+.ln .lv{border-bottom:1.5px solid #333;min-height:34px;display:inline-flex;align-items:flex-end;padding:0 4px 2px;white-space:nowrap}
+.ln.shiki{flex:1}.ln.shiki .lv{flex:1}.ln.answer .lv{width:200px}
+.ln .lv .ans{font-size:16px}
+.ctab{border-collapse:collapse;margin:8px 0 0 34px;font-size:17px}
+.ctab th,.ctab td{border:1.5px solid #333;padding:4px 10px;text-align:center;height:42px}
 .ctab th{background:#e2f4ef;width:110px;font-size:14px}
-.ctab td{width:100px}
+.ctab td{width:130px}
 .ans{color:#e0534a;font-weight:800}
 .pbreak{break-before:page;page-break-before:always;height:0}
 `;

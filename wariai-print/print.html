@@ -6,15 +6,15 @@
 <title>割合 テスト対策プリント</title>
 <link rel="icon" href="../icon-192.png">
 <style>
-  @page{size:A4 portrait;margin:11mm 12mm}
+  @page{size:257mm 364mm;margin:11mm 12mm}
   body{margin:0;background:#e9eeec}
   .bar{position:sticky;top:0;z-index:5;background:#22302c;color:#fff;padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;
     font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
   .bar a,.bar button{font:inherit;font-size:14px;border:none;border-radius:10px;padding:8px 14px;background:#3c4a45;color:#fff;text-decoration:none;cursor:pointer}
   .bar a.on{background:#1f9e86}
   .bar .print{background:#f0a63e;color:#222;font-weight:800;margin-left:auto}
-  .paper{background:#fff;width:210mm;max-width:100%;margin:14px auto;padding:11mm 12mm;box-sizing:border-box;box-shadow:0 2px 14px rgba(0,0,0,.12)}
-  .tip{max-width:210mm;margin:10px auto 0;font:13px "Hiragino Kaku Gothic ProN",sans-serif;color:#555;padding:0 6px}
+  .paper{background:#fff;width:257mm;max-width:100%;margin:14px auto;padding:11mm 12mm;box-sizing:border-box;box-shadow:0 2px 14px rgba(0,0,0,.12)}
+  .tip{max-width:257mm;margin:10px auto 0;font:13px "Hiragino Kaku Gothic ProN",sans-serif;color:#555;padding:0 6px}
   @media print{
     body{background:#fff}
     .bar,.tip{display:none}
@@ -40,7 +40,7 @@
     link('ja', false, '🇯🇵 日本語') + link('es', false, '🇪🇸 スペイン語') +
     link('ja', true, '🇯🇵 答え') + link('es', true, '🇪🇸 答え') +
     `<button class="print" onclick="print()">🖨️ 印刷する</button>`;
-  document.getElementById('tip').textContent = 'A4たて・2まいです。印刷の画面で「背景のグラフィック」をオンにすると色もつきます（白黒でもOK）。';
+  document.getElementById('tip').textContent = 'B4たて・2まいです。印刷の画面で「背景のグラフィック」をオンにすると色もつきます（白黒でもOK）。';
   document.getElementById('sheet').innerHTML = renderSheet({ lang, ans, tap: false });
 </script>
 </body>
