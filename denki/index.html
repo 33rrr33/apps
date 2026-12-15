@@ -124,6 +124,28 @@
   .notelist .m{color:var(--es);font-size:.92rem}
   .hidden{display:none}
 
+  /* iPad 横向き（よこ長の画面） */
+  @media (orientation:landscape) and (min-width:900px){
+    body{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+    .wrap{max-width:1280px}
+    .top{display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 6px}
+    header{padding:0 4px;flex:0 0 auto}
+    .tabs{flex:1;margin:0;padding:0;position:static}
+    .tabs button{padding:7px 6px;display:flex;align-items:center;justify-content:center;gap:8px}
+    .tabs button small{display:inline}
+    .tools{margin-bottom:6px}
+    #reader .hint{position:absolute;opacity:0;pointer-events:none}
+    #reader .tools::after{content:"下線のことばを タップ ／ Toca las palabras subrayadas";
+      font-size:.78rem;color:var(--sub);margin-left:auto}
+    body.tate #text{height:calc(100vh - 170px);height:calc(100dvh - 170px);min-height:300px}
+    body.tate #reader .card{margin-bottom:4px}
+    .tatehint{margin:0}
+    #steps{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+    body.tate #final{height:calc(100dvh - 260px);min-height:320px}
+    #pop{left:12px;right:auto;width:min(560px,48vw);padding-left:0;padding-right:0}
+    #pop .big{font-size:1.7rem}
+  }
+
   @media print{
     body{padding:0;background:#fff}
     header,.tabs,.no-print,#pop{display:none!important}
@@ -133,6 +155,7 @@
 </head>
 <body>
 <div class="wrap">
+  <div class="top">
   <header>
     <a class="home" href="../" aria-label="アプリ一覧へ">←</a>
     <h1>伝記よみサポート<small>Leer la biografía con ayuda ／ やなせたかし</small></h1>
@@ -143,6 +166,7 @@
     <button data-tab="kanso">✏️ 感想を書く<small>Escribir</small></button>
     <button data-tab="note">📒 ことばノート<small>Mis palabras</small></button>
   </nav>
+  </div>
 
   <!-- よむ -->
   <section id="tab-read">
