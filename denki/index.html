@@ -24,11 +24,11 @@
     --shadow:0 2px 14px rgba(0,0,0,.35);
   }}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;padding:0 14px calc(120px + env(safe-area-inset-bottom));
+  body{margin:0;padding:0 14px calc(16px + env(safe-area-inset-bottom));
     padding-top:env(safe-area-inset-top);
     font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;
     background:var(--bg);color:var(--ink);line-height:1.6;-webkit-text-size-adjust:100%}
-  .wrap{max-width:760px;margin:0 auto}
+  .wrap{max-width:760px;margin:0 auto;padding-top:12px}
   header{padding:18px 4px 8px;display:flex;align-items:center;gap:10px}
   header a.home{color:var(--sub);text-decoration:none;font-size:1.3rem}
   header h1{font-size:1.15rem;margin:0;flex:1}
@@ -46,6 +46,9 @@
   .chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;
     padding:18px 16px;box-shadow:var(--shadow);margin-bottom:14px}
+  [hidden]{display:none!important}
+  .teacher{text-align:right;margin:4px 0 0}
+  .linkbtn{border:none;background:none;color:var(--sub);font-size:.72rem;font-family:inherit;text-decoration:underline;cursor:pointer;padding:4px}
   .hint{color:var(--sub);font-size:.82rem;margin:0 0 6px}
   .es{color:var(--es)}
 
@@ -61,7 +64,7 @@
   .w.seen{border-bottom-color:#8bbf8b}
   /* 縦書き */
   body.tate #text{writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl;width:100%;max-width:100%;
-    height:calc(100vh - 330px);height:calc(100dvh - 330px);min-height:380px;
+    height:calc(100vh - 110px);height:calc(100dvh - 110px);min-height:380px;
     overflow-x:auto;overflow-y:hidden;line-height:2.1;padding-bottom:4px;
     -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
   body.tate #text h2{margin:0 0 0 .3em}
@@ -137,7 +140,7 @@
     #reader .hint{position:absolute;opacity:0;pointer-events:none}
     #reader .tools::after{content:"下線のことばを タップ ／ Toca las palabras subrayadas";
       font-size:.78rem;color:var(--sub);margin-left:auto}
-    body.tate #text{height:calc(100vh - 170px);height:calc(100dvh - 170px);min-height:300px}
+    body.tate #text{height:calc(100vh - 90px);height:calc(100dvh - 90px);min-height:300px}
     body.tate #reader .card{margin-bottom:4px}
     .tatehint{margin:0}
     #steps{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
@@ -155,7 +158,8 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="top">
+  <!-- 上のボタン類は、シンプルにするためにかくしている -->
+  <div class="top" hidden>
   <header>
     <a class="home" href="../" aria-label="アプリ一覧へ">←</a>
     <h1>伝記よみサポート<small>Leer la biografía con ayuda ／ やなせたかし</small></h1>
@@ -184,17 +188,17 @@
     </div>
 
     <div id="reader" class="hidden">
-      <div class="tools no-print">
+      <div class="tools no-print" hidden>
         <button class="chip on" id="tateBtn">縦書き</button>
         <button class="chip on" id="furiBtn">ふりがな あり</button>
         <button class="chip" id="smaller">A−</button>
         <button class="chip" id="bigger">A＋</button>
-        <button class="chip" id="editText" style="margin-left:auto">本文を入れなおす</button>
       </div>
-      <p class="hint no-print">下線のあることばを タップすると、よみかた と スペイン語 が出て、日本語とスペイン語の 声でも 読みます。<br>
+      <p class="hint no-print" hidden>下線のあることばを タップすると、よみかた と スペイン語 が出て、日本語とスペイン語の 声でも 読みます。<br>
         <span class="es">Toca las palabras subrayadas: verás y oirás cómo se leen en japonés y qué significan en español.</span></p>
       <div class="card"><div id="text"></div></div>
       <p class="tatehint no-print">← 左へ スクロールして 読もう（Desliza hacia la izquierda）</p>
+      <p class="teacher no-print"><button id="editText" class="linkbtn">本文を入れなおす（先生用）</button></p>
     </div>
   </section>
 
@@ -872,10 +876,10 @@ const furiBtn = document.getElementById('furiBtn');
 function toStart() { const el = document.getElementById('text'); el.scrollLeft = 1e6; el.scrollTop = 0; }
 const tateBtn = document.getElementById('tateBtn');
 function applyView() {
-  const tate = store.tate !== false;
+  const tate = true;  // いつも縦書き
   document.body.classList.toggle('tate', tate);
   tateBtn.textContent = tate ? '縦書き' : '横書き';
-  document.body.classList.toggle('nofuri', store.furi === false);
+  document.body.classList.toggle('nofuri', false);  // いつもふりがなあり
   furiBtn.classList.toggle('on', store.furi !== false);
   furiBtn.textContent = store.furi === false ? 'ふりがな なし' : 'ふりがな あり';
   document.documentElement.style.setProperty('--fs', (store.fs || 20) + 'px');
