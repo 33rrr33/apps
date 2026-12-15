@@ -1387,6 +1387,24 @@
     "format": "13秒1ネタ",
     "first_frame": "超拡大＋赤丸",
     "note": "手持ち実写版はユーザー返事なしのため見送り、従来型で予約"
+   },
+   "2026-12-18T12:00": {
+    "kind": "short",
+    "series_key": "b20261217_first",
+    "theme": "iPhone爆速神操作",
+    "num": 2,
+    "disp_num": 27,
+    "episode": "episodes/b20261217_first/ep02_battery_health.py",
+    "id": "2vwJ3d2wPBQ",
+    "title": "電池がすぐ減る人、交換どきか分かる… #Shorts",
+    "made": "2026-12-16",
+    "comment": "あなたの「最大容量」は何％でしたか？👇数字だけでOK、コメントしてね！フォローしておくと電池が長持ちする設定が毎日届きます",
+    "comment_posted": false,
+    "layout": "rec",
+    "publish_at": "2026-12-18T12:00:00+09:00",
+    "hook_type": "煽り型",
+    "format": "13秒1ネタ",
+    "first_frame": "超拡大＋赤丸"
    }
   },
   "parked": []
