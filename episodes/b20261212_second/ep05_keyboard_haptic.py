@@ -14,10 +14,10 @@ NUM, SLUG = 5, "keyboard_haptic"
 NEXT = "次も電池の設定"
 SCREEN_CROP = (0, 40, 400, 760)
 DURATION, END_CARD = 12.0, False
-TAGS = {"length": "12秒1ネタ", "layout": "手持ち実写フック＋画面録画風", "hook_type": "煽り型", "title_type": "…止め",
-        "topic_kind": "電池", "first_frame": "実写の手＋画面に結論"}
+TAGS = {"length": "12秒1ネタ", "layout": "画面録画風", "hook_type": "煽り型", "title_type": "…止め",
+        "topic_kind": "電池", "first_frame": "超拡大＋赤丸"}
 LAYOUT, FOCUS_Y, CAPTION_Y = "rec", 400, 1260
-HOOK_STYLE = "hand"
+HOOK_STYLE = ""  # 12/15夜：ユーザー返事なし→PLAYBOOKどおり従来型で予約（手持ち版は commit e13154a）
 HOOK = "打つたびブルッ…\n{電池}に影響あり！"
 HOOK_SPOKEN = "文字を打つたびブルッとする人、電池に影響するかも！"
 TELOPS = [("b1", "設定 →\n[サウンドと触覚]"), ("b2", "[キーボードの\nフィードバック]"), ("b3", "[触覚]をオフ")]
@@ -52,7 +52,7 @@ def keys(ps, y, t):
     # 小さなキーボード＋振動の波線（打つたびブルッ）
     d = ImageDraw.Draw(ps)
     for r, n in enumerate((10, 9, 7)):
-        kw = 30
+        kw = 25
         x0 = BW / 2 - n * (kw + 4) / 2
         for i in range(n):
             x = x0 + i * (kw + 4)
@@ -61,7 +61,7 @@ def keys(ps, y, t):
     sh = 3 if int(t * 12) % 2 else -3
     for k in (0, 1, 2):
         for sx in (1, -1):
-            cx = BW / 2 + sx * (150 + k * 16)
+            cx = BW / 2 + sx * (148 + k * 12)
             d.arc((cx - 14 + sh, y + 20 - 30 - k * 8, cx + 14 + sh, y + 20 + 30 + k * 8), 300 if sx > 0 else 120, 60 if sx > 0 else 240, fill=RED, width=5)
 
 def zoom(t, T):
