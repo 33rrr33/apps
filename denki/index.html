@@ -58,6 +58,7 @@
   .w{cursor:pointer;border-bottom:2px dotted #d9b79f;border-radius:3px;padding:0 1px}
   .w:hover{background:var(--accent-soft)}
   .w.sel{background:var(--hit)}
+  #text .reading{background:var(--accent-soft);border-radius:6px}
   .w.seen{border-bottom-color:#8bbf8b}
   /* 縦書き */
   body.tate #text{writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl;width:100%;max-width:100%;
@@ -159,13 +160,15 @@
 
     <div id="reader" class="hidden">
       <div class="tools no-print">
+        <button class="chip" id="readBtn">🔊 読み上げ</button>
+        <button class="chip" id="slowBtn">ふつうの速さ</button>
         <button class="chip on" id="tateBtn">縦書き</button>
         <button class="chip on" id="furiBtn">ふりがな あり</button>
         <button class="chip" id="smaller">A−</button>
         <button class="chip" id="bigger">A＋</button>
         <button class="chip" id="editText" style="margin-left:auto">本文を入れなおす</button>
       </div>
-      <p class="hint no-print">下線のあることばを タップすると、よみかた と スペイン語 が出ます。<br>
+      <p class="hint no-print">下線のあることばを タップすると、よみかた と スペイン語 が出て、声でも読みます。<br>「🔊 読み上げ」で 本文を 読んでくれます。<br>
         <span class="es">Toca las palabras subrayadas para ver cómo se leen y qué significan en español.</span></p>
       <div class="card"><div id="text"></div></div>
       <p class="tatehint no-print">← 左へ スクロールして 読もう（Desliza hacia la izquierda）</p>
@@ -747,6 +750,31 @@ function tokenize(str) {
 // ふりがなだけ（タップなし）
 const furi = str => tokenize(str).map(t => typeof t === 'string' ? esc(t) : ruby(t.key, t.e.r)).join('');
 
+// ---------- 音声 ----------
+// 機械が読みまちがえやすいことば（名前・数字など）は、ふりがなの読みで読ませる
+const SAY_READING = new Set(['柳瀬 嵩','梯 久美子','千尋','陸前高田','本名','四人家族','二さい下','五さい','十八さい',
+  '三十四さい','五十四さい','九十さい','九十二さい','九十四さい','七万本','十回以上','四十キロメートル','一九一九年',
+  '一九三七年','一九四五年八月','四年半ぶり','一日','ひなん所','ようち園','茶がら','上官','末に','後に','数日','三県',
+  '東京高等工芸学校','一年間','二回','一冊','一本だけ','二年半','たった一人','二人','大勢','空腹','行い']);
+const speechText = str => tokenize(str).map(t => typeof t === 'string' ? t
+  : (SAY_READING.has(t.e.w) || t.key.includes('〇') ? t.e.r.replace(/ /g, '') : t.key)).join('')
+  .replace(/[　 ]*──[　 ]*/g, '、').replace(/[　 ]+/g, '、');
+const SPEECH = [];
+let jaVoice = null;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang));
+  jaVoice = vs.find(v => /Kyoko|O-ren|Otoya|Google|Nanami|Haruka/i.test(v.name)) || vs[0] || null;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text, rate, onend) {
+  if (!('speechSynthesis' in window)) { alert('この端末では 音声が使えません'); return null; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ja-JP'; if (jaVoice) u.voice = jaVoice; u.rate = rate;
+  if (onend) { u.onend = onend; u.onerror = onend; }
+  speechSynthesis.speak(u); return u;
+}
+
 function lineHTML(str) {
   return tokenize(str).map(t => typeof t === 'string' ? esc(t)
     : `<span class="w${seen().has(t.e.w) ? ' seen' : ''}" data-w="${esc(t.e.w)}">${ruby(t.key, t.e.r)}</span>`).join('');
@@ -782,16 +810,16 @@ function render() {
   document.getElementById('editText').classList.toggle('hidden', !!BUILTIN);
 
   const lines = raw.split('\n').map(s => s.replace(/\s+$/, '')).filter(s => s.trim());
-  let html = '', idx = 0;
+  let html = '', idx = 0; SPEECH.length = 0; stopRead();
   for (const line of lines) {
     // 1行目＝題名、2行目が短ければ作者名
-    if (idx === 0 && !/^[　\s]/.test(line)) { html += `<h2>${lineHTML(line.trim())}</h2>`; idx++; continue; }
-    if (idx === 1 && line.trim().length <= 12 && !/^[　\s]/.test(line)) { html += `<p class="author">${lineHTML(line.trim())}</p>`; idx++; continue; }
+    if (idx === 0 && !/^[　\s]/.test(line)) { SPEECH.push(speechText(line.trim())); html += `<h2 data-s="${SPEECH.length - 1}">${lineHTML(line.trim())}</h2>`; idx++; continue; }
+    if (idx === 1 && line.trim().length <= 12 && !/^[　\s]/.test(line)) { SPEECH.push(speechText(line.trim())); html += `<p class="author" data-s="${SPEECH.length - 1}">${lineHTML(line.trim())}</p>`; idx++; continue; }
     idx = 2;
     // 1行に段落がつながっているときは「。」「」」のあとの全角スペースで分ける
     const paras = line.split(/(?<=[。」）])　+|　{2,}/).map(s => s.replace(/^[　\s]+/, '')).filter(Boolean);
     const lyric = /^　　/.test(line) && paras.length === 1;
-    for (const p of paras) html += `<p${lyric ? ' class="lyric"' : ''}>${lineHTML(p)}</p>`;
+    for (const p of paras) { SPEECH.push(speechText(p)); html += `<p data-s="${SPEECH.length - 1}"${lyric ? ' class="lyric"' : ''}>${lineHTML(p)}</p>`; }
   }
   document.getElementById('text').innerHTML = html;
   toStart();
@@ -847,6 +875,7 @@ function showWord(w, el) {
   document.getElementById('popEs').textContent = e.es;
   document.getElementById('popBase').textContent = e.base && e.base !== e.w ? 'もとの形（辞書の形）： ' + e.base : '';
   pop.classList.add('show');
+  if (!reading) sayWord();
   if (!store.note.includes(e.w)) {
     store.note.push(e.w); save();
     document.querySelectorAll(`.w[data-w="${CSS.escape(e.w)}"]`).forEach(x => x.classList.add('seen'));
@@ -855,19 +884,51 @@ function showWord(w, el) {
 document.getElementById('text').addEventListener('click', ev => {
   const el = ev.target.closest('.w'); if (el) showWord(el.dataset.w, el);
 });
-document.getElementById('closePop').onclick = () => { pop.classList.remove('show'); if (selEl) selEl.classList.remove('sel'); };
-document.getElementById('speak').onclick = () => {
-  if (!current || !('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(current.r.replace(/ /g, ''));
-  u.lang = 'ja-JP'; u.rate = 0.85; speechSynthesis.speak(u);
-};
+document.getElementById('closePop').onclick = () => { pop.classList.remove('show'); if (selEl) selEl.classList.remove('sel'); selEl = null; };
+function sayWord() {
+  if (!current) return;
+  stopRead(); speechSynthesis.cancel(); say(current.r.replace(/ /g, ''), 0.85);
+}
+document.getElementById('speak').onclick = sayWord;
+
+// 本文の読み上げ（段落ごと）
+let readIdx = -1, reading = false;
+const readBtn = () => document.getElementById('readBtn');
+function markPara(i) {
+  document.querySelectorAll('#text .reading').forEach(x => x.classList.remove('reading'));
+  const el = document.querySelector(`#text [data-s="${i}"]`);
+  if (el) { el.classList.add('reading'); el.scrollIntoView({block: 'nearest', inline: 'center', behavior: 'smooth'}); }
+}
+function readFrom(i) {
+  if (i >= SPEECH.length) { stopRead(); return; }
+  readIdx = i; markPara(i);
+  say(SPEECH[i], store.slow ? 0.75 : 1.0, () => { if (reading && readIdx === i) readFrom(i + 1); });
+}
+function stopRead() {
+  reading = false;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  document.querySelectorAll('#text .reading').forEach(x => x.classList.remove('reading'));
+  const b = document.getElementById('readBtn'); if (b) { b.textContent = '🔊 読み上げ'; b.classList.remove('on'); }
+}
+function startRead() {
+  if (!('speechSynthesis' in window)) { alert('この端末では 音声が使えません'); return; }
+  speechSynthesis.cancel(); pop.classList.remove('show');
+  // ことばを選んでいたら、その段落から読む
+  const from = selEl && selEl.closest('[data-s]') ? +selEl.closest('[data-s]').dataset.s : 0;
+  reading = true; readBtn().textContent = '■ とめる'; readBtn().classList.add('on');
+  readFrom(from);
+}
+document.getElementById('readBtn').onclick = () => reading ? stopRead() : startRead();
+const slowBtn = document.getElementById('slowBtn');
+const showSlow = () => { slowBtn.textContent = store.slow ? 'ゆっくり' : 'ふつうの速さ'; slowBtn.classList.toggle('on', !!store.slow); };
+slowBtn.onclick = () => { store.slow = !store.slow; save(); showSlow(); };
+showSlow();
 
 // ---------- タブ ----------
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
   ['read', 'kanso', 'note'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
-  pop.classList.remove('show');
+  pop.classList.remove('show'); stopRead();
   if (b.dataset.tab === 'note') renderNote();
   if (b.dataset.tab === 'read') toStart();
   scrollTo(0, 0);
