@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>伝記よみサポート やなせたかし</title>
+<meta name="description" content="ことばをタップすると ふりがな と スペイン語 が出る 伝記よみサポート">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c96f3f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="伝記よみ">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../icon-192.png">
+<style>
+  :root{
+    --bg:#f5f2ec;--panel:#fff;--ink:#2f2a24;--sub:#7c7367;--line:#e6ded0;
+    --accent:#c96f3f;--accent-soft:#fbeee4;--hit:#fff3c4;--es:#b5443a;
+    --shadow:0 2px 12px rgba(90,70,40,.08);
+    --fs:20px;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#211d18;--panel:#2c2721;--ink:#f0e9dd;--sub:#a99f90;--line:#3d362d;
+    --accent:#e0895a;--accent-soft:#3a2f26;--hit:#5a4a1c;--es:#f08a7e;
+    --shadow:0 2px 14px rgba(0,0,0,.35);
+  }}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;padding:0 14px calc(120px + env(safe-area-inset-bottom));
+    padding-top:env(safe-area-inset-top);
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.6;-webkit-text-size-adjust:100%}
+  .wrap{max-width:760px;margin:0 auto}
+  header{padding:18px 4px 8px;display:flex;align-items:center;gap:10px}
+  header a.home{color:var(--sub);text-decoration:none;font-size:1.3rem}
+  header h1{font-size:1.15rem;margin:0;flex:1}
+  header h1 small{display:block;font-size:.72rem;color:var(--sub);font-weight:400}
+  .tabs{display:flex;gap:8px;margin:6px 0 12px;position:sticky;top:0;z-index:5;
+    background:var(--bg);padding:8px 0}
+  .tabs button{flex:1;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    border-radius:14px;padding:10px 6px;font-size:1rem;font-weight:700;font-family:inherit;cursor:pointer}
+  .tabs button small{display:block;font-size:.68rem;font-weight:400;color:var(--sub)}
+  .tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .tabs button.on small{color:#ffe9dc}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  .chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;
+    padding:6px 12px;font-size:.85rem;font-family:inherit;cursor:pointer}
+  .chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:18px 16px;box-shadow:var(--shadow);margin-bottom:14px}
+  .hint{color:var(--sub);font-size:.82rem;margin:0 0 6px}
+  .es{color:var(--es)}
+
+  /* 本文 */
+  #text{font-size:var(--fs);line-height:2.35;letter-spacing:.02em}
+  #text h2{font-size:1.35em;margin:0 0 .1em;line-height:2}
+  #text .author{text-align:right;color:var(--sub);margin:0 0 .6em}
+  #text p{margin:0 0 .4em;text-indent:1em}
+  #text p.lyric{text-indent:0;padding-left:2em;color:var(--accent);font-weight:700}
+  .w{cursor:pointer;border-bottom:2px dotted #d9b79f;border-radius:3px;padding:0 1px}
+  .w:hover{background:var(--accent-soft)}
+  .w.sel{background:var(--hit)}
+  .w.seen{border-bottom-color:#8bbf8b}
+  rt{font-size:.5em;color:var(--sub);user-select:none}
+  body.nofuri #text rt{display:none}
+
+  /* ポップアップ */
+  #pop{position:fixed;left:0;right:0;bottom:0;z-index:20;transform:translateY(110%);
+    transition:transform .2s ease;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
+  #pop.show{transform:none}
+  #pop .box{max-width:640px;margin:0 auto;background:var(--panel);border:2px solid var(--accent);
+    border-radius:20px;padding:14px 16px 16px;box-shadow:0 -4px 24px rgba(0,0,0,.18);position:relative}
+  #pop .big{font-size:2rem;line-height:1.9;font-weight:700;margin-right:90px}
+  #pop .big rt{font-size:.45em;color:var(--accent)}
+  #pop .yomi{font-size:1.1rem;margin:0}
+  #pop .yomi b{font-size:1.25rem}
+  #pop .mean{font-size:1.2rem;margin:6px 0 0;color:var(--es);font-weight:700}
+  #pop .base{font-size:.85rem;color:var(--sub);margin:6px 0 0}
+  #pop .btns{position:absolute;top:12px;right:12px;display:flex;gap:6px}
+  #pop .btns button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);
+    background:var(--bg);font-size:1.2rem;cursor:pointer}
+
+  /* 設定（本文の貼り付け） */
+  textarea{width:100%;font-family:inherit;font-size:1rem;line-height:1.7;border:1px solid var(--line);
+    border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);resize:vertical}
+  .btn{display:inline-block;border:none;background:var(--accent);color:#fff;font-weight:700;
+    border-radius:12px;padding:10px 18px;font-size:1rem;font-family:inherit;cursor:pointer}
+  .btn.sub{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+  .note{font-size:.78rem;color:var(--sub);background:var(--bg);border-radius:10px;padding:8px 10px;margin-top:10px}
+
+  /* 感想 */
+  .step h3{margin:0 0 2px;font-size:1.08rem}
+  .step .q{margin:6px 0 2px;font-size:1.02rem;line-height:2.1}
+  .step h3{line-height:2}
+  .starters button{line-height:1.9}
+  .starters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .starters button{border:1px dashed var(--accent);background:var(--accent-soft);color:var(--ink);
+    border-radius:10px;padding:6px 10px;font-size:.9rem;font-family:inherit;cursor:pointer;text-align:left}
+  .wordbank{display:flex;flex-wrap:wrap;gap:8px}
+  .wordbank span{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:.95rem;line-height:1.9}
+  .wordbank span em{font-style:normal;font-size:.75rem;color:var(--es);display:block;line-height:1.2;margin-top:-4px}
+  .count{font-size:.85rem;color:var(--sub);text-align:right;margin-top:4px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+  /* ことばノート */
+  .notelist{list-style:none;margin:0;padding:0}
+  .notelist li{display:flex;gap:10px;align-items:baseline;border-bottom:1px solid var(--line);padding:8px 2px;cursor:pointer}
+  .notelist .jw{font-size:1.2rem;font-weight:700;min-width:7em;line-height:2}
+  .notelist .jw rt{font-size:.5em}
+  .notelist .m{color:var(--es);font-size:.92rem}
+  .hidden{display:none}
+
+  @media print{
+    body{padding:0;background:#fff}
+    header,.tabs,.no-print,#pop{display:none!important}
+    .card{box-shadow:none;border:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="home" href="../" aria-label="アプリ一覧へ">←</a>
+    <h1>伝記よみサポート<small>Leer la biografía con ayuda ／ やなせたかし</small></h1>
+  </header>
+
+  <nav class="tabs no-print">
+    <button data-tab="read" class="on">📖 よむ<small>Leer</small></button>
+    <button data-tab="kanso">✏️ 感想を書く<small>Escribir</small></button>
+    <button data-tab="note">📒 ことばノート<small>Mis palabras</small></button>
+  </nav>
+
+  <!-- よむ -->
+  <section id="tab-read">
+    <div id="setup" class="card hidden">
+      <h3 style="margin:0 0 6px">本文を はりつけてください</h3>
+      <p class="hint es">Pega aquí el texto de la biografía.</p>
+      <textarea id="pasteBox" rows="9" placeholder="ここに教科書の本文をはりつけます"></textarea>
+      <div class="row">
+        <button class="btn" id="saveText">この本文でよむ</button>
+        <button class="btn sub hidden" id="cancelText">やめる</button>
+      </div>
+      <p class="note">（先生へ）教科書の本文には著作権があるため、公開ページには本文を入れていません。
+        この端末に一度はりつけると、ブラウザの中に保存されて、次からはすぐ読めます。
+        ことばの「ふりがな」と「スペイン語」は、アプリに入っています。</p>
+    </div>
+
+    <div id="reader" class="hidden">
+      <div class="tools no-print">
+        <button class="chip on" id="furiBtn">ふりがな あり</button>
+        <button class="chip" id="smaller">A−</button>
+        <button class="chip" id="bigger">A＋</button>
+        <button class="chip" id="editText" style="margin-left:auto">本文を入れなおす</button>
+      </div>
+      <p class="hint no-print">下線のあることばを タップすると、よみかた と スペイン語 が出ます。<br>
+        <span class="es">Toca las palabras subrayadas para ver cómo se leen y qué significan en español.</span></p>
+      <div class="card"><div id="text"></div></div>
+    </div>
+  </section>
+
+  <!-- 感想 -->
+  <section id="tab-kanso" class="hidden">
+    <div class="card">
+      <p style="margin:0 0 4px" class="jf"><b>伝記を読んで、感想を書こう。</b></p>
+      <p class="hint es" style="margin:0">Vamos a escribir lo que piensas sobre la biografía.<br>
+        Si no sabes una palabra en japonés, puedes escribirla en español y luego preguntar a tu profe. 🙂</p>
+    </div>
+    <div id="steps"></div>
+    <div class="card no-print">
+      <h3 style="margin:0 0 6px">感想に使えることば <small class="es">Palabras útiles</small></h3>
+      <div class="wordbank" id="wordbank"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 4px" class="no-print"><span class="jf">まとめて 作文にしよう</span> <small class="es">Junta todo en una redacción</small></h3>
+      <p class="hint no-print jf">ボタンをおすと、①〜⑤が 一つの 文章になります。そのあと 自由に なおしてね。</p>
+      <div class="row no-print"><button class="btn" id="joinBtn">①〜⑤を まとめる</button></div>
+      <h2 style="font-size:1.1rem;margin:14px 0 6px">「やなせたかし ──アンパンマンの勇気」を読んで</h2>
+      <textarea id="final" rows="12" placeholder="ここに 感想文が できます"></textarea>
+      <div class="count" id="finalCount">0 字</div>
+      <div class="row no-print">
+        <button class="btn sub" id="copyBtn">コピー</button>
+        <button class="btn sub" id="printBtn">いんさつ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ことばノート -->
+  <section id="tab-note" class="hidden">
+    <div class="card">
+      <p style="margin:0 0 4px"><b>しらべたことば</b>（タップしたことばが ここにたまります）</p>
+      <p class="hint es">Las palabras que has tocado se guardan aquí para repasar.</p>
+      <ul class="notelist" id="notelist"></ul>
+      <div class="row"><button class="btn sub" id="clearNote">ノートを空にする</button></div>
+    </div>
+  </section>
+</div>
+
+<div id="pop" aria-live="polite">
+  <div class="box">
+    <div class="btns">
+      <button id="speak" aria-label="よみあげ">🔊</button>
+      <button id="closePop" aria-label="とじる">✕</button>
+    </div>
+    <div class="big" id="popBig"></div>
+    <p class="yomi">よみかた：<b id="popYomi"></b></p>
+    <p class="mean">🇪🇸 <span id="popEs"></span></p>
+    <p class="base" id="popBase"></p>
+  </div>
+</div>
+
+<script>
+// 本文（公開ページでは空。先生が端末で貼り付けたものを使う）
+const BUILTIN = "";
+
+// ことば辞書： 本文での形|よみかた|スペイン語|もとの形（あれば）
+const DICT_SRC = `
+二〇一一年|にせんじゅういちねん|el año 2011
+三月十一日|さんがつじゅういちにち|11 de marzo
+東日本大震災|ひがしにほんだいしんさい|el Gran Terremoto del Este de Japón (2011)
+大震災|だいしんさい|gran terremoto
+震災|しんさい|el terremoto (el desastre)
+起こった|おこった|ocurrió, pasó|起こる
+特に|とくに|especialmente
+ゆれ|ゆれ|temblor, sacudida
+強かった|つよかった|era fuerte|強い
+強く|つよく|fuertemente, mucho|強い
+岩手|いわて|Iwate (prefectura de Japón)
+宮城|みやぎ|Miyagi (prefectura de Japón)
+福島|ふくしま|Fukushima (prefectura de Japón)
+三県|さんけん|tres prefecturas
+をはじめ|をはじめ|empezando por, incluyendo
+太平洋沿岸|たいへいようえんがん|la costa del océano Pacífico
+各地|かくち|muchos lugares
+巨大な|きょだいな|enorme, gigante|巨大
+津波|つなみ|tsunami (ola gigante)
+おし寄せた|おしよせた|llegó con mucha fuerza|おし寄せる
+地震|じしん|terremoto
+数日|すうじつ|unos días
+報じられた|ほうじられた|se informó (en las noticias)|報じる
+被災地|ひさいち|zona afectada por el desastre
+被災した|ひさいした|que sufrió el desastre|被災する
+アンパンマンのマーチ|アンパンマンのマーチ|“La marcha de Anpanman” (la canción de Anpanman)
+アンパンマン|アンパンマン|Anpanman (héroe con cabeza de pan dulce)
+やなせたかし|やなせたかし|Takashi Yanase (autor de Anpanman, 1919–2013)
+くり返し|くりかえし|una y otra vez|くり返す
+流れ|ながれ|sonaba (en la radio)|流れる
+合わせて|あわせて|al ritmo de, junto con|合わせる
+ひなん所|ひなんじょ|refugio, albergue para evacuados
+子ども|こども|niño, niña
+大合唱|だいがっしょう|cantar todos juntos en coro
+合唱|がっしょう|cantar en coro
+話しかけた|はなしかけた|le habló|話しかける
+話|はなし|historia, noticia
+心を動かされた|こころをうごかされた|se emocionó (le tocó el corazón)|心を動かす
+心にしまって|こころにしまって|guardarlo dentro del corazón (sin mostrarlo)|心にしまう
+心|こころ|corazón (sentimientos)
+作者|さくしゃ|autor
+うれしい|うれしい|feliz, contento
+生きる|いきる|vivir
+生きて|いきて|vivir|生きる
+生きてきた|いきてきた|había vivido|生きる
+生き残った|いきのこった|sobrevivió|生き残る
+よろこび|よろこび|alegría
+たとえ|たとえ|aunque, incluso si
+胸がつぶれる|むねがつぶれる|sentir el corazón aplastado (mucha tristeza)
+胸|むね|pecho, corazón
+傷ついた|きずついた|herido|傷つく
+傷つく|きずつく|herirse, sufrir|傷つく
+傷|きず|herida
+いたんでも|いたんでも|aunque duela|いたむ
+そんなふうに|そんなふうに|de esa manera, así
+始まる|はじまる|empieza
+始めた|はじめた|empezó|始める
+始めて|はじめて|empezar|始める
+作詞した|さくしした|escribió la letra (de la canción)|作詞する
+歌声|うたごえ|voces que cantan
+歌い|うたい|cantar|歌う
+歌|うた|canción
+九十二さい|きゅうじゅうにさい|92 años de edad
+そろそろ|そろそろ|ya casi, pronto
+仕事|しごと|trabajo
+くらそう|くらそう|vivir (tranquilamente)|くらす
+思っていた|おもっていた|pensaba|思う
+思って|おもって|pensar|思う
+思った|おもった|pensó|思う
+思う|おもう|pensar
+思い切って|おもいきって|decidirse, atreverse
+思いをこめて|おもいをこめて|con todo el deseo, con mucho cariño
+思い|おもい|sentimiento, pensamiento
+自分勝手|じぶんかって|egoísta (hacer solo lo que uno quiere)
+自分|じぶん|uno mismo (él mismo, yo mismo)
+作った|つくった|hizo, creó|作る
+作り|つくり|hacer, crear|作る
+明るい|あかるい|alegre, brillante
+元気づけられて|げんきづけられて|recibir ánimo|元気づける
+元気|げんき|energía, ánimo
+知って|しって|saber, enterarse|知る
+知った|しった|se enteró|知る
+知る|しる|saber, enterarse
+力をふるい起こす|ちからをふるいおこす|sacar fuerzas (animarse a hacer algo)
+力|ちから|fuerza
+何か|なにか|algo
+何度も|なんども|muchas veces
+何|なに|qué
+本名|ほんみょう|nombre verdadero
+柳瀬 嵩|やなせ たかし|Takashi Yanase (su nombre escrito en kanji)
+一九一九年|せんきゅうひゃくじゅうきゅうねん|el año 1919
+東京高等工芸学校|とうきょうこうとうこうげいがっこう|Escuela Superior de Artes Industriales de Tokio
+東京|とうきょう|Tokio
+生まれた|うまれた|nació|生まれる
+両親|りょうしん|los padres (papá y mamá)
+二さい下|にさいした|dos años menor
+弟|おとうと|hermano menor
+四人家族|よにんかぞく|familia de cuatro personas
+五さい|ごさい|5 años de edad
+新聞記者|しんぶんきしゃ|periodista
+新聞社|しんぶんしゃ|periódico (la empresa)
+新聞|しんぶん|periódico
+父親|ちちおや|padre
+母親|ははおや|madre
+病死|びょうし|morir por una enfermedad
+はなれ|はなれ|separarse|はなれる
+高知県|こうちけん|prefectura de Kochi (en la isla de Shikoku)
+高知|こうち|Kochi (lugar de Japón)
+おじさん|おじさん|tío
+おばさん|おばさん|tía
+おじ|おじ|tío
+おば|おば|tía
+夫婦|ふうふ|matrimonio (marido y mujer)
+のもとに|のもとに|a casa de, con (alguien)
+をもとに|をもとに|basándose en
+引き取られる|ひきとられる|ser acogido (vivir con otra familia que te cuida)|引き取る
+二人|ふたり|dos personas
+本当|ほんとう|de verdad, verdadero
+かわいがって|かわいがって|querer, tratar con cariño|かわいがる
+しかし|しかし|pero, sin embargo
+どこか|どこか|de alguna manera, un poco
+えんりょ|えんりょ|no atreverse (por timidez o por respeto)
+気持ち|きもち|sentimiento
+どうしても|どうしても|por más que lo intente
+すなお|すなお|sincero, natural (mostrar lo que sientes)
+よくしてくれる|よくしてくれる|me tratan bien
+さびしさ|さびしさ|soledad
+さびしい|さびしい|solo, triste (sentirse solo)
+なぜ|なぜ|por qué
+千尋|ちひろ|Chihiro (nombre del hermano menor)
+打ち明ける|うちあける|contar lo que sientes, abrirte a alguien
+中学校|ちゅうがっこう|escuela secundaria
+進む|すすむ|avanzar, pasar a
+内気|うちき|tímido
+少年|しょうねん|chico, muchacho
+救った|すくった|salvó|救う
+絵をかく|えをかく|dibujar
+絵本|えほん|libro ilustrado (cuento con dibujos)
+絵|え|dibujo, pintura
+夢中|むちゅう|absorto (tan concentrado que olvidas todo)
+わすれる|わすれる|olvidar
+いつしか|いつしか|sin darse cuenta, con el tiempo
+将来|しょうらい|futuro
+まんが家|まんがか|dibujante de manga
+夢|ゆめ|sueño
+いだく|いだく|tener (un sueño o deseo)
+本格的|ほんかくてき|en serio, de verdad
+美術|びじゅつ|arte, bellas artes
+勉強|べんきょう|estudio
+上京|じょうきょう|ir a vivir a Tokio
+入学|にゅうがく|entrar en una escuela
+一九三七年|せんきゅうひゃくさんじゅうななねん|el año 1937
+十八さい|じゅうはっさい|18 años de edad
+直後|ちょくご|justo después
+直前|ちょくぜん|justo antes
+日本中|にほんじゅう|en todo Japón
+日本|にほん|Japón
+中国大陸|ちゅうごくたいりく|China continental
+中国|ちゅうごく|China
+戦争|せんそう|guerra
+学生生活|がくせいせいかつ|vida de estudiante
+大学生|だいがくせい|estudiante universitario
+自由|じゆう|libre, libertad
+充実|じゅうじつ|pleno (lleno de cosas buenas)
+卒業後|そつぎょうご|después de graduarse
+デザイナー|デザイナー|diseñador
+製薬会社|せいやくがいしゃ|empresa farmacéutica (que hace medicinas)
+就職|しゅうしょく|empezar a trabajar en una empresa
+会社|かいしゃ|empresa
+一年間|いちねんかん|durante un año
+徴兵|ちょうへい|ser llamado obligatoriamente al ejército
+戦場|せんじょう|campo de batalla
+行く|いく|ir
+一日|いちにち|un día
+四十キロメートル|よんじゅっキロメートル|40 kilómetros
+きょり|きょり|distancia
+歩いて|あるいて|caminando|歩く
+移動|いどう|moverse, trasladarse
+マラリア|マラリア|malaria (enfermedad con fiebre)
+高熱|こうねつ|fiebre alta
+出した|だした|tuvo (fiebre), sacó|出す
+出ない|でない|no sale (no aparece)|出る
+出なくても|でなくても|aunque no tuviera (éxito)|出る
+さまざまな|さまざまな|varios, muchos tipos de
+苦しいめにあった|くるしいめにあった|pasó momentos muy duros
+苦しい|くるしい|duro, doloroso
+苦しさ|くるしさ|sufrimiento
+最も|もっとも|lo más
+最初|さいしょ|al principio
+つらかった|つらかった|fue duro, fue triste|つらい
+つらい|つらい|duro, doloroso
+食べる物|たべるもの|comida
+食べ物|たべもの|comida
+食べさせる|たべさせる|dar de comer|食べる
+食べた|たべた|comió|食べる
+食べて|たべて|comer|食べる
+はげしく|はげしく|intenso, fuerte|はげしい
+につれて|につれて|a medida que
+食料|しょくりょう|alimentos
+不足|ふそく|falta, escasez (no hay suficiente)
+食事|しょくじ|comida (desayuno, almuerzo, cena)
+朝|あさ|mañana
+晩|ばん|noche
+二回|にかい|dos veces
+米|こめ|arroz
+ほんの少し|ほんのすこし|muy poquito
+少し|すこし|un poco
+入っていない|はいっていない|no tiene dentro|入る
+うすい|うすい|aguado, ligero
+おかゆ|おかゆ|gachas de arroz (arroz cocido con mucha agua)
+わかい|わかい|joven
+兵隊|へいたい|soldados
+空腹|くうふく|hambre (estómago vacío)
+たえられず|たえられず|no poder aguantar|たえる
+たえて|たえて|resistir, aguantar|たえる
+道ばた|みちばた|borde del camino
+生えて|はえて|crecer (las plantas)|生える
+雑草|ざっそう|malas hierbas
+ゆでて|ゆでて|hervir (en agua)|ゆでる
+タンポポ|タンポポ|diente de león (flor amarilla)
+上官|じょうかん|superior (jefe en el ejército)
+飲んだ|のんだ|bebió|飲む
+お茶|おちゃ|té
+茶がら|ちゃがら|hojas de té ya usadas
+まずい|まずい|que sabe mal
+うえる|うえる|pasar mucha hambre
+うえて|うえて|pasar mucha hambre|うえる
+まし|まし|mejor (menos malo)
+アメリカ|アメリカ|Estados Unidos
+イギリス|イギリス|Reino Unido (Inglaterra)
+一九四五年八月|せんきゅうひゃくよんじゅうごねんはちがつ|agosto de 1945
+敗戦|はいせん|perder la guerra
+むかえた|むかえた|llegó (ese momento)|むかえる
+四年半ぶり|よねんはんぶり|después de cuatro años y medio
+帰って|かえって|volver|帰る
+もどり|もどり|volver|もどる
+戦死|せんし|morir en la guerra
+戦後|せんご|después de la guerra
+戦う|たたかう|luchar, pelear
+助け合って|たすけあって|ayudándose unos a otros|助け合う
+助けたい|たすけたい|querer ayudar|助ける
+助けよう|たすけよう|intentar ayudar|助ける
+助ける|たすける|ayudar
+たった一人|たったひとり|el único, solo uno
+失った|うしなった|perdió|失う
+悲しみ|かなしみ|tristeza
+考え続けた|かんがえつづけた|siguió pensando|考え続ける
+考えぬいた|かんがえぬいた|pensó muchísimo, a fondo|考えぬく
+考えた|かんがえた|pensó|考える
+死に|しに|morir|死ぬ
+死んでしまう|しんでしまう|morir|死ぬ
+墓|はか|tumba
+前|まえ|delante
+立って|たって|estar de pie|立つ
+いったい|いったい|(para preguntar con fuerza) ¿de verdad...?
+君|きみ|tú
+代わり|かわり|en lugar de
+終わって|おわって|terminar|終わる
+頭|あたま|cabeza
+正義|せいぎ|justicia (lo que es bueno y correcto)
+問い|とい|pregunta
+国|くに|país
+正しい|ただしい|correcto, justo
+結局|けっきょく|al final
+殺し合い|ころしあい|matarse unos a otros
+人を殺す|ひとをころす|matar a personas
+りくつ|りくつ|razón, excusa
+この世|このよ|este mundo
+世の中|よのなか|la sociedad, el mundo
+世界中|せかいじゅう|en todo el mundo
+世代|せだい|generación (edad)
+はば広い|はばひろい|amplio (de todo tipo)
+むなしすぎる|むなしすぎる|demasiado vacío, sin sentido|むなしい
+貧しく|まずしく|pobre|貧しい
+着る物|きるもの|ropa
+あちこち|あちこち|aquí y allá
+空襲|くうしゅう|bombardeo desde aviones
+焼けあと|やけあと|ruinas de lo que se quemó
+残って|のこって|quedar|残る
+生活|せいかつ|vida (de cada día)
+廃品回収|はいひんかいしゅう|recoger cosas viejas para reciclar
+ある日|あるひ|un día
+おさない|おさない|pequeño (de poca edad)
+兄弟|きょうだい|hermanos
+おにぎり|おにぎり|bola de arroz
+分け合って|わけあって|compartir|分け合う
+分けて|わけて|dar una parte, repartir|分ける
+分ける|わける|dar una parte, repartir
+見た|みた|vio|見る
+見て|みて|ver|見る
+服|ふく|ropa
+よごれて|よごれて|sucio|よごれる
+幸せ|しあわせ|feliz, felicidad
+笑って|わらって|sonreír, reír|笑う
+えがお|えがお|sonrisa (cara sonriente)
+はっとした|はっとした|se dio cuenta de repente
+おなかがすいている|おなかがすいている|tener hambre
+生かす|いかす|mantener con vida, dar vida
+命|いのち|vida
+おうえん|おうえん|apoyar, animar
+気がついた|きがついた|se dio cuenta|気がつく
+気がつく|きがつく|darse cuenta
+今|いま|ahora
+はず|はず|debería (ser)
+落ち着く|おちつく|calmarse, estar tranquilo
+働く|はたらく|trabajar
+働いて|はたらいて|trabajar|働く
+よみがえって|よみがえって|revivir, volver (a la mente)|よみがえる
+もう一度|もういちど|otra vez
+デザイン|デザイン|diseño
+出版社|しゅっぱんしゃ|editorial (empresa que hace libros)
+出版|しゅっぱん|publicar (un libro)
+作品|さくひん|obra (dibujo, cuento…)
+送り続けた|おくりつづけた|siguió enviando|送り続ける
+ようやく|ようやく|por fin
+独立|どくりつ|independiente (trabajar por su cuenta)
+三十四さい|さんじゅうよんさい|34 años de edad
+なかなか|なかなか|(con “no”) no… fácilmente
+ヒット作|ヒットさく|obra de mucho éxito
+注文|ちゅうもん|encargo, pedido
+来ない|こない|no viene|来る
+たのまれる|たのまれる|que se lo piden|たのむ
+コンサート|コンサート|concierto
+台本|だいほん|guion
+ミュージカル|ミュージカル|musical (obra de teatro con canciones)
+ぶたい装置|ぶたいそうち|decorado del escenario
+映画|えいが|película
+批評|ひひょう|crítica (opinión sobre una obra)
+才能|さいのう|talento
+時には|ときには|a veces
+時間|じかん|tiempo
+自信|じしん|confianza en uno mismo
+なくしかけた|なくしかけた|casi perdió|なくす
+決して|けっして|nunca (con “no”)
+手をぬかなかった|てをぬかなかった|no lo hizo a medias (siempre trabajó con cuidado)|手をぬく
+五十四さい|ごじゅうよんさい|54 años de edad
+一冊|いっさつ|un libro (contador de libros)
+タイトル|タイトル|título
+後に|のちに|más tarde
+その後|そのご|después de eso
+人気者|にんきもの|persona muy querida, popular
+人気|にんき|popularidad
+誕生|たんじょう|nacimiento
+ヒーロー|ヒーロー|héroe
+ちがっていた|ちがっていた|era diferente|ちがう
+顔|かお|cara
+ぬれた|ぬれた|mojado|ぬれる
+かっこいい|かっこいい|chulo, guay
+武器|ぶき|arma
+持って|もって|tener, llevar|持つ
+こまった|こまった|en apuros (que tiene problemas)|こまる
+真っ先に|まっさきに|el primero, antes que nadie
+かけつける|かけつける|ir corriendo (a ayudar)
+あたえる|あたえる|dar
+経験|けいけん|experiencia
+末に|すえに|al final de, después de
+生み出した|うみだした|creó|生み出す
+主人公|しゅじんこう|protagonista
+大人|おとな|adultos
+評判|ひょうばん|lo que la gente opina, fama
+悪かった|わるかった|era malo|悪い
+ざんこく|ざんこく|cruel
+行い|おこない|hacer, practicar|行う
+かくご|かくご|estar preparado (para algo difícil)
+信念|しんねん|lo que crees firmemente, convicción
+いじめられている|いじめられている|sufrir acoso (bullying)|いじめる
+いじめられる|いじめられる|sufrir acoso (bullying)|いじめる
+かばったら|かばったら|si defiendes (a alguien)|かばう
+勇気|ゆうき|valor, valentía
+わいてくる|わいてくる|surgir, brotar (un sentimiento)|わく
+かき続けた|かきつづけた|siguió dibujando|かき続ける
+ようち園|ようちえん|educación infantil (escuela de 3 a 6 años)
+保育所|ほいくしょ|guardería
+先生|せんせい|maestro, maestra
+大好き|だいすき|encantar, gustar mucho
+ぼろぼろ|ぼろぼろ|muy gastado, roto
+読んで|よんで|leer|読む
+声をかけられる|こえをかけられる|que alguien te hable o te diga algo|声をかける
+増えてきた|ふえてきた|fue aumentando|増える
+いつのまにか|いつのまにか|sin darse cuenta
+伝わって|つたわって|llegar (un mensaje o sentimiento)|伝わる
+伝えられる|つたえられる|ser informado, transmitido|伝える
+テレビアニメ|テレビアニメ|dibujos animados de la tele
+テレビ|テレビ|televisión
+愛される|あいされる|ser querido|愛する
+成長|せいちょう|crecer
+一生けんめい|いっしょうけんめい|con todo su esfuerzo
+九十さい|きゅうじゅっさい|90 años de edad
+過ぎて|すぎて|pasar (más de)|過ぎる
+病気|びょうき|enfermedad
+入院|にゅういん|quedarse en el hospital
+手術|しゅじゅつ|operación (en el hospital)
+回数|かいすう|número de veces
+十回以上|じゅっかいいじょう|más de diez veces
+人たち|ひとたち|personas, gente
+人々|ひとびと|la gente
+人|ひと|persona
+様子|ようす|situación, cómo estaban
+寒い|さむい|frío
+中|なか|dentro, en medio de
+水|みず|agua
+列|れつ|fila
+きちんと|きちんと|bien, ordenadamente
+ならび|ならび|hacer fila|ならぶ
+お先にどうぞ|おさきにどうぞ|“Pase usted primero, por favor”
+ゆずり合う|ゆずりあう|cederse el turno unos a otros
+肉親|にくしん|familiares (padres, hermanos…)
+友人|ゆうじん|amigos
+どんなにか|どんなにか|cuánto, muchísimo
+たがいに|たがいに|unos a otros
+はげまし合い|はげましあい|animarse unos a otros|はげまし合う
+はげまし続けた|はげましつづけた|siguió animando|はげまし続ける
+他の人|ほかのひと|otras personas
+大勢|おおぜい|mucha gente
+七万本|ななまんぼん|70 000 (árboles)
+一本だけ|いっぽんだけ|solo uno
+陸前高田|りくぜんたかた|Rikuzentakata (ciudad de Iwate)
+松の木|まつのき|pino (árbol)
+テーマ|テーマ|tema
+ポスター|ポスター|póster, cartel
+病院|びょういん|hospital
+とどけた|とどけた|llevó, entregó|とどける
+復興|ふっこう|reconstrucción (volver a levantar la ciudad)
+あとだらけ|あとだらけ|lleno de cicatrices
+体力|たいりょく|fuerza física
+体|からだ|cuerpo
+落ちて|おちて|bajar|落ちる
+共に|ともに|junto con
+二年半|にねんはん|dos años y medio
+二〇一三年十月十三日|にせんじゅうさんねんじゅうがつじゅうさんにち|13 de octubre de 2013
+九十四さい|きゅうじゅうよんさい|94 años de edad
+なくなった|なくなった|murió (forma educada)|なくなる
+物語|ものがたり|cuento, historia
+梯 久美子|かけはし くみこ|Kumiko Kakehashi (autora de este texto)
+だが|だが|pero
+伝記|でんき|biografía (historia de la vida de una persona real)
+感想|かんそう|lo que piensas o sientes (opinión)
+場面|ばめん|escena
+体験|たいけん|experiencia (algo que viviste)
+大切|たいせつ|importante
+書こう|かこう|vamos a escribir|書く
+文章|ぶんしょう|texto
+作文|さくぶん|redacción
+けれども|けれども|sin embargo
+それでも|それでも|aun así
+すると|すると|entonces
+`;
+
+// 感想文の手順
+const STEPS = [
+  {t:'① いちばん心にのこったところ', tes:'La parte que más te impresionó',
+   q:'どの場面が いちばん 心に のこりましたか？', qes:'¿Qué escena recuerdas más?',
+   s:['わたしが いちばん 心に のこったのは、','という場面です。','たかしが 〜ところが 心に のこりました。']},
+  {t:'② どうして そう思ったか', tes:'¿Por qué?',
+   q:'どうして そこが 心に のこったのですか？', qes:'¿Por qué te impresionó esa parte?',
+   s:['なぜなら、','と思ったからです。','わたしは びっくりしました。']},
+  {t:'③ やなせたかしさんの すごいところ', tes:'Lo admirable de Takashi Yanase',
+   q:'やなせたかしさんの どんなところが すごいと思いましたか？', qes:'¿Qué te parece admirable de él?',
+   s:['やなせさんは、','ところが すごいと思いました。','どんなに つらくても、']},
+  {t:'④ 自分と くらべて', tes:'Compáralo contigo',
+   q:'自分の 生活や 体験と くらべて、にているところ・ちがうところは ありますか？',
+   qes:'¿Hay algo parecido o diferente a tu vida? (Por ejemplo: vivir en España y en Japón, ayudar a alguien…)',
+   s:['わたしも ','したことが あります。','わたしだったら、','スペインでは、']},
+  {t:'⑤ これからの 自分', tes:'A partir de ahora',
+   q:'この伝記を 読んで、これから どうしたいと 思いましたか？', qes:'Después de leer, ¿qué quieres hacer a partir de ahora?',
+   s:['この伝記を 読んで、','ことが 大切だと 思いました。','わたしも これから ','したいです。']},
+];
+const BANK = [
+  ['勇気','ゆうき','valentía'],['正義','せいぎ','justicia'],['思いやり','おもいやり','pensar en los demás'],
+  ['やさしさ','やさしさ','bondad'],['あきらめない','あきらめない','no rendirse'],['感動した','かんどうした','me emocioné'],
+  ['尊敬する','そんけいする','admirar, respetar'],['心にのこった','こころにのこった','se me quedó en el corazón'],
+  ['おどろいた','おどろいた','me sorprendí'],['自分だったら','じぶんだったら','si fuera yo'],
+  ['助け合う','たすけあう','ayudarse'],['命','いのち','vida'],
+];
+
+// ---------- 辞書づくり ----------
+const DICT = new Map(); let MAXLEN = 1;
+DICT_SRC.trim().split('\n').forEach(line => {
+  line = line.trim(); if (!line) return;
+  const [w, r, es, base] = line.split('|');
+  const e = {w, r, es, base: base || ''};
+  const add = k => { if (!DICT.has(k)) { DICT.set(k, e); MAXLEN = Math.max(MAXLEN, k.length); } };
+  add(w);
+  if (w.includes(' ')) add(w.replace(/ /g, '　'));
+});
+
+const KANJI = /[㐀-鿿々〆〇ヶ]/;
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// 漢字の部分だけにふりがなをつける
+function ruby(surface, reading) {
+  if (!KANJI.test(surface)) return esc(surface);
+  const segs = surface.match(/[㐀-鿿々〆〇ヶ]+|[^㐀-鿿々〆〇ヶ]+/g);
+  const pat = '^' + segs.map(s => KANJI.test(s[0]) ? '(.+?)' : '(' + reEsc(s).replace(/[ 　]/g, '[ 　]') + ')').join('') + '$';
+  const m = reading.match(new RegExp(pat));
+  if (!m) return `<ruby>${esc(surface)}<rt>${esc(reading)}</rt></ruby>`;
+  return segs.map((s, i) => KANJI.test(s[0]) ? `<ruby>${esc(s)}<rt>${esc(m[i + 1])}</rt></ruby>` : esc(s)).join('');
+}
+
+// 文字列 → ことばに分ける（長い順に辞書をさがす）
+function tokenize(str) {
+  const out = []; let buf = '', i = 0;
+  while (i < str.length) {
+    let hit = null;
+    for (let L = Math.min(MAXLEN, str.length - i); L > 0; L--) {
+      const k = str.substr(i, L);
+      if (DICT.has(k)) { hit = {key: k, e: DICT.get(k)}; break; }
+    }
+    if (hit) { if (buf) { out.push(buf); buf = ''; } out.push(hit); i += hit.key.length; }
+    else { buf += str[i]; i++; }
+  }
+  if (buf) out.push(buf);
+  return out;
+}
+
+// ふりがなだけ（タップなし）
+const furi = str => tokenize(str).map(t => typeof t === 'string' ? esc(t) : ruby(t.key, t.e.r)).join('');
+
+function lineHTML(str) {
+  return tokenize(str).map(t => typeof t === 'string' ? esc(t)
+    : `<span class="w${seen().has(t.e.w) ? ' seen' : ''}" data-w="${esc(t.e.w)}">${ruby(t.key, t.e.r)}</span>`).join('');
+}
+
+// ---------- 保存 ----------
+const KEY = 'denki-yanase-v1';
+const store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+store.note = store.note || [];
+store.ans = store.ans || [];
+const seen = () => new Set(store.note);
+
+// ---------- 本文の表示 ----------
+function cleanText(raw) {
+  let t = raw.replace(/\r/g, '').trim();
+  // 同じ本文を何回か貼ってしまったときは1回分だけにする
+  const first = t.split('\n')[0].trim();
+  if (first.length >= 4) {
+    const again = t.indexOf(first, first.length);
+    if (again > 0) t = t.slice(0, again).trim();
+  }
+  return t;
+}
+
+function render() {
+  const raw = BUILTIN || store.text || '';
+  const setup = document.getElementById('setup'), reader = document.getElementById('reader');
+  if (!raw) { setup.classList.remove('hidden'); reader.classList.add('hidden'); return; }
+  setup.classList.add('hidden'); reader.classList.remove('hidden');
+  document.getElementById('editText').classList.toggle('hidden', !!BUILTIN);
+
+  const lines = raw.split('\n').map(s => s.replace(/\s+$/, '')).filter(s => s.trim());
+  let html = '', idx = 0;
+  for (const line of lines) {
+    // 1行目＝題名、2行目が短ければ作者名
+    if (idx === 0 && !/^[　\s]/.test(line)) { html += `<h2>${lineHTML(line.trim())}</h2>`; idx++; continue; }
+    if (idx === 1 && line.trim().length <= 12 && !/^[　\s]/.test(line)) { html += `<p class="author">${lineHTML(line.trim())}</p>`; idx++; continue; }
+    idx = 2;
+    // 1行に段落がつながっているときは「。」「」」のあとの全角スペースで分ける
+    const paras = line.split(/(?<=[。」）])　+|　{2,}/).map(s => s.replace(/^[　\s]+/, '')).filter(Boolean);
+    const lyric = /^　　/.test(line) && paras.length === 1;
+    for (const p of paras) html += `<p${lyric ? ' class="lyric"' : ''}>${lineHTML(p)}</p>`;
+  }
+  document.getElementById('text').innerHTML = html;
+}
+
+document.getElementById('saveText').onclick = () => {
+  const v = cleanText(document.getElementById('pasteBox').value);
+  if (!v) { alert('本文をはりつけてください'); return; }
+  store.text = v; save(); render(); scrollTo(0, 0);
+};
+document.getElementById('editText').onclick = () => {
+  document.getElementById('pasteBox').value = store.text || '';
+  document.getElementById('setup').classList.remove('hidden');
+  document.getElementById('cancelText').classList.remove('hidden');
+  document.getElementById('reader').classList.add('hidden');
+};
+document.getElementById('cancelText').onclick = render;
+
+// ふりがな・文字の大きさ
+const furiBtn = document.getElementById('furiBtn');
+function applyView() {
+  document.body.classList.toggle('nofuri', store.furi === false);
+  furiBtn.classList.toggle('on', store.furi !== false);
+  furiBtn.textContent = store.furi === false ? 'ふりがな なし' : 'ふりがな あり';
+  document.documentElement.style.setProperty('--fs', (store.fs || 20) + 'px');
+}
+furiBtn.onclick = () => { store.furi = store.furi === false; save(); applyView(); };
+document.getElementById('bigger').onclick = () => { store.fs = Math.min(32, (store.fs || 20) + 2); save(); applyView(); };
+document.getElementById('smaller').onclick = () => { store.fs = Math.max(14, (store.fs || 20) - 2); save(); applyView(); };
+
+// ---------- ことばのポップアップ ----------
+const pop = document.getElementById('pop');
+let current = null, selEl = null;
+function showWord(w, el) {
+  const e = DICT.get(w); if (!e) return;
+  current = e;
+  if (selEl) selEl.classList.remove('sel');
+  selEl = el || null; if (selEl) selEl.classList.add('sel');
+  document.getElementById('popBig').innerHTML = ruby(e.w, e.r);
+  document.getElementById('popYomi').textContent = e.r;
+  document.getElementById('popEs').textContent = e.es;
+  document.getElementById('popBase').textContent = e.base && e.base !== e.w ? 'もとの形（辞書の形）： ' + e.base : '';
+  pop.classList.add('show');
+  if (!store.note.includes(e.w)) {
+    store.note.push(e.w); save();
+    document.querySelectorAll(`.w[data-w="${CSS.escape(e.w)}"]`).forEach(x => x.classList.add('seen'));
+  }
+}
+document.getElementById('text').addEventListener('click', ev => {
+  const el = ev.target.closest('.w'); if (el) showWord(el.dataset.w, el);
+});
+document.getElementById('closePop').onclick = () => { pop.classList.remove('show'); if (selEl) selEl.classList.remove('sel'); };
+document.getElementById('speak').onclick = () => {
+  if (!current || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(current.r.replace(/ /g, ''));
+  u.lang = 'ja-JP'; u.rate = 0.85; speechSynthesis.speak(u);
+};
+
+// ---------- タブ ----------
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  ['read', 'kanso', 'note'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
+  pop.classList.remove('show');
+  if (b.dataset.tab === 'note') renderNote();
+  scrollTo(0, 0);
+});
+
+// ---------- 感想 ----------
+function renderSteps() {
+  const box = document.getElementById('steps');
+  box.innerHTML = STEPS.map((s, i) => `
+    <div class="card step">
+      <h3>${furi(s.t)} <small class="es">${s.tes}</small></h3>
+      <p class="q">${furi(s.q)}</p>
+      <p class="hint es">${s.qes}</p>
+      <div class="starters no-print">${s.s.map(x => `<button data-i="${i}" data-t="${esc(x)}">${furi(x)}</button>`).join('')}</div>
+      <textarea rows="3" data-i="${i}" placeholder="ここに書こう（スペイン語のメモもOK）">${esc(store.ans[i] || '')}</textarea>
+    </div>`).join('');
+  box.querySelectorAll('textarea').forEach(ta => ta.oninput = () => { store.ans[ta.dataset.i] = ta.value; save(); });
+  box.querySelectorAll('.starters button').forEach(b => b.onclick = () => {
+    const ta = box.querySelector(`textarea[data-i="${b.dataset.i}"]`);
+    const pos = ta.selectionStart ?? ta.value.length;
+    ta.value = ta.value.slice(0, pos) + b.dataset.t + ta.value.slice(ta.selectionEnd ?? pos);
+    ta.focus(); const np = pos + b.dataset.t.length; ta.setSelectionRange(np, np);
+    store.ans[b.dataset.i] = ta.value; save();
+  });
+  document.getElementById('wordbank').innerHTML = BANK.map(([w, r, es]) => `<span>${ruby(w, r)}<em>${es}</em></span>`).join('');
+}
+const finalBox = document.getElementById('final');
+const updCount = () => document.getElementById('finalCount').textContent = finalBox.value.replace(/\s/g, '').length + ' 字';
+finalBox.value = store.final || '';
+finalBox.oninput = () => { store.final = finalBox.value; save(); updCount(); };
+document.getElementById('joinBtn').onclick = () => {
+  const parts = STEPS.map((_, i) => (store.ans[i] || '').trim()).filter(Boolean);
+  if (!parts.length) { alert('①〜⑤に 書いてから おしてね'); return; }
+  if (finalBox.value.trim() && !confirm('いまの作文を 上書きしますか？')) return;
+  finalBox.value = parts.map(p => '　' + p.replace(/\n+/g, '')).join('\n');
+  store.final = finalBox.value; save(); updCount();
+};
+document.getElementById('copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(finalBox.value); alert('コピーしました'); }
+  catch { finalBox.select(); document.execCommand('copy'); }
+};
+document.getElementById('printBtn').onclick = () => print();
+
+// ---------- ことばノート ----------
+function renderNote() {
+  const ul = document.getElementById('notelist');
+  if (!store.note.length) { ul.innerHTML = '<li style="cursor:default;color:var(--sub)">まだ ありません。本文のことばを タップしてみよう。</li>'; return; }
+  ul.innerHTML = store.note.slice().reverse().map(w => {
+    const e = DICT.get(w); if (!e) return '';
+    return `<li data-w="${esc(w)}"><span class="jw">${ruby(e.w, e.r)}</span><span class="m">${esc(e.es)}</span></li>`;
+  }).join('');
+}
+document.getElementById('notelist').addEventListener('click', ev => {
+  const li = ev.target.closest('li[data-w]'); if (li) showWord(li.dataset.w);
+});
+document.getElementById('clearNote').onclick = () => {
+  if (!confirm('ことばノートを 空にしますか？')) return;
+  store.note = []; save(); renderNote();
+  document.querySelectorAll('.w.seen').forEach(x => x.classList.remove('seen'));
+};
+
+document.querySelectorAll('.jf').forEach(el => {
+  const b = el.querySelector('b'); const t = b || el; t.innerHTML = furi(t.textContent);
+});
+applyView(); render(); renderSteps(); updCount();
+</script>
+</body>
+</html>
