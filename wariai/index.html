@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>割合マスター（5年 割合(2)）</title>
+<meta name="description" content="図で考えて、割合・くらべる量・もとにする量・百分率・歩合を練習">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f9e86">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="割合">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../icon-192.png">
+<style>
+  :root{
+    --bg:#f3f8f6;--panel:#fff;--ink:#22302c;--sub:#6a7a75;--line:#d9e6e1;
+    --accent:#1f9e86;--accent-soft:#e2f4ef;
+    --base:#f3d36b;--base-soft:#fff6d6;--comp:#f08aa0;--comp-soft:#ffe7ec;
+    --ok:#18a058;--ng:#e0534a;--shadow:0 2px 12px rgba(30,70,60,.08);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{padding:0 14px calc(60px + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top);
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.6;-webkit-text-size-adjust:100%}
+  .wrap{max-width:760px;margin:0 auto}
+  header.top{display:flex;align-items:center;gap:10px;padding:16px 2px 8px}
+  header.top h1{font-size:1.3rem;margin:0;flex:1}
+  .back{border:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:8px 14px;font-size:.95rem;cursor:pointer;color:var(--ink)}
+  .stars{font-weight:800;color:#c98a00;font-size:1rem;white-space:nowrap}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;
+    box-shadow:var(--shadow);margin-bottom:14px}
+  .hidden{display:none!important}
+  .lead{color:var(--sub);margin:0 0 14px;font-size:.92rem}
+
+  /* ホーム */
+  .menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .menu button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;
+    border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:16px 14px;
+    box-shadow:var(--shadow);cursor:pointer;color:var(--ink);font:inherit;min-height:112px}
+  .menu button:active{transform:scale(.97)}
+  .menu .em{font-size:1.9rem;line-height:1}
+  .menu .nm{font-weight:800;font-size:1rem}
+  .menu .ds{font-size:.76rem;color:var(--sub)}
+  .menu .cnt{font-size:.72rem;color:var(--accent);font-weight:700;margin-top:auto}
+  .menu .wide{grid-column:1/-1;min-height:auto;flex-direction:row;align-items:center;gap:12px}
+  @media (min-width:600px){.menu{grid-template-columns:1fr 1fr 1fr}}
+  h2.sec{font-size:.95rem;color:var(--sub);margin:20px 4px 10px}
+
+  /* 関係図 */
+  .rel{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin:6px 0 4px;flex-wrap:nowrap}
+  .rel .box{border-radius:8px;padding:4px 12px;font-weight:800;font-size:.95rem;text-align:center;min-width:84px}
+  .rel .b{background:var(--base-soft);border:2px solid var(--base)}
+  .rel .c{background:var(--comp-soft);border:2px solid var(--comp)}
+  .rel .val{display:block;font-weight:700;font-size:1rem;margin-top:2px}
+  .rel .arrow{display:flex;flex-direction:column;align-items:center;font-size:.85rem;font-weight:800;padding-bottom:14px}
+  .rel .arrow .ln{width:70px;height:2px;background:var(--ink);position:relative}
+  .rel .arrow .ln::after{content:"";position:absolute;right:-2px;top:-5px;border:6px solid transparent;border-left:9px solid var(--ink)}
+  .q-mark{display:inline-block;border:2px solid var(--ink);width:1.3em;height:1.3em;vertical-align:-.25em;border-radius:3px;background:#fff}
+  .lab{font-size:.72rem;color:var(--sub);font-weight:700;display:block}
+
+  svg.nl{width:100%;height:auto;display:block;margin:6px 0 0}
+  svg.nl text{font-family:inherit}
+
+  /* 問題 */
+  .qno{font-size:.8rem;color:var(--accent);font-weight:800;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+  .qno .kind{background:var(--accent-soft);padding:2px 10px;border-radius:999px}
+  .qtext{font-size:1.15rem;line-height:1.85;margin:0 0 6px}
+  .qtext b{background:linear-gradient(transparent 60%,#fff1a8 60%)}
+  .step{border-top:1px dashed var(--line);margin-top:14px;padding-top:14px}
+  .step .ask{font-weight:800;margin-bottom:10px;font-size:1.02rem}
+  .step .ask .n{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;width:1.6em;height:1.6em;text-align:center;line-height:1.6em;margin-right:6px;font-size:.85rem}
+  .choices{display:flex;flex-wrap:wrap;gap:10px}
+  .choices button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 18px;font:inherit;
+    font-size:1.08rem;font-weight:700;cursor:pointer;color:var(--ink);min-width:96px}
+  .choices button.ok{border-color:var(--ok);background:#e3f7ea;color:#0d6b37}
+  .choices button.ng{border-color:var(--ng);background:#fde8e6;color:#9b231b;animation:shake .3s}
+  .choices button:disabled{cursor:default}
+  @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .ansrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .ansrow .shiki{font-size:1.15rem;font-weight:800}
+  .ansrow input{font:inherit;font-size:1.4rem;font-weight:800;width:140px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;text-align:right}
+  .ansrow input:focus{outline:none;border-color:var(--accent)}
+  .ansrow .unit{font-size:1.2rem;font-weight:800}
+  .btn{border:none;background:var(--accent);color:#fff;border-radius:14px;padding:12px 22px;font:inherit;font-size:1.05rem;font-weight:800;cursor:pointer}
+  .btn.sub{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+  .btn:active{transform:translateY(1px)}
+  .fb{margin-top:10px;font-weight:800;min-height:1.4em}
+  .fb.ok{color:var(--ok)} .fb.ng{color:var(--ng)}
+  .hint{background:#fff9e6;border:1px solid #f1dd9b;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:.92rem}
+  .done{background:#e3f7ea;border:1.5px solid #9bd8b2;border-radius:14px;padding:14px;margin-top:14px}
+  .done .big{font-size:1.25rem;font-weight:800;color:#0d6b37}
+  .done .shiki2{font-size:1.1rem;font-weight:800;margin:6px 0}
+  .nav{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+
+  /* まとめ */
+  .sumcard{border-radius:16px;padding:14px 16px;margin-bottom:12px;border:2px solid var(--line);background:#fff}
+  .sumcard h3{margin:0 0 6px;font-size:1.05rem}
+  .formula{font-size:1.2rem;font-weight:800;margin:6px 0}
+  .formula .c{background:var(--comp-soft);border-bottom:3px solid var(--comp);padding:0 4px}
+  .formula .b{background:var(--base-soft);border-bottom:3px solid var(--base);padding:0 4px}
+  .formula .r{background:var(--accent-soft);border-bottom:3px solid var(--accent);padding:0 4px}
+  table.t{border-collapse:collapse;width:100%;font-size:1rem;text-align:center;margin-top:6px}
+  table.t th,table.t td{border:1px solid var(--line);padding:6px}
+  table.t th{background:var(--accent-soft)}
+  .small{font-size:.85rem;color:var(--sub)}
+
+  /* しくみ */
+  .sl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin:10px 0}
+  .sl input[type=range]{width:100%;accent-color:var(--accent)}
+  .sl .v{font-weight:800;min-width:90px;text-align:right}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+  .seg button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+  .seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  /* 結果 */
+  .result{text-align:center}
+  .result .score{font-size:3rem;font-weight:900;color:var(--accent);line-height:1.2}
+  .reslist{text-align:left;margin-top:12px;font-size:.92rem}
+  .reslist div{padding:6px 0;border-bottom:1px solid var(--line)}
+  footer{text-align:center;color:var(--sub);font-size:.75rem;margin-top:24px}
+  footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <button class="back hidden" id="backBtn" onclick="go('home')">← もどる</button>
+  <h1 id="title">📐 割合マスター</h1>
+  <span class="stars" id="stars">⭐ 0</span>
+</header>
+
+<!-- ホーム -->
+<section id="v-home">
+  <p class="lead">5年「割合(2)」。<b>もとにする量</b>はどれかを考えて、図にかいてから式を立てよう。</p>
+  <div class="menu">
+    <button class="wide" onclick="go('sum')"><span class="em">📘</span><span><span class="nm">まとめを見る</span><br><span class="ds">3つの式・百分率・歩合・ねびき</span></span></button>
+    <button class="wide" onclick="go('lab')"><span class="em">🔍</span><span><span class="nm">図のしくみを動かしてみる</span><br><span class="ds">スライダーで「もとにする量」と「割合」を変えると図が動く</span></span></button>
+  </div>
+  <h2 class="sec">✏️ れんしゅう（1問ずつ、ステップで考える）</h2>
+  <div class="menu" id="practiceMenu"></div>
+  <h2 class="sec">🏁 たしかめテスト</h2>
+  <div class="menu">
+    <button class="wide" onclick="startTest()"><span class="em">🏁</span><span><span class="nm">たしかめテスト 10問</span><br><span class="ds">いろいろな問題がまざって出る。1回でせいかいすると⭐</span></span></button>
+  </div>
+  <footer>
+    問題はこのアプリのオリジナルです（数はランダムに変わります）。<br>
+    <a href="../">← アプリ一覧へ</a>
+  </footer>
+</section>
+
+<!-- 問題 -->
+<section id="v-quiz" class="hidden">
+  <div class="panel" id="quizPanel"></div>
+</section>
+
+<!-- 結果 -->
+<section id="v-result" class="hidden">
+  <div class="panel result" id="resultPanel"></div>
+</section>
+
+<!-- まとめ -->
+<section id="v-sum" class="hidden">
+  <div class="panel">
+    <div class="sumcard">
+      <h3>① 3つの量の関係</h3>
+      <div class="rel">
+        <div class="box b"><span class="lab">もとにする量</span>（1とみる）</div>
+        <div class="arrow">×割合<div class="ln"></div></div>
+        <div class="box c"><span class="lab">くらべる量</span>&nbsp;</div>
+      </div>
+      <p class="small" style="margin:8px 0 0">「〇〇の何倍」「〇〇の△%」の<b>〇〇</b>が、もとにする量になることが多いよ。</p>
+    </div>
+    <div class="sumcard">
+      <h3>② 割合をもとめる</h3>
+      <div class="formula">割合 ＝ <span class="c">くらべる量</span> ÷ <span class="b">もとにする量</span></div>
+      <p class="small" style="margin:0">れい：定員8人に希望者10人 → 10÷8＝1.25（倍）</p>
+    </div>
+    <div class="sumcard">
+      <h3>③ くらべる量をもとめる</h3>
+      <div class="formula"><span class="c">くらべる量</span> ＝ <span class="b">もとにする量</span> × <span class="r">割合</span></div>
+      <p class="small" style="margin:0">れい：300人の0.4倍 → 300×0.4＝120（人）</p>
+    </div>
+    <div class="sumcard">
+      <h3>④ もとにする量をもとめる</h3>
+      <div class="formula"><span class="b">もとにする量</span> ＝ <span class="c">くらべる量</span> ÷ <span class="r">割合</span></div>
+      <p class="small" style="margin:0">□×1.5＝30 と、わからない数を□にしてかけ算の式にすると考えやすい。→ □＝30÷1.5＝20</p>
+    </div>
+    <div class="sumcard">
+      <h3>⑤ 百分率と歩合</h3>
+      <p class="small" style="margin:0">百分率は、もとにする量を100とみた表し方。0.01倍＝1%。</p>
+      <table class="t">
+        <tr><th>割合を表す小数</th><td>1</td><td>0.1</td><td>0.01</td><td>0.001</td></tr>
+        <tr><th>百分率</th><td>100%</td><td>10%</td><td>1%</td><td>0.1%</td></tr>
+        <tr><th>歩合</th><td>10割</td><td>1割</td><td>1分</td><td>1厘</td></tr>
+      </table>
+      <p class="small" style="margin:8px 0 0">％ → 小数：100でわる（45% → 0.45）／ 小数 → ％：100をかける（0.374 → 37.4%）</p>
+    </div>
+    <div class="sumcard">
+      <h3>⑥ ねびき・増量</h3>
+      <div class="formula">3割引き → もとのねだんの <span class="r">(1−0.3)</span> 倍</div>
+      <div class="formula">15%増量 → これまでの <span class="r">(1＋0.15)</span> 倍</div>
+      <p class="small" style="margin:0">「3割引き」は「3割になる」ことではないよ。引いたあとに<b>のこる</b>のが 0.7 倍。</p>
+    </div>
+  </div>
+</section>
+
+<!-- しくみ -->
+<section id="v-lab" class="hidden">
+  <div class="panel">
+    <p class="lead" style="margin-bottom:6px">上の線が「量」、下の線が「割合」。もとにする量の真下がいつも <b>1</b>（100%）になるよ。</p>
+    <div class="seg" id="labMode">
+      <button data-m="x" class="on">小数（倍）</button><button data-m="p">百分率（%）</button><button data-m="w">歩合</button>
+    </div>
+    <div class="sl"><span>もとにする量</span><input type="range" id="labBase" min="10" max="500" step="10" value="200"><span class="v" id="labBaseV"></span></div>
+    <div class="sl"><span>割合</span><input type="range" id="labRate" min="0.05" max="2" step="0.05" value="0.35"><span class="v" id="labRateV"></span></div>
+    <div id="labRel"></div>
+    <div id="labSvg"></div>
+    <div class="formula" id="labF" style="text-align:center;margin-top:10px"></div>
+  </div>
+</section>
+
+</div>
+
+<script>
+/* ========== ちょっとした道具 ========== */
+const $ = s => document.querySelector(s);
+const ri = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const r6 = x => Math.round(x*1e6)/1e6;
+const fmt = x => { x=r6(x); return String(x); };
+const isInt = x => Math.abs(x-Math.round(x))<1e-9;
+const toPct = x => fmt(x*100) + '%';
+function toWari(x){ // 0.35 → 3割5分
+  let n = Math.round(x*1000), s='';
+  const w=Math.floor(n/100), b=Math.floor(n%100/10), r=n%10;
+  if(w) s+=w+'割'; if(b) s+=b+'分'; if(r) s+=r+'厘';
+  return s||'0割';
+}
+function pickBase(rate, list){ const ok=list.filter(b=>isInt(b*rate)); return pick(ok.length?ok:list); }
+const range = (a,b,st=1) => { const o=[]; for(let v=a; v<=b+1e-9; v+=st) o.push(r6(v)); return o; };
+
+/* ========== ほぞん（⭐の数など） ========== */
+const KEY='wariai-v1';
+let save = {};
+try{ save = JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
+save.stars = save.stars||0; save.done = save.done||{};
+function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(save)); }catch(e){} $('#stars').textContent='⭐ '+save.stars; }
+
+/* ========== 問題づくり ==========
+  p = { kind, text, baseL, compL, u (量の単位), base, comp, rate,
+        unknown:'rate'|'comp'|'base', rateShow:'x'|'%'|'w', ansUnit,
+        pre: [{ask, choices, correct, note}]  … 割引き等の前ステップ
+        rateText: 式にでる割合の書き方（1−0.3 など） }
+*/
+const GEN = {
+  rate(){ // 割合をもとめる
+    const t = ri(0,4);
+    if(t===0){
+      const rate=pick([0.25,0.5,0.75,1.25,1.5,1.75,2,2.5,0.8,1.2]);
+      const base=pickBase(rate,[4,6,8,10,12,16,20,24]);
+      const club=pick(['合唱クラブ','科学クラブ','手話クラブ','バドミントンクラブ','図工クラブ']);
+      return {kind:'割合', text:`定員<b>${base}人</b>の${club}に、<b>${base*rate}人</b>の希望者がいます。希望者の数は、定員の何倍ですか。`,
+        baseL:'定員', compL:'希望者', u:'人', base, comp:base*rate, rate, unknown:'rate', rateShow:'x', ansUnit:'倍'};
+    }
+    if(t===1){
+      const rate=pick([0.4,0.6,0.7,0.8,0.75,0.65,0.45,0.35,0.55]);
+      const base=pickBase(rate,[20,40,60,80,100]);
+      return {kind:'割合', text:`シュートを<b>${base}回</b>して、<b>${base*rate}回</b>入りました。入った回数は、シュートした回数の何%ですか。`,
+        baseL:'シュートした回数', compL:'入った回数', u:'回', base, comp:base*rate, rate, unknown:'rate', rateShow:'%', ansUnit:'%'};
+    }
+    if(t===2){
+      const rate=pick([0.25,0.4,0.6,0.75,0.8,0.35,0.15,0.45]);
+      const base=pickBase(rate,[120,160,200,240,280,300,320]);
+      return {kind:'割合', text:`<b>${base}ページ</b>の本のうち、<b>${base*rate}ページ</b>読みました。読んだページ数は、本全体のページ数の何%ですか。`,
+        baseL:'全体', compL:'読んだ', u:'ページ', base, comp:base*rate, rate, unknown:'rate', rateShow:'%', ansUnit:'%'};
+    }
+    if(t===3){
+      const rate=pick([0.6,0.7,0.8,0.9,1.1,1.2,0.75,0.85]);
+      const base=pickBase(rate,[40,50,60,80]);
+      return {kind:'割合', text:`定員が<b>${base}人</b>の遊らん船に、<b>${base*rate}人</b>乗っています。乗客の数は、定員の何%ですか。`,
+        baseL:'定員', compL:'乗客', u:'人', base, comp:base*rate, rate, unknown:'rate', rateShow:'%', ansUnit:'%'};
+    }
+    const rate=pick([0.6,0.7,0.8,0.75,0.65,0.85]);
+    const base=pickBase(rate,[800,1200,1600,2000,2400,3000]);
+    return {kind:'割合', text:`<b>${base}円</b>のぼうしを、<b>${base*rate}円</b>で買いました。代金は、もとのねだんの何倍ですか。`,
+      baseL:'もとのねだん', compL:'代金', u:'円', base, comp:base*rate, rate, unknown:'rate', rateShow:'x', ansUnit:'倍'};
+  },
+  comp(){ // くらべる量をもとめる
+    const t = ri(0,3);
+    if(t===0){
+      const p=pick([20,25,30,35,40,45,60,15]); const rate=p/100;
+      const base=pickBase(rate,[80,120,140,160,180,200,240]);
+      return {kind:'くらべる量', text:`5年生<b>${base}人</b>のうち、<b>${p}%</b>の人が犬をかっています。犬をかっている人は何人ですか。`,
+        baseL:'5年生全体', compL:'犬をかっている', u:'人', base, comp:base*rate, rate, unknown:'comp', rateShow:'%', ansUnit:'人'};
+    }
+    if(t===1){
+      const rate=pick([1.05,1.1,1.2,1.25,1.5,0.9,0.8]);
+      const base=pickBase(rate,[120,140,160,180,200,240,300]);
+      const up = rate>1 ? 'ねあがり' : 'ねさがり';
+      return {kind:'くらべる量', text:`去年<b>${base}円</b>だったノートが、ことしは去年の<b>${fmt(rate)}倍</b>に${up}しました。ことしのねだんは何円ですか。`,
+        baseL:'去年', compL:'ことし', u:'円', base, comp:base*rate, rate, unknown:'comp', rateShow:'x', ansUnit:'円'};
+    }
+    if(t===2){
+      const p=pick([20,30,40,60,15,25,35]); const rate=p/100;
+      const base=pickBase(rate,[400,500,600,800,1000,1200]);
+      return {kind:'くらべる量', text:`<b>${base}m²</b>の畑の<b>${p}%</b>に、トマトを植えます。トマトを植える面積は何m²ですか。`,
+        baseL:'畑全体', compL:'トマト', u:'m²', base, comp:base*rate, rate, unknown:'comp', rateShow:'%', ansUnit:'m²'};
+    }
+    const k=pick([2,3,4,6,7,8]); const rate=k/10;
+    const base=pickBase(rate,[300,400,500,600,800,1000]);
+    return {kind:'くらべる量', text:`お茶が<b>${base}mL</b>あります。その<b>${k}割</b>を飲みました。飲んだお茶は何mLですか。`,
+      baseL:'はじめ', compL:'飲んだ', u:'mL', base, comp:base*rate, rate, unknown:'comp', rateShow:'w', ansUnit:'mL'};
+  },
+  base(){ // もとにする量をもとめる
+    const t = ri(0,3);
+    if(t===0){
+      const rate=pick([1.2,1.25,1.5,1.6,0.8,0.75]);
+      const base=pickBase(rate,[10,12,15,16,20,24,30,40]);
+      return {kind:'もとにする量', text:`きょう、校庭で遊んだ5年生は<b>${base*rate}人</b>で、きのうの<b>${fmt(rate)}倍</b>でした。きのう校庭で遊んだ5年生は何人ですか。`,
+        baseL:'きのう', compL:'きょう', u:'人', base, comp:base*rate, rate, unknown:'base', rateShow:'x', ansUnit:'人'};
+    }
+    if(t===1){
+      const p=pick([20,25,40,60,75,30,15]); const rate=p/100;
+      const base=pickBase(rate,[1000,1200,1600,2000,2400,3000,4000]);
+      return {kind:'もとにする量', text:`<b>${base*rate}円</b>は、ちょ金全体の<b>${p}%</b>にあたります。ちょ金は全部で何円ですか。`,
+        baseL:'ちょ金全体', compL:'使う分', u:'円', base, comp:base*rate, rate, unknown:'base', rateShow:'%', ansUnit:'円'};
+    }
+    if(t===2){
+      const p=pick([20,25,40,30,10,15]); const rate=p/100;
+      const base=pickBase(rate,[20,30,32,35,40]);
+      return {kind:'もとにする量', text:`クラスの<b>${p}%</b>にあたる<b>${base*rate}人</b>が、図書委員会に入っています。クラス全体は何人ですか。`,
+        baseL:'クラス全体', compL:'図書委員', u:'人', base, comp:base*rate, rate, unknown:'base', rateShow:'%', ansUnit:'人'};
+    }
+    const k=pick([2,3,4,5,6,8]); const rate=k/10;
+    const base=pickBase(rate,[150,200,250,300,500]);
+    return {kind:'もとにする量', text:`花だんの<b>${k}割</b>にあたる<b>${base*rate}m²</b>に、チューリップを植えました。花だん全体は何m²ですか。`,
+      baseL:'花だん全体', compL:'チューリップ', u:'m²', base, comp:base*rate, rate, unknown:'base', rateShow:'w', ansUnit:'m²'};
+  },
+  sale(){ // ねびき・増量
+    const t = ri(0,4);
+    if(t===0){
+      const k=pick([1,2,3,4,5]); const rate=r6(1-k/10);
+      const base=pickBase(rate,[200,250,300,400,500,800,1000]);
+      const item=pick(['プリン','ケーキ','パン','おべんとう']);
+      return {kind:'ねびき', text:`ねだんが<b>${base}円</b>の${item}を、<b>${k}割引き</b>で買います。代金は何円ですか。`,
+        baseL:'もとのねだん', compL:'代金', u:'円', base, comp:base*rate, rate, unknown:'comp', rateShow:'x', ansUnit:'円',
+        rateText:`(1−${fmt(k/10)})`,
+        pre:[{ask:`代金は、もとのねだんの何倍かな？（${k}割引き）`, choices:[`1−${fmt(k/10)}＝${fmt(rate)}`,`${fmt(k/10)}`,`1＋${fmt(k/10)}＝${fmt(1+k/10)}`], correct:0,
+          note:`${k}割引きは、もとのねだんの${k}割を<b>引く</b>こと。のこりは 1−${fmt(k/10)}＝${fmt(rate)}（倍）。`}]};
+    }
+    if(t===1){
+      const p=pick([10,20,25,30,40]); const rate=r6(1-p/100);
+      const base=pickBase(rate,[2000,4000,6000,8000,12000,15000,20000]);
+      const item=pick(['ゲーム','くつ','カメラ','リュック']);
+      return {kind:'ねびき', text:`ねだんが<b>${base}円</b>の${item}を、<b>${p}%引き</b>で買います。代金は何円ですか。`,
+        baseL:'もとのねだん', compL:'代金', u:'円', base, comp:base*rate, rate, unknown:'comp', rateShow:'x', ansUnit:'円',
+        rateText:`(1−${fmt(p/100)})`,
+        pre:[{ask:`代金は、もとのねだんの何倍かな？（${p}%引き）`, choices:[`1−${fmt(p/100)}＝${fmt(rate)}`,`${fmt(p/100)}`,`1−${p}＝？`], correct:0,
+          note:`${p}%は小数で${fmt(p/100)}。引いたのこりは 1−${fmt(p/100)}＝${fmt(rate)}（倍）。`}]};
+    }
+    if(t===2){
+      const p=pick([10,20,25,30,50]); const rate=r6(1+p/100);
+      const base=pickBase(rate,[200,300,400,500,600,800]);
+      return {kind:'増量', text:`<b>${base}g</b>入りのおかしが、<b>${p}%増量</b>して売られています。いまは何g入りですか。`,
+        baseL:'これまで', compL:'いま', u:'g', base, comp:base*rate, rate, unknown:'comp', rateShow:'x', ansUnit:'g',
+        rateText:`(1＋${fmt(p/100)})`,
+        pre:[{ask:`いまの量は、これまでの何倍かな？（${p}%増量）`, choices:[`1＋${fmt(p/100)}＝${fmt(rate)}`,`${fmt(p/100)}`,`1−${fmt(p/100)}＝${fmt(1-p/100)}`], correct:0,
+          note:`${p}%増量は、これまでの量に${p}%を<b>足す</b>こと。1＋${fmt(p/100)}＝${fmt(rate)}（倍）。`}]};
+    }
+    if(t===3){
+      const p=pick([10,20,25,30,40]); const rate=r6(1-p/100);
+      const base=pickBase(rate,[2000,4000,6000,8000,10000,20000]);
+      return {kind:'ねびき', text:`ある品物を、もとのねだんの<b>${p}%引き</b>で買うと、代金は<b>${fmt(base*rate)}円</b>でした。もとのねだんは何円ですか。`,
+        baseL:'もとのねだん', compL:'代金', u:'円', base, comp:base*rate, rate, unknown:'base', rateShow:'x', ansUnit:'円',
+        rateText:`(1−${fmt(p/100)})`,
+        pre:[{ask:`代金は、もとのねだんの何倍かな？（${p}%引き）`, choices:[`1−${fmt(p/100)}＝${fmt(rate)}`,`${fmt(p/100)}`,`1＋${fmt(p/100)}＝${fmt(1+p/100)}`], correct:0,
+          note:`引いたのこりが代金なので 1−${fmt(p/100)}＝${fmt(rate)}（倍）。`}]};
+    }
+    const p=pick([10,20,25,50]); const rate=r6(1+p/100);
+    const base=pickBase(rate,[200,240,300,400,500,800]);
+    return {kind:'増量', text:`せんざいが、これまでより<b>${p}%増量</b>して、<b>${fmt(base*rate)}mL</b>入りで売られています。これまでは何mL入りでしたか。`,
+      baseL:'これまで', compL:'いま', u:'mL', base, comp:base*rate, rate, unknown:'base', rateShow:'x', ansUnit:'mL',
+      rateText:`(1＋${fmt(p/100)})`,
+      pre:[{ask:`いまの量は、これまでの何倍かな？（${p}%増量）`, choices:[`1＋${fmt(p/100)}＝${fmt(rate)}`,`${fmt(p/100)}`,`1−${fmt(p/100)}＝${fmt(1-p/100)}`], correct:0,
+        note:`増量したのでたし算。1＋${fmt(p/100)}＝${fmt(rate)}（倍）。`}]};
+  },
+  conv(){ // 百分率・歩合のかえ方（えらぶ問題）
+    const t=ri(0,4);
+    const x = pick([0.3,0.07,1.15,0.374,0.45,0.08,1.3,0.197,0.6,0.25,0.125,0.05,0.4,0.264,0.7,0.35,0.025]);
+    const pcts = v=>toPct(v);
+    let text, correct, wrong;
+    if(t===0){ text=`割合の <b>${fmt(x)}</b> を、<b>百分率</b>で表すと？`; correct=pcts(x); wrong=[toPct(x/10),toPct(x*10),fmt(x)+'%']; }
+    else if(t===1){ text=`<b>${toPct(x)}</b> を、割合を表す<b>小数</b>で表すと？`; correct=fmt(x); wrong=[fmt(x*10),fmt(x/10),fmt(x*100)]; }
+    else if(t===2){ text=`割合の <b>${fmt(x)}</b> を、<b>歩合</b>で表すと？`; correct=toWari(x); wrong=[toWari(x/10),toWari(Math.min(x*10,9.999)),fmt(x*100)+'割']; }
+    else if(t===3){ text=`<b>${toWari(x)}</b> を、<b>百分率</b>で表すと？`; correct=pcts(x); wrong=[toPct(x/10),toPct(x*10),fmt(x)+'%']; }
+    else { text=`<b>${toPct(x)}</b> を、<b>歩合</b>で表すと？`; correct=toWari(x); wrong=[toWari(x/10),toWari(Math.min(x*10,9.999)),fmt(x*100)+'割']; }
+    wrong=[...new Set(wrong.filter(w=>w!==correct))].slice(0,3);
+    const choices=shuffle([correct,...wrong]);
+    return {kind:'百分率・歩合', conv:true, text, choices, correct:choices.indexOf(correct), x,
+      note:`小数 ${fmt(x)} ＝ 百分率 ${toPct(x)} ＝ 歩合 ${toWari(x)}<br>（小数→%は100をかける。0.1が1割、0.01が1分、0.001が1厘）`};
+  }
+};
+const TYPES = [
+  {id:'rate', em:'➗', nm:'割合をもとめる', ds:'くらべる量÷もとにする量'},
+  {id:'comp', em:'✖️', nm:'くらべる量をもとめる', ds:'もとにする量×割合'},
+  {id:'base', em:'🔎', nm:'もとにする量をもとめる', ds:'□×割合＝くらべる量'},
+  {id:'conv', em:'💯', nm:'百分率・歩合', ds:'小数・%・割分厘のかえ方'},
+  {id:'sale', em:'🏷️', nm:'ねびき・増量', ds:'○割引き、○%増量'},
+  {id:'mix',  em:'🎲', nm:'ぜんぶまぜる', ds:'いろいろな問題'},
+];
+function makeProblem(type){
+  if(type==='mix') type = pick(['rate','comp','base','conv','sale','rate','comp','base']);
+  const p = GEN[type](); p.type=type; return p;
+}
+
+/* ========== 図（関係図＋数直線） ========== */
+function rateLabel(p, known){
+  if(!known) return '□';
+  if(p.rateShow==='%') return toPct(p.rate);
+  if(p.rateShow==='w') return toWari(p.rate);
+  return fmt(p.rate);
+}
+function relHTML(p, st){
+  // st: {baseKnown, showRole}
+  const bv = (p.unknown==='base' && !st.solved) ? '<span class="q-mark"></span>' : fmt(p.base)+p.u;
+  const cv = (p.unknown==='comp' && !st.solved) ? '<span class="q-mark"></span>' : fmt(p.comp)+p.u;
+  const rk = p.unknown!=='rate' || st.solved;
+  const rv = rk ? (rateLabel(p,true) + (p.rateShow==='x'?'倍':'')) : '<span class="q-mark"></span>倍';
+  if(!st.roles){
+    return `<div class="rel"><div class="box" style="border:2px solid var(--line)">${p.baseL}<span class="val">${bv}</span></div>
+      <div class="arrow">？<div class="ln"></div></div>
+      <div class="box" style="border:2px solid var(--line)">${p.compL}<span class="val">${cv}</span></div></div>`;
+  }
+  return `<div class="rel">
+    <div class="box b"><span class="lab">もとにする量</span>${p.baseL}<span class="val">${bv}</span></div>
+    <div class="arrow">×${rv}<div class="ln"></div></div>
+    <div class="box c"><span class="lab">くらべる量</span>${p.compL}<span class="val">${cv}</span></div></div>`;
+}
+function nlSVG(opt){
+  // opt: {base, comp, rate, baseTxt, compTxt, rateTxt, roles, unit}
+  const W=640, H=150, L=40, R=W-40;
+  const maxR = Math.max(1, opt.rate)*1.12;
+  const X = r => L + (R-L)*r/maxR;
+  const xb=X(1), xc=X(opt.rate);
+  const y1=58, y2=104;
+  const cb = opt.roles?'#d9a900':'#999', cc = opt.roles?'#e05577':'#999';
+  let s = `<svg class="nl" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  s += `<text x="4" y="${y1+5}" font-size="13" fill="#6a7a75">量</text><text x="4" y="${y2+5}" font-size="13" fill="#6a7a75">割合</text>`;
+  // バー
+  s += `<rect x="${L}" y="${y1-14}" width="${xb-L}" height="10" fill="${opt.roles?'#fff0b8':'#eee'}" rx="2"/>`;
+  s += `<rect x="${L}" y="${y1-26}" width="${Math.max(0,xc-L)}" height="10" fill="${opt.roles?'#ffd0da':'#eee'}" rx="2"/>`;
+  s += `<line x1="${L}" y1="${y1}" x2="${R}" y2="${y1}" stroke="#22302c" stroke-width="2"/>`;
+  s += `<line x1="${L}" y1="${y2}" x2="${R}" y2="${y2}" stroke="#22302c" stroke-width="2"/>`;
+  const tick=(x,y)=>`<line x1="${x}" y1="${y-7}" x2="${x}" y2="${y+7}" stroke="#22302c" stroke-width="2"/>`;
+  s += tick(L,y1)+tick(L,y2)+tick(xb,y1)+tick(xb,y2)+tick(xc,y1)+tick(xc,y2);
+  s += `<line x1="${xb}" y1="${y1}" x2="${xb}" y2="${y2}" stroke="${cb}" stroke-dasharray="4 4" stroke-width="2"/>`;
+  s += `<line x1="${xc}" y1="${y1}" x2="${xc}" y2="${y2}" stroke="${cc}" stroke-dasharray="4 4" stroke-width="2"/>`;
+  s += `<text x="${L}" y="${y1-32}" font-size="15" text-anchor="middle">0</text><text x="${L}" y="${y2+24}" font-size="15" text-anchor="middle">0</text>`;
+  const close = Math.abs(xb-xc) < 70;
+  const upB = close && opt.rate>1 ? y1-34 : y1-34, upC = close ? (opt.rate>1? y1-34 : y1-34) : y1-34;
+  // 量ラベル
+  const bA = close ? (opt.rate<1?'start':'end') : 'middle';
+  const cA = close ? (opt.rate<1?'end':'start') : 'middle';
+  const off = close ? (opt.rate<1? 4 : -4) : 0;
+  s += `<text x="${xb+off}" y="${upB}" font-size="16" font-weight="800" fill="${cb}" text-anchor="${bA}">${opt.baseTxt}</text>`;
+  s += `<text x="${xc-off}" y="${upC-(close?0:0)}" font-size="16" font-weight="800" fill="${cc}" text-anchor="${cA}" dy="${close?-18:0}">${opt.compTxt}</text>`;
+  // 割合ラベル
+  s += `<text x="${xb+off}" y="${y2+24}" font-size="16" font-weight="800" fill="${cb}" text-anchor="${bA}">1</text>`;
+  s += `<text x="${xc-off}" y="${y2+24}" font-size="16" font-weight="800" fill="${cc}" text-anchor="${cA}" dy="${close?18:0}">${opt.rateTxt}</text>`;
+  s += `</svg>`;
+  return s;
+}
+function problemSVG(p, st){
+  const show = (k)=> st.solved || p.unknown!==k;
+  return nlSVG({
+    base:p.base, comp:p.comp, rate:p.rate, roles:st.roles,
+    baseTxt: show('base') ? fmt(p.base)+p.u : '□'+p.u,
+    compTxt: show('comp') ? fmt(p.comp)+p.u : '□'+p.u,
+    rateTxt: (show('rate') && st.rateKnown!==false) ? rateLabel(p,true) : '□',
+  });
+}
+
+/* ========== 問題の進め方 ========== */
+let Q = null; // {type, list?, idx, total, p, stepIdx, steps, miss, st, test, log}
+
+function buildSteps(p){
+  if(p.conv) return [{kind:'choice', ask:'どれかな？', choices:p.choices, correct:p.correct, note:p.note}];
+  const steps=[];
+  // ① もとにする量はどれ？
+  const bTxt = p.unknown==='base' ? `${p.baseL}（□${p.u}）` : `${p.baseL}（${fmt(p.base)}${p.u}）`;
+  const cTxt = p.unknown==='comp' ? `${p.compL}（□${p.u}）` : `${p.compL}（${fmt(p.comp)}${p.u}）`;
+  const ord = Math.random()<.5;
+  steps.push({kind:'choice', role:true, ask:'「もとにする量」（1とみる量）はどっち？', choices: ord?[bTxt,cTxt]:[cTxt,bTxt], correct: ord?0:1,
+    note:`「${p.baseL}の何倍（何%）」と考えるので、<b>${p.baseL}</b>がもとにする量。`});
+  // 割引きなどの前ステップ
+  (p.pre||[]).forEach(s=>{
+    const ch = s.choices.map((c,i)=>({c,i})); const sh=shuffle(ch);
+    steps.push({kind:'choice', rateStep:true, ask:s.ask, choices:sh.map(o=>o.c), correct:sh.findIndex(o=>o.i===s.correct), note:s.note});
+  });
+  // %や歩合を小数に
+  const needDec = (p.unknown!=='rate') && (p.rateShow==='%' || p.rateShow==='w');
+  if(needDec){
+    const lbl = p.rateShow==='%' ? toPct(p.rate) : toWari(p.rate);
+    const c = shuffle([fmt(p.rate), fmt(p.rate*10), fmt(p.rate*100)].filter((v,i,a)=>a.indexOf(v)===i));
+    steps.push({kind:'choice', ask:`${lbl} を小数で表すと？`, choices:c, correct:c.indexOf(fmt(p.rate)),
+      note: p.rateShow==='%' ? `%を小数にするには100でわる。${lbl} → ${fmt(p.rate)}` : `1割は0.1。${lbl} → ${fmt(p.rate)}`});
+  }
+  // 式
+  const B=fmt(p.base), C=fmt(p.comp), Rt=p.rateText ? fmt(p.rate) : fmt(p.rate);
+  let right, wrongs, ans;
+  if(p.unknown==='rate'){ right=`${C}÷${B}`; wrongs=[`${B}÷${C}`,`${B}×${C}`]; ans=p.rate; }
+  if(p.unknown==='comp'){ right=`${B}×${Rt}`; wrongs=[`${B}÷${Rt}`,`${Rt}÷${B}`]; ans=p.comp; }
+  if(p.unknown==='base'){ right=`${C}÷${Rt}`; wrongs=[`${C}×${Rt}`,`${Rt}÷${C}`]; ans=p.base; }
+  const fc = shuffle([right,...wrongs]);
+  const fnote = p.unknown==='rate' ? '割合＝くらべる量÷もとにする量'
+    : p.unknown==='comp' ? 'くらべる量＝もとにする量×割合'
+    : `□×${Rt}＝${C} だから、□＝${C}÷${Rt}（もとにする量＝くらべる量÷割合）`;
+  steps.push({kind:'choice', formula:true, ask:'式はどれ？', choices:fc, correct:fc.indexOf(right), note:fnote});
+  // 答え
+  let unit=p.ansUnit, expect=ans;
+  if(p.unknown==='rate' && p.ansUnit==='%') expect = p.rate*100;
+  steps.push({kind:'input', shiki:right, unit, expect, pct: p.unknown==='rate'&&p.ansUnit==='%'});
+  return steps;
+}
+
+function startPractice(type){
+  Q = {type, idx:0, total:null, test:false, ok:0, log:[]};
+  nextProblem();
+  go('quiz', TYPES.find(t=>t.id===type).nm);
+}
+function startTest(){
+  const order = shuffle(['rate','rate','comp','comp','base','base','conv','conv','sale','sale']);
+  Q = {type:'mix', list:order, idx:0, total:10, test:true, ok:0, log:[]};
+  nextProblem();
+  go('quiz','たしかめテスト');
+}
+function nextProblem(){
+  const type = Q.list ? Q.list[Q.idx] : Q.type;
+  Q.p = makeProblem(type);
+  Q.steps = buildSteps(Q.p);
+  Q.stepIdx = 0; Q.miss = 0;
+  Q.st = {roles:false, solved:false, rateKnown: !Q.p.pre};
+  if(Q.p.conv) Q.st.roles=true;
+  renderQuiz();
+}
+function renderQuiz(){
+  const p=Q.p, panel=$('#quizPanel');
+  let h = `<div class="qno">${Q.total?`<span>${Q.idx+1} / ${Q.total}</span>`:`<span>${Q.idx+1}問め</span>`}<span class="kind">${p.kind}</span></div>`;
+  h += `<p class="qtext">${p.text}</p>`;
+  if(!p.conv){
+    h += `<div id="relBox">${relHTML(p,Q.st)}</div><div id="svgBox">${problemSVG(p,Q.st)}</div>`;
+  }
+  Q.steps.forEach((s,i)=>{
+    if(i>Q.stepIdx) return;
+    const num = p.conv ? '' : `<span class="n">${i+1}</span>`;
+    if(s.kind==='choice'){
+      h += `<div class="step"><div class="ask">${num}${s.ask}</div><div class="choices" data-step="${i}">`;
+      s.choices.forEach((c,j)=>{
+        const cls = s.picked===undefined ? '' : (j===s.correct && s.picked===s.correct ? 'ok' : (s.wrong&&s.wrong.includes(j)?'ng':''));
+        const dis = s.picked===s.correct ? 'disabled' : '';
+        h += `<button class="${cls}" ${dis} onclick="answerChoice(${i},${j})">${c}</button>`;
+      });
+      h += `</div>`;
+      if(s.picked===s.correct || (s.wrong&&s.wrong.length)) h += `<div class="hint">💡 ${s.note}</div>`;
+      h += `</div>`;
+    } else {
+      const solved = s.solved;
+      h += `<div class="step"><div class="ask">${num}計算して答えよう</div><div class="ansrow">
+        <span class="shiki">${s.shiki}${s.pct?' → 百分率で':''} ＝</span>
+        <input id="ansIn" inputmode="decimal" autocomplete="off" ${solved?'disabled':''} value="${solved?fmt(s.expect):''}" onkeydown="if(event.key==='Enter')checkInput()">
+        <span class="unit">${s.unit}</span>
+        ${solved?'':'<button class="btn" onclick="checkInput()">こたえる</button>'}</div>
+        <div class="fb" id="fb"></div>
+        ${(!solved && s.tries>=2)?`<div class="hint">💡 ${s.pct?`まず ${s.shiki} を計算して、100をかけると%になるよ。`:'わり算は、わる数を整数にしてから計算するとかんたん（両方に10や100をかける）。'}<br><button class="btn sub" style="margin-top:8px" onclick="showAnswer()">答えを見る</button></div>`:''}
+      </div>`;
+    }
+  });
+  // 終わり
+  if(Q.done){
+    h += doneHTML();
+    h += `<div class="nav">${Q.total && Q.idx+1>=Q.total
+      ? `<button class="btn" onclick="showResult()">けっかを見る →</button>`
+      : `<button class="btn" onclick="Q.idx++;Q.done=false;nextProblem();window.scrollTo(0,0)">つぎの問題 →</button>`}</div>`;
+  }
+  panel.innerHTML = h;
+  const inp=$('#ansIn'); if(inp && !inp.disabled) setTimeout(()=>inp.focus({preventScroll:true}),50);
+}
+function doneHTML(){
+  const p=Q.p;
+  const perfect = Q.miss===0;
+  let body='';
+  if(p.conv){ body = `<div class="shiki2">${p.note}</div>`; }
+  else {
+    const last = Q.steps[Q.steps.length-1];
+    let ansTxt = fmt(last.expect)+last.unit;
+    let line = `${last.shiki} ＝ ${p.unknown==='rate'?fmt(p.rate):fmt(last.expect)}`;
+    if(last.pct) line += ` → ${toPct(p.rate)}`;
+    body = `<div class="shiki2">式　${line}</div><div>答え　<b>${ansTxt}</b></div>`;
+    if(p.unknown==='rate' && p.rateShow==='x') body += `<div class="small">（百分率なら ${toPct(p.rate)}、歩合なら ${toWari(p.rate)}）</div>`;
+  }
+  return `<div class="done"><div class="big">${perfect?'⭐ 1回でせいかい！':'⭕ できたね！'}</div>${body}</div>`;
+}
+function answerChoice(i,j){
+  const s=Q.steps[i];
+  if(s.picked===s.correct) return;
+  s.picked=j;
+  if(j===s.correct){
+    if(s.role){ Q.st.roles=true; }
+    if(s.rateStep){ Q.st.rateKnown=true; }
+    if(Q.steps.length===1){ finishProblem(); return; }
+    Q.stepIdx = Math.max(Q.stepIdx, i+1);
+  } else {
+    s.wrong=(s.wrong||[]).concat(j); Q.miss++;
+  }
+  renderQuiz();
+}
+function parseNum(v){
+  v = String(v).trim().replace(/[０-９．]/g, c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[%％円人倍]/g,'').replace(/,/g,'');
+  if(v==='' || isNaN(Number(v))) return null;
+  return Number(v);
+}
+function checkInput(){
+  const s=Q.steps[Q.steps.length-1];
+  const n=parseNum($('#ansIn').value);
+  const fb=$('#fb');
+  if(n===null){ fb.className='fb ng'; fb.textContent='数を入れてね'; return; }
+  if(Math.abs(n - s.expect) < 1e-6){
+    s.solved=true; finishProblem();
+  } else {
+    s.tries=(s.tries||0)+1; Q.miss++;
+    let msg='もう一度！';
+    if(s.pct && Math.abs(n - s.expect/100)<1e-6) msg='それは小数の割合。百分率にするには100をかけよう！';
+    else if(Math.abs(n*10 - s.expect)<1e-6 || Math.abs(n/10 - s.expect)<1e-6) msg='おしい！小数点の位置をたしかめよう。';
+    renderQuiz();
+    const f=$('#fb'); f.className='fb ng'; f.textContent='✖ '+msg;
+  }
+}
+function showAnswer(){ const s=Q.steps[Q.steps.length-1]; s.solved=true; Q.miss++; finishProblem(); }
+function finishProblem(){
+  Q.st.solved=true; Q.st.roles=true; Q.st.rateKnown=true; Q.done=true;
+  const perfect = Q.miss===0;
+  if(perfect){ Q.ok++; save.stars++; }
+  save.done[Q.p.type]=(save.done[Q.p.type]||0)+1;
+  Q.log.push({kind:Q.p.kind, text:Q.p.text.replace(/<[^>]+>/g,''), ok:perfect});
+  persist(); renderQuiz();
+}
+function showResult(){
+  const pct = Math.round(Q.ok/Q.total*100);
+  const msg = pct===100?'🎉 パーフェクト！':pct>=80?'すばらしい！':pct>=50?'いいちょうし！':'まとめを見てもう一度ちょうせんしよう';
+  let h = `<div class="small">たしかめテスト</div><div class="score">${Q.ok} / ${Q.total}</div><div style="font-weight:800">${msg}</div>`;
+  h += `<div class="reslist">`+Q.log.map((l,i)=>`<div>${l.ok?'⭐':'🔁'} ${i+1}. <span class="small">[${l.kind}]</span> ${l.text}</div>`).join('')+`</div>`;
+  h += `<div class="nav" style="justify-content:center"><button class="btn sub" onclick="go('home')">メニューへ</button><button class="btn" onclick="startTest()">もう一度</button></div>`;
+  $('#resultPanel').innerHTML=h;
+  go('result','けっか');
+}
+
+/* ========== しくみ（スライダー） ========== */
+let labMode='x';
+function renderLab(){
+  const base=Number($('#labBase').value), rate=Number($('#labRate').value);
+  const comp=r6(base*rate);
+  const rt = labMode==='p'?toPct(rate):labMode==='w'?toWari(rate):fmt(rate);
+  $('#labBaseV').textContent=base;
+  $('#labRateV').textContent=rt+(labMode==='x'?'倍':'');
+  const p={base,comp,rate,u:'',baseL:'',compL:'',rateShow:labMode,unknown:'none'};
+  $('#labRel').innerHTML = relHTML(p,{roles:true,solved:true});
+  $('#labSvg').innerHTML = nlSVG({base,comp,rate,roles:true,baseTxt:String(base),compTxt:fmt(comp),rateTxt:rt});
+  $('#labF').innerHTML = `<span class="b" style="background:var(--base-soft);padding:0 4px">${base}</span> × <span style="background:var(--accent-soft);padding:0 4px">${fmt(rate)}</span> ＝ <span style="background:var(--comp-soft);padding:0 4px">${fmt(comp)}</span>`;
+}
+$('#labBase').oninput=renderLab; $('#labRate').oninput=renderLab;
+document.querySelectorAll('#labMode button').forEach(b=>b.onclick=()=>{
+  labMode=b.dataset.m; document.querySelectorAll('#labMode button').forEach(x=>x.classList.toggle('on',x===b)); renderLab();
+});
+
+/* ========== 画面きりかえ ========== */
+function renderMenu(){
+  $('#practiceMenu').innerHTML = TYPES.map(t=>{
+    const n = t.id==='mix' ? '' : (save.done[t.id]?`${save.done[t.id]}問 とりくんだ`:'');
+    return `<button onclick="startPractice('${t.id}')"><span class="em">${t.em}</span><span class="nm">${t.nm}</span><span class="ds">${t.ds}</span><span class="cnt">${n}</span></button>`;
+  }).join('');
+}
+function go(v, title){
+  ['home','quiz','result','sum','lab'].forEach(k=>$('#v-'+k).classList.toggle('hidden',k!==v));
+  $('#backBtn').classList.toggle('hidden', v==='home');
+  const titles={home:'📐 割合マスター',sum:'📘 まとめ',lab:'🔍 図のしくみ'};
+  $('#title').textContent = title || titles[v] || '📐 割合マスター';
+  if(v==='home') renderMenu();
+  if(v==='lab') renderLab();
+  window.scrollTo(0,0);
+}
+persist(); go('home');
+</script>
+</body>
+</html>
