@@ -747,6 +747,8 @@ const seen = () => new Set(store.note);
 // ---------- 本文の表示 ----------
 function cleanText(raw) {
   let t = raw.replace(/\r/g, '').trim();
+  // コピーのときに先頭につく「document:」のような英字だけの行は取りのぞく
+  while (/^[A-Za-z _-]*:?[ \t]*(\n|$)/.test(t) && t) t = t.replace(/^.*(\n|$)/, '').trim();
   // 同じ本文を何回か貼ってしまったときは1回分だけにする
   const first = t.split('\n')[0].trim();
   if (first.length >= 4) {
