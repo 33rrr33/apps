@@ -907,7 +907,7 @@ function showWord(w, el) {
   document.getElementById('popEs').textContent = e.es;
   document.getElementById('popBase').textContent = e.base && e.base !== e.w ? 'もとの形（辞書の形）： ' + e.base : '';
   pop.classList.add('show');
-  speak('both');
+  stopVoice();  // 自動では読まない。前のことばの声が残っていたら止める
   if (!store.note.includes(e.w)) {
     store.note.push(e.w); save();
     document.querySelectorAll(`.w[data-w="${CSS.escape(e.w)}"]`).forEach(x => x.classList.add('seen'));
@@ -916,7 +916,8 @@ function showWord(w, el) {
 document.getElementById('text').addEventListener('click', ev => {
   const el = ev.target.closest('.w'); if (el) showWord(el.dataset.w, el);
 });
-document.getElementById('closePop').onclick = () => { pop.classList.remove('show'); if (selEl) selEl.classList.remove('sel'); selEl = null; };
+function stopVoice() { if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+document.getElementById('closePop').onclick = () => { stopVoice(); pop.classList.remove('show'); if (selEl) selEl.classList.remove('sel'); selEl = null; };
 document.getElementById('sayJa').onclick = () => speak('ja');
 document.getElementById('sayEs').onclick = () => speak('es');
 
