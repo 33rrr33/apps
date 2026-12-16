@@ -1207,5 +1207,25 @@
    "cta": "保存"
   },
   "experiment": "v3_redesign"
+ },
+ "JkUVmqded2k": {
+  "title": "倒れたとき、家族に連絡してもらえない人へ… #Shorts",
+  "published": "2026-12-15T06:00",
+  "age_at_record": 48.0,
+  "views48": 242,
+  "likes": 0,
+  "comments": 1,
+  "late": false,
+  "tags": {
+   "length": "短縮版",
+   "slot": "朝6:00",
+   "layout": "画面録画風",
+   "title_style": "シリーズ名だけ",
+   "title_type": "内容型",
+   "hook": "ロック中でも {家族の連絡先}が見られる！",
+   "hook_type": "煽り型",
+   "cta": "保存"
+  },
+  "experiment": "v3_redesign"
  }
 }

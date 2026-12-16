@@ -1362,7 +1362,7 @@
     "title": "電池がすぐ減る人、交換どきか分かる… #Shorts",
     "made": "2026-12-16",
     "comment": "あなたの「最大容量」は何％でしたか？👇数字だけでOK、コメントしてね！フォローしておくと電池が長持ちする設定が毎日届きます",
-    "comment_posted": false,
+    "comment_posted": true,
     "layout": "rec",
     "publish_at": "2026-12-17T06:00:00+09:00",
     "hook_type": "煽り型",
@@ -1407,6 +1407,24 @@
     "format": "13秒1ネタ",
     "first_frame": "超拡大＋赤丸",
     "moved": "12/17 06:00→12/18 12:00（電池ネタ前倒しのため入れ替え）"
+   },
+   "2026-12-19T06:00": {
+    "kind": "short",
+    "series_key": "b20261217_first",
+    "theme": "iPhone爆速神操作",
+    "num": 3,
+    "disp_num": 28,
+    "episode": "episodes/b20261217_first/ep03_code_delete.py",
+    "id": "OYGQiG_Ukks",
+    "title": "認証コードのSMSが溜まってる人、自動で消せる… #Shorts",
+    "made": "2026-12-17",
+    "comment": "認証コードのSMS、何件溜まってましたか？👇数字だけでOK、コメントしてね！フォローしておくと損しない設定が毎日届きます",
+    "comment_posted": false,
+    "layout": "rec",
+    "publish_at": "2026-12-19T06:00:00+09:00",
+    "hook_type": "疑問型",
+    "format": "13秒1ネタ",
+    "first_frame": "超拡大＋赤丸"
    }
   },
   "parked": []
