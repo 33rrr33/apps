@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>小数ってなに？（スペイン語・日本語）</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+  @page{size:257mm 364mm;margin:10mm 11mm}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#e9eeec;font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;color:#1d2522;-webkit-text-size-adjust:100%}
+  .page{background:#fff;width:888px;margin:12px auto;padding:22px 26px 30px;box-shadow:0 2px 14px rgba(0,0,0,.12);position:relative}
+  .band{height:16px;background:#1fa38a;margin:-22px -26px 14px}
+  .ptitle{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .badge{background:#5bbf4a;color:#fff;border-radius:50%;width:78px;height:78px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:800;line-height:1.2;flex:0 0 auto;padding:6px;overflow-wrap:anywhere}
+  html[lang=es] .badge{font-size:10px}
+  .ptitle h1{font-size:30px;margin:0;border-bottom:2px dashed #1fa38a;flex:1;padding-bottom:4px}
+  .sec{display:inline-block;background:#eef3f1;border-radius:0 999px 999px 0;padding:3px 16px 3px 10px;font-weight:800;font-size:16px;margin:6px 0 10px}
+  .prob{display:flex;gap:12px;align-items:flex-start;margin:6px 0 10px}
+  .pn{background:#1fa38a;color:#fff;font-weight:900;font-size:22px;border-radius:6px;min-width:36px;height:36px;line-height:36px;text-align:center;flex:0 0 auto}
+  .pn.tri{background:none;color:#1fa38a;font-size:30px;line-height:30px}
+  .pbox{flex:1;border:2.5px solid #1fa38a;background:#fbfaf0;border-radius:6px;padding:14px 18px;font-size:20px;line-height:1.9;font-weight:600}
+  .ptext2{flex:1;font-size:19px;line-height:1.9;font-weight:600}
+  .pic{flex:0 0 150px;height:120px;border:1.5px dashed #bbb;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#888;font-size:13px;text-align:center;padding:6px;background:#fafafa}
+  .bubbles{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:6px 0 10px}
+  .bub{display:flex;align-items:center;gap:8px}
+  .face{width:46px;height:46px;border-radius:50%;background:#ffe2c6;border:2px solid #c98a5a;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#7a4a20;flex:0 0 auto;text-align:center;line-height:1.1}
+  .say{border:2px solid #c9b98a;border-radius:10px;padding:6px 12px;font-size:15px;line-height:1.55;background:#fff;max-width:300px}
+  .say.key{background:#fff7c2}
+  .meate{color:#e2621b;font-weight:800;font-size:16.5px;margin:6px 0 10px;display:flex;gap:8px;align-items:center}
+  .meate b{background:#e2621b;color:#fff;border-radius:999px;padding:1px 12px;font-size:14px}
+  .figrow{display:flex;gap:14px;align-items:center;justify-content:center;margin:8px 0}
+  svg.fig{width:420px;max-width:100%;height:auto}
+  svg.fig text{font-family:inherit;font-weight:700}
+  .legend{font-size:13px;color:#555;text-align:center}
+  .ansbox{border:2px solid #e0534a;border-radius:10px;background:#fff4f3;padding:8px 14px;margin:6px 0 10px 48px;color:#c0392b;font-weight:800;font-size:16px;line-height:1.7}
+  .bi{display:block;color:#1f4fa0;font-size:13.5px;font-weight:600;line-height:1.5;margin-top:2px;border-left:3px solid #9fb6e0;padding-left:6px}
+  .say .bi{font-size:12px}
+  .note{font-size:12.5px;color:#b5443a;font-weight:700;margin-top:10px}
+  .pno{position:absolute;bottom:6px;font-size:13px;font-weight:800;color:#fff;background:#1fa38a;border-radius:999px;padding:0 12px}
+  .tag{display:inline-block;color:#fff;font-size:12px;padding:0 8px;border-radius:999px;margin-left:8px;vertical-align:6px}
+  @media print{
+    body{background:#fff}
+    .page{box-shadow:none;margin:0;width:auto;padding:0 0 40px;page-break-after:always;break-after:page;min-height:0}
+    .band{margin:0 0 14px}
+    .page:last-of-type{page-break-after:auto;break-after:auto}
+    .noprint{display:none!important}
+  }
+  .ptitle h1{font-size:28px}
+  .subt{font-size:14px;color:#4a5a55;font-weight:700;margin-top:4px}
+  .badge{font-size:24px!important;background:#1fa38a}
+  .dsec{border:2px solid #cfe5de;border-radius:12px;padding:10px 16px 12px;margin:0 0 12px;break-inside:avoid}
+  .dsec h2{margin:0 0 6px;font-size:19px;color:#167c69}
+  .dsec h2 .bi{font-size:12.5px}
+  .dbody{display:flex;gap:16px;align-items:center}
+  .dtext{flex:1 1 50%;font-size:18px;line-height:1.75;font-weight:700}
+  ul.pts{margin:4px 0 0;padding-left:1.2em;font-size:15.5px;line-height:1.6;font-weight:600;color:#33413d}
+  ul.pts li::marker{color:#1fa38a}
+  ul.pts .bi{font-size:12px}
+  .dfig{flex:1 1 50%;text-align:center}
+  .cap{font-size:15px;font-weight:800;color:#c0392b;margin-top:2px}
+  table.pos{border-collapse:collapse;margin:0 auto;font-weight:800}
+  table.pos th{background:#eef7f4;border:1.5px solid #555;font-size:12.5px;padding:4px 6px;white-space:nowrap}
+  table.pos td{border:1.5px solid #555;font-size:26px;padding:2px 12px;text-align:center}
+  table.pos tr.v td{font-size:13px;color:#1f6fb5}
+  table.pos .dot{border:none;background:none;font-size:30px;padding:0 2px;color:#c0392b;width:14px}
+  .pc{display:flex;align-items:center;justify-content:center;gap:18px}
+  .pc>div{text-align:center}
+  .flag{font-size:14px;font-weight:800;color:#555}
+  .num{font-size:46px;font-weight:900;line-height:1.1}
+  .num b{color:#c0392b}
+  .rd{font-size:14px;font-weight:700;color:#1f6fb5}
+  .eq{font-size:36px;font-weight:900}
+  .sh{font-size:22px;font-weight:800;line-height:2}
+  .sh .n{background:#fff7c2;border-radius:6px;padding:0 6px}
+  .sh .arr{color:#c0392b;font-size:16px}
+  .pr{display:grid;grid-template-columns:1fr;gap:8px}
+  .pri{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px;font-weight:700}
+  .pri .sn{font-size:20px;color:#1fa38a}
+  .pri .pq{flex:1 1 180px}
+  .pri svg.fig{width:200px}
+  .paren{display:inline-block;min-width:110px;height:38px;border:2px solid #333;border-radius:8px;text-align:center;line-height:34px}
+  .paren .ans{color:#e0534a;font-weight:900;font-size:20px}
+
+  /* ---------- 通訳アプリ ---------- */
+  body.app{padding-bottom:calc(200px + env(safe-area-inset-bottom))}
+  .bar{position:sticky;top:0;z-index:20;background:#22302c;color:#fff;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-family:"Hiragino Kaku Gothic ProN",sans-serif}
+  .bar button{font:inherit;font-size:14px;border:none;border-radius:10px;padding:9px 12px;background:#3c4a45;color:#fff;cursor:pointer}
+  .bar button.on{background:#1f9e86}
+  .bar .ph{background:#f0a63e;color:#222;font-weight:800;margin-left:auto}
+  .guide{max-width:900px;margin:10px auto 0;padding:0 10px;font-size:13px;color:#4a5652;font-family:"Hiragino Kaku Gothic ProN",sans-serif}
+  .zoomwrap{transform-origin:top left}
+  .w{border-bottom:2px dotted #1f9e86;cursor:pointer;border-radius:3px}
+  .w.sel{background:#fff1a8;border-bottom-color:#e0a000}
+  .tools{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 2px}
+  .tools button{font:inherit;font-size:12.5px;border:1.5px solid #cfdcd7;background:#fff;border-radius:999px;padding:5px 10px;cursor:pointer;color:#22302c}
+  .tools button.on{background:#1f9e86;color:#fff;border-color:#1f9e86}
+  .extra{margin:4px 0 6px;font-family:"Hiragino Kaku Gothic ProN",sans-serif}
+  .jabox{background:#f4f7ff;border:1px solid #cdd8f5;border-radius:10px;padding:8px 10px;font-size:14.5px;line-height:1.7}
+  .lbl{font-size:11px;font-weight:800;color:#5b6aa0}
+  .steps{border:1px solid #f1dd9b;background:#fffbea;border-radius:10px;padding:6px 8px;margin-top:5px}
+  .steps .lbl{color:#9a7a10}
+  .st{display:flex;gap:8px;align-items:flex-start;padding:6px 2px;border-top:1px dashed #ecdca6;cursor:pointer}
+  .st:first-of-type{border-top:none}
+  .st .tx{flex:1}.st .ja{font-size:13.5px;color:#333}.st .es{font-size:14.5px;font-weight:700;color:#b5443a}
+  .st .spk{border:1.5px solid #e6cf85;background:#fff;border-radius:10px;font-size:17px;padding:3px 8px;cursor:pointer}
+  .st.playing{background:#fff1a8;border-radius:8px}
+  .pop{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:3px solid #1f9e86;box-shadow:0 -4px 20px rgba(0,0,0,.15);padding:12px 16px calc(14px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .2s;font-family:"Hiragino Kaku Gothic ProN",sans-serif}
+  .pop.show{transform:none}
+  .pop .in{max-width:900px;margin:0 auto;display:flex;gap:12px;align-items:center}
+  .pop .tx{flex:1;min-width:0}
+  .pop .src{font-size:22px;font-weight:800;color:#b5443a}.pop .src.ja{color:#22302c}
+  .pop .dst{font-size:24px;font-weight:800;color:#22302c}.pop .dst.es{color:#b5443a}
+  .pop .sm{font-size:11px;color:#888}
+  .pop button{font:inherit;border:none;border-radius:12px;padding:12px 14px;font-size:20px;cursor:pointer;background:#e2f4ef}
+  .pop .x{background:#eee;font-size:16px}
+  .modal{position:fixed;inset:0;z-index:40;background:rgba(20,30,28,.5);display:none;font-family:"Hiragino Kaku Gothic ProN",sans-serif}
+  .modal.show{display:block}
+  .sheetm{position:absolute;left:0;right:0;bottom:0;top:8%;background:#f6f8f7;border-radius:18px 18px 0 0;overflow:auto;padding:14px 14px calc(30px + env(safe-area-inset-bottom))}
+  .sheetm .hd{display:flex;align-items:center;gap:10px;position:sticky;top:-14px;background:#f6f8f7;padding:8px 0;z-index:2}
+  .sheetm h2{margin:0;font-size:18px;flex:1}
+  .sheetm .hd button{font:inherit;border:none;border-radius:10px;padding:8px 14px;background:#ddd;cursor:pointer}
+  .cat{font-size:13px;font-weight:800;color:#1f9e86;margin:14px 2px 6px}
+  .phl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (max-width:560px){.phl{grid-template-columns:1fr}}
+  .phl button{font:inherit;text-align:left;background:#fff;border:1.5px solid #dfe8e4;border-radius:12px;padding:10px 12px;cursor:pointer}
+  .phl .ja{display:block;font-size:14px;color:#333}.phl .es{display:block;font-size:15px;font-weight:800;color:#b5443a}
+  .big{position:fixed;inset:0;z-index:50;background:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;font-family:"Hiragino Kaku Gothic ProN",sans-serif}
+  .big.show{display:flex}
+  .big .es{font-size:44px;font-weight:900;color:#b5443a;line-height:1.3}
+  .big .ja{font-size:20px;color:#555;margin-top:18px}
+  .big .row{display:flex;gap:12px;margin-top:30px}
+  .big button{font:inherit;font-size:18px;border:none;border-radius:14px;padding:14px 22px;cursor:pointer;background:#e2f4ef}
+</style>
+
+</head>
+<body>
+<div id="appUi" class="noprint"></div>
+<div class="zoomwrap" id="zw"><div id="paper"></div></div>
+<script src="sheet.js?v=4"></script>
+<script>
+/* ===== 小数の説明（オリジナル） ===== */
+const ADD = {
+  'números decimales': '小数', 'número decimal': '小数', 'decimales': '小数', 'decimal': '小数', 'qué es': '〜とは何？', 'unidad': '1（一の位）', 'unidades': '一の位',
+  'décima': '0.1（10分の1）', 'décimas': '10分の1の位', 'centésima': '0.01（100分の1）', 'centésimas': '100分の1の位', 'milésima': '0.001（1000分の1）', 'milésimas': '1000分の1の位',
+  'dividimos': '分ける（わる）', 'dividido': 'わった', 'partes iguales': '等分', 'partes': '部分', 'iguales': '同じ大きさの', 'parte': '1つ分', 'cada': 'それぞれの',
+  'pintamos': 'ぬる', 'pintadas': 'ぬった', 'pintados': 'ぬった', 'cuadrados': 'ます', 'cuadrado': 'ます', 'grande': '大きい', 'tabla de posiciones': '位取りの表', 'posiciones': '位',
+  'recta numérica': '数直線', 'punto': '点（.）', 'coma': 'コンマ（,）', 'japón': '日本', 'españa': 'スペイン', 'se escribe': '書く', 'se lee': '読む', 'leer': '読む',
+  'mitad': '半分', 'veces': '倍', 'proporción': '割合', 'porcentaje': '百分率', 'multiplicar': 'かける', 'multiplicas': 'かける', 'divides': 'わる', 'por': '〜をかける', 'entre': '〜でわる',
+  'se mueve': '動く', 'mueve': '動く', 'derecha': '右', 'izquierda': '左', 'lugares': 'けた', 'lugar': 'けた', 'practica': '練習しよう', 'escribe': '書きなさい', 'colorea': 'ぬりなさい',
+  'el número': '数', 'número': '数', 'más que': 'より大きい', 'menos que': 'より小さい', 'entre 0 y 1': '0と1のあいだ', 'cero': 'れい（0）', 'uno': 'いち（1）',
+  'cuarto': '4分の1', 'estudiar': '学習する', 'si': 'もし〜なら', 'pequeño': '小さい', 'justo': 'ちょうど', 'medio': 'まん中', 'en medio': 'まん中', 'poco': '少し', 'un poco': '少し', 'usamos': '使う', 'dividir': 'わる', 'pintada': 'ぬった', 'escrito': '書いた', 'escríbelo': 'それを書きなさい', 'exámenes': 'テスト', 'cuaderno': 'ノート', 'colegio': '学校', 'fila': '列', 'filas': '列', 'entera': '全体の', 'dividimos en': '分ける', 'la dividimos': 'それを分ける', 'cuántas veces': '何こ分', 'pasa': '変えなさい', 'vale': '〜にあたる', 'van': '並ぶ', 'están': 'ある', 'por eso': 'だから', 'medio y': '〜と半分', 'y medio': 'と半分', 'tres cuartos': '4分の3', 'una tira': 'テープ', 'tira': 'テープ', 'son': '〜は', 'es': '〜は', 'muy': 'とても', 'importante': '大切',
+  'ejemplo': 'れい', 'recuerda': 'おぼえよう', 'cómo': 'どう', 'así': 'このように', 'también': '〜も', 'pero': 'でも', 'igual': '同じ', 'mismo': '同じ', 'significa': '意味する',
+  'hoja': 'プリント', 'explicación': '説明', 'soluciones': '答え', 'con': '〜で', 'sin': '〜なしで', 'del': '〜の', 'de': '〜の', 'un': '1つの', 'una': '1つの', 'y': 'と',
+  'mira': '見てごらん', 'esta': 'この', 'este': 'この', 'otra': 'もう1つ', 'vez': '回', 'otra vez': 'もう一度', 'tiene': 'ある', 'hay': 'ある', 'cuántas': 'いくつ', 'cuántos': 'いくつ',
+  'pequeñas': '小さい', 'pequeños': '小さい', 'línea': '線', 'marca': '目もり', 'marcas': '目もり', 'flecha': '矢印', 'letra': '記号', 'qué número': 'どんな数', 'está': 'ある',
+};
+for (const k in ADD) if (!(k in DICT)) DICT[k] = ADD[k];
+const B = {
+  s1: { q: { ja: '1を10[等分|partes iguales]した1つ分を 0.1 と書きます。0.1が3つで 0.3 です。', es: 'Si dividimos 1 en 10 partes iguales, cada parte es 0.1 (una décima). 3 partes son 0.3.' },
+    steps: [
+      { ja: 'このテープ全体が1です。', es: 'Esta tira entera es 1.' },
+      { ja: '10こに同じ大きさで分けると、1こ分が0.1です。', es: 'Si la dividimos en 10 partes iguales, cada parte es 0.1.' },
+      { ja: '色をぬったのは3こ分なので、0.3です。', es: 'Hay 3 partes pintadas, así que es 0.3.' },
+    ] },
+  s2: { q: { ja: '0.1をさらに10[等分|partes iguales]した1つ分が 0.01 です。大きい正方形を1とすると、小さいます1つが0.01です。', es: 'Si dividimos 0.1 otra vez en 10 partes, cada parte es 0.01 (una centésima). Si el cuadrado grande es 1, cada cuadrado pequeño es 0.01.' },
+    steps: [
+      { ja: '大きい正方形が1です。小さいますは100こあります。', es: 'El cuadrado grande es 1. Tiene 100 cuadrados pequeños.' },
+      { ja: '横1列（10ます）が0.1、小さいます1つが0.01です。', es: 'Una fila de 10 cuadrados es 0.1. Un cuadrado pequeño es 0.01.' },
+      { ja: '色をぬったのは、3列と5ますなので、0.35です。', es: 'Hay 3 filas y 5 cuadrados pintados, así que es 0.35.' },
+    ] },
+  s3: { q: { ja: '小数の位には、名前があります。2.375 は、2が一の位、3が10分の1の位、7が100分の1の位、5が1000分の1の位です。', es: 'Cada lugar del número decimal tiene un nombre. En 2.375: 2 son unidades, 3 son décimas, 7 son centésimas y 5 son milésimas.' },
+    steps: [
+      { ja: '小数点の左が一の位です。', es: 'A la izquierda del punto están las unidades.' },
+      { ja: '小数点の右へ、10分の1の位、100分の1の位、1000分の1の位とならびます。', es: 'A la derecha del punto van las décimas, las centésimas y las milésimas.' },
+    ] },
+  s4: { q: { ja: '[数直線|recta numérica]で見ると、0.5は0と1のまん中、1.2は1より少し大きい数です。', es: 'En la recta numérica, 0.5 está justo en medio de 0 y 1 (es la mitad). 1.2 es un poco más que 1.' },
+    steps: [
+      { ja: '0と1のあいだが、10この目もりに分かれています。1目もりが0.1です。', es: 'Entre 0 y 1 hay 10 marcas pequeñas. Cada marca es 0.1.' },
+      { ja: '0.5は半分です。1.75は、1と2のあいだの、4分の3のところです。', es: '0.5 es la mitad. 1.75 está entre 1 y 2, en los tres cuartos.' },
+    ] },
+  s5: { q: { ja: '日本では小数点を「.」（てん）で書きます。スペインでは「,」（コンマ）で書きます。同じ数です。', es: 'En Japón el decimal se escribe con punto (.). En España se escribe con coma (,). Es el mismo número.' },
+    steps: [
+      { ja: '日本の 1.5 は、スペインの 1,5 と同じです。', es: '1.5 en Japón es lo mismo que 1,5 en España.' },
+      { ja: '日本では「いってんご」と読みます。スペインでは「uno coma cinco」です。', es: 'En Japón se lee «itten go». En España se lee «uno coma cinco».' },
+      { ja: '学校のテストやノートでは「.」で書いてね。', es: 'En los exámenes y en el cuaderno del colegio, escríbelo con punto.' },
+    ] },
+  s6: { q: { ja: '[割合|proporción]でも小数を使います。もとにする量を1とすると、0.75倍は1を100等分した75こ分、つまり4分の3です。', es: 'En las proporciones también usamos decimales. Si la cantidad base es 1, «0.75 veces» son 75 de 100 partes: tres cuartos.' },
+    steps: [
+      { ja: 'もとにする量を1とみます。', es: 'La cantidad base vale 1.' },
+      { ja: '0.5倍は半分、0.75倍は4分の3、1.5倍は1と半分です。', es: '0.5 veces es la mitad, 0.75 veces son tres cuartos y 1.5 veces es uno y medio.' },
+      { ja: '1＝100%、0.1＝10%＝1割、0.01＝1%＝1分です。', es: '1 = 100 %. 0.1 = 10 % = 1 wari. 0.01 = 1 % = 1 bu.' },
+    ] },
+  s7: { q: { ja: '10倍、100倍すると、小数点は右へ1けた、2けた動きます。10でわる、100でわると、左へ動きます。', es: 'Si multiplicas por 10 o por 100, el punto se mueve 1 o 2 lugares a la derecha. Si divides entre 10 o entre 100, se mueve a la izquierda.' },
+    steps: [
+      { ja: '0.35×100＝35。だから 0.35 は 35% です。', es: '0.35 por 100 es 35. Por eso 0.35 es 35 %.' },
+      { ja: '45÷100＝0.45。だから 45% は 0.45 です。', es: '45 entre 100 es 0.45. Por eso 45 % es 0.45.' },
+    ] },
+  s8: { q: { ja: 'やってみよう', es: 'Practica' },
+    steps: [
+      { ja: '①テープの色のところは、小数でいくつ？', es: '① ¿Qué número decimal es la parte pintada de la tira?' },
+      { ja: '②〜④ 小数を百分率に、百分率を小数にしよう。', es: 'Del ② al ④, pasa de decimal a porcentaje o de porcentaje a decimal.' },
+      { ja: '⑤ 日本の書き方（.）で書こう。', es: '⑤ Escríbelo como en Japón, con punto.' },
+    ] },
+};
+const S = {
+  title: { ja: '[小数|números decimales]ってなに？', es: '¿Qué son los números decimales?' },
+  sub: { ja: '割合の学習のための、小数の説明', es: 'Explicación de los decimales para estudiar proporciones' },
+  h1: { ja: '0.1（10分の1）', es: '0.1: una décima' }, h2: { ja: '0.01（100分の1）', es: '0.01: una centésima' },
+  h3: { ja: '[位取りの表|tabla de posiciones]', es: 'Tabla de posiciones' }, h4: { ja: '[数直線|recta numérica]', es: 'La recta numérica' },
+  h5: { ja: '「.」と「,」', es: 'Punto y coma' }, h6: { ja: '[割合|proporción]と小数', es: 'Decimales y proporciones' },
+  h7: { ja: '10倍・100倍', es: 'Multiplicar y dividir por 10 y por 100' }, h8: { ja: 'やってみよう', es: 'Practica' },
+};
+const PRACT = [
+  { ja: 'テープの色のところは？', es: '¿Qué número es la parte pintada?', fig: true, a: '0.7' },
+  { ja: '0.6 を百分率で', es: '0.6 en porcentaje', a: '60%', aEs: '60 %' },
+  { ja: '0.25 を百分率で', es: '0.25 en porcentaje', a: '25%', aEs: '25 %' },
+  { ja: '8% を小数で', es: '8 % en decimal', a: '0.08' },
+  { ja: 'スペインの 2,4 を日本の書き方で', es: '2,4 escrito como en Japón', a: '2.4' },
+];
+
+let LANG = 'es', TAP = false, TOOLS = false, ANS = false, BI = false;
+const t = o => T(o, LANG, TAP);
+const biOf = o => BI ? `<span class="bi">${LANG === 'es' ? renderJa(o.ja, TAP) : renderEs(o.es, TAP)}</span>` : '';
+const tq = o => t(o) + biOf(o);
+const tools = id => TOOLS ? `<div class="tools noprint" data-id="${id}"></div>` : '';
+const sec = (id, h, fig) => `<div class="dsec"><h2>${tq(S[h])}</h2><div class="dbody"><div class="dtext">${tq(B[id].q)}<ul class="pts">${B[id].steps.map(x => `<li>${tq(x)}</li>`).join('')}</ul></div><div class="dfig">${fig}</div></div>${tools(id)}</div>`;
+const L = s => LANG === 'es' ? renderEs(s, TAP) : s;
+
+function tape(n, on, w = 400, label = true){
+  const cw = w / n; let s = `<svg class="fig" viewBox="0 0 ${w + 20} 70" style="max-width:${w + 20}px">`;
+  for (let i = 0; i < n; i++) s += `<rect x="${10 + i * cw}" y="10" width="${cw}" height="30" fill="${i < on ? '#ffb7c5' : '#fff'}" stroke="#333" stroke-width="1.5"/>`;
+  if (label) s += `<text x="10" y="60" font-size="14">0</text><text x="${10 + w}" y="60" font-size="14" text-anchor="end">1</text><text x="${10 + cw / 2}" y="60" font-size="13" text-anchor="middle" fill="#c0392b">0.1</text>`;
+  return s + `</svg>`;
+}
+function grid(){
+  let s = `<svg class="fig" viewBox="0 0 210 210" style="max-width:210px">`;
+  for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) { const k = r * 10 + c; s += `<rect x="${5 + c * 20}" y="${5 + r * 20}" width="20" height="20" fill="${k < 35 ? (r < 3 ? '#ffb7c5' : '#ffd98a') : '#fff'}" stroke="#555" stroke-width="1"/>`; }
+  return s + `<rect x="5" y="5" width="200" height="200" fill="none" stroke="#222" stroke-width="2.5"/></svg><div class="cap">${L('0.1 × 3 + 0.01 × 5 = 0.35')}</div>`;
+}
+function posTable(){
+  const H = LANG === 'es' ? ['unidades', 'décimas', 'centésimas', 'milésimas'] : ['一の位', '10分の1の位', '100分の1の位', '1000分の1の位'];
+  return `<table class="pos"><tr>${H.map((h, i) => `<th>${L(h)}</th>${i === 0 ? '<th class="dot"></th>' : ''}`).join('')}</tr>
+    <tr><td>2</td><td class="dot">.</td><td>3</td><td>7</td><td>5</td></tr>
+    <tr class="v"><td>1</td><td class="dot"></td><td>0.1</td><td>0.01</td><td>0.001</td></tr></table>`;
+}
+function numline(){
+  const w = 420, X = v => 15 + v / 2 * w; let s = `<svg class="fig" viewBox="0 0 ${w + 30} 90" style="max-width:${w + 30}px">`;
+  s += `<line x1="15" y1="40" x2="${w + 22}" y2="40" stroke="#333" stroke-width="2"/>`;
+  for (let i = 0; i <= 20; i++) { const x = X(i / 10); s += `<line x1="${x}" y1="${i % 10 ? 34 : 28}" x2="${x}" y2="${i % 10 ? 46 : 52}" stroke="#333" stroke-width="${i % 10 ? 1.2 : 2}"/>`; }
+  [0, 1, 2].forEach(v => s += `<text x="${X(v)}" y="70" font-size="15" text-anchor="middle">${v}</text>`);
+  [[0.5, '#1f6fb5'], [1.2, '#c0392b'], [1.75, '#2e8b57']].forEach(([v, c]) => s += `<path d="M${X(v)} 12 l-5 -8 h10 z" fill="${c}" transform="translate(0,16)"/><text x="${X(v)}" y="14" font-size="14" text-anchor="middle" fill="${c}">${v}</text>`);
+  return s + `</svg>`;
+}
+function pointComma(){
+  return `<div class="pc"><div><div class="flag">${L('Japón')}</div><div class="num">1<b>.</b>5</div><div class="rd">いってんご</div></div>
+    <div class="eq">=</div><div><div class="flag">${L('España')}</div><div class="num">1<b>,</b>5</div><div class="rd">uno coma cinco</div></div></div>`;
+}
+function rateBar(){
+  const w = 380; let s = `<svg class="fig" viewBox="0 0 ${w + 30} 96" style="max-width:${w + 30}px">`;
+  s += `<rect x="10" y="20" width="${w}" height="26" fill="#fff8dc" stroke="#333" stroke-width="1.5"/><rect x="10" y="20" width="${w * 0.75}" height="26" fill="#ffb7c5" stroke="#333" stroke-width="1.5"/>`;
+  [0.25, 0.5, 0.75].forEach(v => s += `<line x1="${10 + w * v}" y1="20" x2="${10 + w * v}" y2="46" stroke="#333" stroke-dasharray="3 3"/>`);
+  s += `<text x="10" y="66" font-size="13">0</text><text x="${10 + w * 0.5}" y="66" font-size="13" text-anchor="middle">0.5</text><text x="${10 + w * 0.75}" y="66" font-size="13" text-anchor="middle" fill="#c0392b">0.75</text><text x="${10 + w}" y="66" font-size="13" text-anchor="middle">1</text>`;
+  s += `<text x="${10 + w * 0.375}" y="14" font-size="13" text-anchor="middle" fill="#c0392b">0.75 ${LANG === 'es' ? 'veces' : '倍'}</text><text x="${10 + w}" y="14" font-size="13" text-anchor="end">${LANG === 'es' ? 'cantidad base = 1' : 'もとにする量＝1'}</text>`;
+  s += `<text x="${10 + w * 0.5}" y="88" font-size="13" text-anchor="middle">1 = 100 %　0.1 = 10 % = 1 ${LANG === 'es' ? 'wari' : '割'}　0.01 = 1 % = 1 ${LANG === 'es' ? 'bu' : '分'}</text>`;
+  return s + `</svg>`;
+}
+function shift(){
+  return `<div class="sh"><div><span class="n">0.35</span> × 100 = <span class="n">35</span>　<span class="arr">→ →</span>　${L('35 %')}</div>
+    <div><span class="n">45</span> ÷ 100 = <span class="n">0.45</span>　<span class="arr">← ←</span></div></div>`;
+}
+function practice(){
+  return `<div class="pr">${PRACT.map((p, i) => `<div class="pri"><span class="sn">${'①②③④⑤'[i]}</span><span class="pq">${tq({ ja: p.ja, es: p.es })}</span>${p.fig ? tape(10, 7, 200, false) : ''}<span class="paren">${ANS ? `<span class="ans">${escH(LANG === 'es' && p.aEs ? p.aEs : p.a)}</span>` : ''}</span></div>`).join('')}</div>`;
+}
+function page1(){
+  let h = `<div class="page"><div class="band"></div><div class="ptitle"><div class="badge">0.1</div><div><h1>${tq(S.title)}${ANS ? `<span class="tag" style="background:#e0534a">${LANG === 'es' ? 'Soluciones' : '答え'}</span>` : ''}${BI ? `<span class="tag" style="background:#1f4fa0">対訳</span>` : ''}</h1><div class="subt">${tq(S.sub)}</div></div></div>`;
+  h += sec('s1', 'h1', tape(10, 3)) + sec('s2', 'h2', grid()) + sec('s3', 'h3', posTable()) + sec('s4', 'h4', numline());
+  return h + `</div>`;
+}
+function page2(){
+  let h = `<div class="page"><div class="band"></div>`;
+  h += sec('s5', 'h5', pointComma()) + sec('s6', 'h6', rateBar()) + sec('s7', 'h7', shift());
+  h += `<div class="dsec"><h2>${tq(S.h8)}</h2>${practice()}${tools('s8')}</div>`;
+  return h + `</div>`;
+}
+function renderPaper(){ document.getElementById('paper').innerHTML = page1() + page2(); if (TOOLS) setupTools(); fitZoom(); }
+
+/* ===== 通訳アプリ ===== */
+function startApp(){
+  document.body.classList.add('app');
+  TAP = true; TOOLS = true;
+  document.getElementById('appUi').innerHTML = `
+  <div class="bar">
+    <button id="bEs" class="on" onclick="setLang('es')">🇪🇸 スペイン語</button>
+    <button id="bJa" onclick="setLang('ja')">🇯🇵 日本語</button>
+    <button id="bBi" onclick="BI=!BI;this.classList.toggle('on',BI);renderPaper()">対訳</button>
+    <button id="bAns" onclick="ANS=!ANS;this.classList.toggle('on',ANS);renderPaper()">答え</button>
+    <button class="ph" onclick="openPhrases()">💬 フレーズ</button>
+  </div>
+  <p class="guide" id="guide"></p>
+  <div class="pop" id="pop"><div class="in"><div class="tx"><div class="sm" id="popSm"></div><div class="src" id="popSrc"></div><div class="dst" id="popDst"></div></div>
+    <button onclick="speak(popEs)">🔊</button><button class="x" onclick="closePop()">✕</button></div></div>
+  <div class="modal" id="modal" onclick="if(event.target===this)closePhrases()"><div class="sheetm">
+    <div class="hd"><h2>💬 フレーズ（タップでスペイン語を表示＆読み上げ）</h2><button onclick="closePhrases()">とじる</button></div><div id="phList"></div></div></div>
+  <div class="big" id="big" onclick="if(event.target===this)closeBig()"><div class="es" id="bigEs"></div><div class="ja" id="bigJa"></div>
+    <div class="row"><button onclick="speak(document.getElementById('bigEs').textContent)">🔊 もう一度</button><button onclick="closeBig()">とじる</button></div></div>`;
+  document.getElementById('paper').addEventListener('click', onTap);
+  window.addEventListener('resize', fitZoom);
+  setLang('es');
+}
+function fitZoom(){ if (!TOOLS) return; document.getElementById('zw').style.zoom = Math.min(1, (window.innerWidth - 12) / 948); }
+const OPEN = {};
+function setLang(l){
+  LANG = l; document.documentElement.lang = l;
+  document.getElementById('bEs').classList.toggle('on', l === 'es');
+  document.getElementById('bJa').classList.toggle('on', l === 'ja');
+  document.getElementById('guide').innerHTML = l === 'es'
+    ? '小数の説明プリント（<b>スペイン語版</b>）。<b>点線のことば</b>をタップすると日本語の意味。各問題の「🇯🇵 日本語の文」「👨‍🏫 説明」で、説明をスペイン語で読み上げ。上の「対訳」で全部の文に日本語訳、「答え」で答えを表示。'
+    : '日本語の文です。<b>点線のことば</b>をタップすると、スペイン語が出て読み上げます。';
+  renderPaper();
+}
+function setupTools(){
+  document.querySelectorAll('.tools').forEach(tb => {
+    const id = tb.dataset.id, o = OPEN[id] || (OPEN[id] = {});
+    tb.innerHTML = `<button class="${o.ja ? 'on' : ''}" onclick="tog('${id}','ja')">${LANG === 'es' ? '🇯🇵 日本語の文' : '🇪🇸 スペイン語の文'}</button>`
+      + `<button onclick="speak(B['${id}'].q.es)">🔊 スペイン語で読む</button>`
+      + `<button class="${o.st ? 'on' : ''}" onclick="tog('${id}','st')">👨‍🏫 くわしい説明</button>`;
+    let ex = '';
+    if (o.ja) { const other = LANG === 'es' ? 'ja' : 'es'; ex += `<div class="jabox"><div class="lbl">${other === 'ja' ? '日本語では' : 'スペイン語では'}</div>${T(B[id].q, other, true)}</div>`; }
+    if (o.st) ex += `<div class="steps"><div class="lbl">説明（行をタップでスペイン語の読み上げ）</div>`
+      + B[id].steps.map((s, i) => `<div class="st" id="st_${id}_${i}" onclick="playStep('${id}',${i})"><div class="tx"><div class="ja">${escH(s.ja)}</div><div class="es">${escH(s.es)}</div></div><button class="spk" onclick="event.stopPropagation();playStep('${id}',${i})">🔊</button></div>`).join('')
+      + `<div style="padding:6px 2px"><button class="spk" style="font-size:13px" onclick="playAll('${id}')">▶ ぜんぶ続けて読む</button></div></div>`;
+    if (ex) tb.insertAdjacentHTML('afterend', `<div class="extra" style="margin-left:48px">${ex}</div>`);
+  });
+}
+function tog(id, k){ OPEN[id][k] = !OPEN[id][k]; const y = window.scrollY; renderPaper(); window.scrollTo(0, y); }
+let esVoice = null;
+function loadVoices(){ const vs = speechSynthesis.getVoices(); esVoice = vs.find(v => /^es[-_]ES/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null; }
+if ('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function sayable(s){
+  return String(s).replace(/÷/g, ' entre ').replace(/×/g, ' por ').replace(/[=＝]/g, ' es igual a ').replace(/[−]/g, ' menos ').replace(/[＋+]/g, ' más ')
+    .replace(/(\d)\.(\d)/g, '$1 coma $2').replace(/%/g, ' por ciento').replace(/[«»○]/g, ' ');
+}
+function speak(text, onend){
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(sayable(text)); u.lang = 'es-ES'; if (esVoice) u.voice = esVoice; u.rate = 0.85;
+  if (onend) u.onend = onend; speechSynthesis.speak(u);
+}
+function playStep(id, i, chain){
+  document.querySelectorAll('.st.playing').forEach(e => e.classList.remove('playing'));
+  const e = document.getElementById(`st_${id}_${i}`); if (e) e.classList.add('playing');
+  speak(B[id].steps[i].es, () => { if (e) e.classList.remove('playing'); if (chain && i + 1 < B[id].steps.length) setTimeout(() => playStep(id, i + 1, true), 350); });
+}
+function playAll(id){ playStep(id, 0, true); }
+let popEs = '';
+function onTap(e){
+  const w = e.target.closest('.w'); if (!w) return;
+  document.querySelectorAll('.w.sel').forEach(x => x.classList.remove('sel')); w.classList.add('sel');
+  const isEs = w.dataset.l === 'es';
+  document.getElementById('popSrc').textContent = w.dataset.w; document.getElementById('popDst').textContent = w.dataset.g;
+  document.getElementById('popSrc').className = 'src' + (isEs ? '' : ' ja'); document.getElementById('popDst').className = 'dst' + (isEs ? '' : ' es');
+  document.getElementById('popSm').textContent = isEs ? 'スペイン語 → 日本語' : '日本語 → スペイン語';
+  popEs = isEs ? w.dataset.w : w.dataset.g;
+  document.getElementById('pop').classList.add('show');
+  if (!isEs) speak(popEs);
+}
+function closePop(){ document.getElementById('pop').classList.remove('show'); document.querySelectorAll('.w.sel').forEach(x => x.classList.remove('sel')); }
+const MORE = [{ cat: '小数の説明', items: [
+  { ja: '1を10こに分けると、1こ分は0.1だよ', es: 'Si divides 1 en 10 partes, cada parte es 0.1.' },
+  { ja: '日本では「,」じゃなくて「.」で書くよ', es: 'En Japón se escribe con punto, no con coma.' },
+  { ja: '小数点はどこ？', es: '¿Dónde está el punto decimal?' },
+  { ja: 'これは1より大きい？小さい？', es: '¿Es más o menos que 1?' },
+  { ja: '0.1が何こ分？', es: '¿Cuántas veces 0.1?' },
+  { ja: '100倍すると、小数点は右へ2つ動くよ', es: 'Si multiplicas por 100, el punto se mueve dos lugares a la derecha.' },
+  { ja: '0.5は半分のことだよ', es: '0.5 es la mitad.' },
+  { ja: '数直線にかいてみよう', es: 'Vamos a ponerlo en la recta numérica.' },
+] }];
+function openPhrases(){
+  const all = MORE.concat(PHRASES); window._ph = all;
+  document.getElementById('phList').innerHTML = all.map((c, ci) => `<div class="cat">${escH(c.cat)}</div><div class="phl">`
+    + c.items.map((it, ii) => `<button onclick="sayPhrase(${ci},${ii})"><span class="ja">${escH(it.ja)}</span><span class="es">${escH(it.es)}</span></button>`).join('') + `</div>`).join('');
+  document.getElementById('modal').classList.add('show');
+}
+function closePhrases(){ document.getElementById('modal').classList.remove('show'); }
+function sayPhrase(ci, ii){ const it = window._ph[ci].items[ii]; document.getElementById('bigEs').textContent = it.es; document.getElementById('bigJa').textContent = it.ja; document.getElementById('big').classList.add('show'); speak(it.es); }
+function closeBig(){ document.getElementById('big').classList.remove('show'); if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+const qs = new URLSearchParams(location.search);
+if (qs.get('mode') === 'print') { LANG = qs.get('lang') === 'ja' ? 'ja' : 'es'; ANS = qs.get('ans') === '1'; BI = qs.get('bi') === '1'; renderPaper(); }
+else startApp();
+</script>
+</body>
+</html>
