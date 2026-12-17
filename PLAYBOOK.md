@@ -310,3 +310,4 @@ python3 lib/shortlib.py episodes/<series>/epNN_<slug>.py render   # out/<name>.m
 
 ### ネタかぶりの確認（2026-12-17 学び）
 - state.json のタイトルだけでなく `grep -rl "<キーワード>" episodes` で過去の台本も必ず確認する（11/10 のバッテリー寿命チェックを見落として 12/17 に同じネタを出した）。
+- 説明欄に半角の < > を入れると YouTube が invalidDescription で弾く。Apple原文の「設定」>「通知」などは全角 ＞ に直す（2026-12-18）。
