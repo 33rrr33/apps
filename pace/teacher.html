@@ -398,9 +398,12 @@
         if (!ttPeople[k]) ttPeople[k] = { si: r.studentInfo, tt1000: [], tt800: [] };
         ttPeople[k][r.event].push(r);
       });
+      const latestDate = (list) => list.reduce((m, r) => (String(r.date) > m ? String(r.date) : m), '');
       const byNo = (a, b) => num(a.si.grade) - num(b.si.grade) || num(a.si.class) - num(b.si.class) || num(a.si.number) - num(b.si.number);
       const bestOf = (list) => (list.length ? Math.min(...list.map(r => r.totalTime)) : Infinity);
-      const ttRows = Object.values(ttPeople).sort((a, b) => (ttSort === 'no' ? 0 : bestOf(a[ttSort]) - bestOf(b[ttSort])) || byNo(a, b));
+      const ttRows = Object.values(ttPeople).sort((a, b) => (ttSort === 'no' ? 0
+        : ttSort === 'date' ? latestDate([...b.tt1000, ...b.tt800]).localeCompare(latestDate([...a.tt1000, ...a.tt800]))
+        : bestOf(a[ttSort]) - bestOf(b[ttSort])) || byNo(a, b));
 
       // 人ごと × 回ごと（同じ回が2つ以上あれば新しいほう）
       const people = {};
@@ -417,8 +420,19 @@
       const G_ORDER = { A: 0, B: 1, C: 2 };
       const gKey = (p) => { const r = p.rounds[sr]; const g = r && gradeOf(r, abc); return g ? G_ORDER[g] : 9; };
       const tKey = (p) => { const r = p.rounds[sr]; return r ? r.totalTime : Infinity; };
+      const dKey = (p) => { const r = p.rounds[sr]; return r ? String(r.date) : ''; };
       const rows = Object.values(people).sort((a, b) =>
-        (sortBy === 'grade' ? gKey(a) - gKey(b) || tKey(a) - tKey(b) : sortBy === 'time' ? tKey(a) - tKey(b) : 0) || byNo(a, b));
+        (sortBy === 'grade' ? gKey(a) - gKey(b) || tKey(a) - tKey(b) : sortBy === 'time' ? tKey(a) - tKey(b) : sortBy === 'date' ? dKey(b).localeCompare(dKey(a)) : 0) || byNo(a, b));
+
+      // ---- 記録の日にちを変える（時刻はそのまま） ----
+      const setRecordDate = (uid, iso) => {
+        if (!iso) return;
+        const list = recordsRef.current.map(r => (r.uid === uid ? { ...r, date: iso.replace(/-/g, '/') + String(r.date || '').slice(10) } : r));
+        save(list);
+        setDetail(d => (d && d.uid === uid ? list.find(r => r.uid === uid) : d));
+        msg('日にちを変えました');
+      };
+      const isoOf = (r) => String(r.date || '').slice(0, 10).replace(/\//g, '-');
 
       // ---- 記録を消す ----
       const deleteUid = (uid) => {
@@ -543,7 +557,7 @@
               <div className="font-black text-slate-500">{view === 'tt' ? `${ttRows.length}人・${ttShown.length}件` : `${rows.length}人・${shown.length}件`}</div>
               <div className="flex items-center gap-1 bg-white border border-slate-200 p-1 rounded-2xl">
                 <span className="text-xs font-black text-slate-400 px-2">並べかえ</span>
-                {(view === 'tt' ? [['no', '出席番号順'], ['tt1000', '1000mタイム順'], ['tt800', '800mタイム順']] : [['no', '出席番号順'], ['grade', '評価順'], ['time', 'タイム順']]).map(([v, l]) => {
+                {(view === 'tt' ? [['no', '出席番号順'], ['tt1000', '1000mタイム順'], ['tt800', '800mタイム順'], ['date', '日付順']] : [['no', '出席番号順'], ['grade', '評価順'], ['time', 'タイム順'], ['date', '日付順']]).map(([v, l]) => {
                   const on = view === 'tt' ? ttSort === v : sortBy === v;
                   return <button key={v} onClick={() => (view === 'tt' ? setTtSort(v) : setSortBy(v))} className={`px-3 py-2 rounded-xl font-black text-sm ${on ? 'bg-indigo-600 text-white' : 'text-slate-500'}`}>{l}</button>;
                 })}
@@ -572,6 +586,7 @@
                       <th className="py-2 px-3 text-left">学年・組・番</th>
                       <th className="py-2 px-2">1000m ベスト</th><th className="py-2 px-2">1000m 回数</th>
                       <th className="py-2 px-2">800m ベスト</th><th className="py-2 px-2">800m 回数</th>
+                      <th className="py-2 px-2">記録日</th>
                       <th className="py-2 px-2 w-16"></th>
                     </tr>
                   </thead>
@@ -585,6 +600,7 @@
                             <td className="font-black text-slate-400">{p[ev].length || ''}</td>
                           </React.Fragment>
                         ))}
+                        <td className="font-mono font-black text-slate-500 text-sm">{latestDate([...p.tt1000, ...p.tt800]).slice(0, 10)}</td>
                         <td><button onClick={(e) => { e.stopPropagation(); setDelAsk({ si: p.si }); }} className="text-slate-300 hover:text-rose-500 font-black px-3 py-2" title="この子の記録を消す">🗑</button></td>
                       </tr>
                     ))}
@@ -625,7 +641,7 @@
                               <td key={n} className="py-1.5 px-1">
                                 <button onClick={() => setDetail(r)} className="w-full rounded-xl py-1 active:bg-indigo-50">
                                   <div className="font-mono font-black text-xl flex items-center justify-center gap-1.5"><GradeBadge g={gradeOf(r, abc)} />{formatTime(r.totalTime)}{r.totalTime === best && p.all.length > 1 && <span className="text-amber-500 text-xs">★</span>}</div>
-                                  <div className={`text-[11px] font-black ${bankOf(d).color}`}>{bankOf(d).text}</div>
+                                  <div className={`text-[11px] font-black ${bankOf(d).color}`}>{bankOf(d).text}<span className="text-slate-400 font-mono ml-1.5">{String(r.date).slice(5, 10)}</span></div>
                                 </button>
                               </td>
                             );
@@ -747,7 +763,7 @@
                           {l.length === 0 && <div className="text-center text-slate-300 font-bold py-6">記録なし</div>}
                           {l.map(r => (
                             <div key={r.uid} className="flex justify-between items-center px-4 py-2 border-t border-slate-100">
-                              <span className="text-sm font-black text-slate-500">第{r.round}回 <span className="text-xs text-slate-400 font-mono">{r.date}</span></span>
+                              <span className="text-sm font-black text-slate-500 flex items-center gap-2">第{r.round}回 <input type="date" value={isoOf(r)} onChange={e => setRecordDate(r.uid, e.target.value)} className="text-xs font-mono bg-slate-100 rounded-lg px-1.5 py-1" title="日にちを変える" /></span>
                               <span className="flex items-center gap-2">
                                 <span className="font-mono font-black text-2xl">{formatTT(r.totalTime)}{r.totalTime === b && l.length > 1 && <span className="text-amber-500 text-sm">★</span>}</span>
                                 <button onClick={() => setDelAsk({ uid: r.uid, label: `${labelOf(ttDetail)} ${EVENT_SHORT[ev]} 第${r.round}回（${formatTT(r.totalTime)}）` })} className="text-slate-300 hover:text-rose-500 px-1" title="この記録を消す">🗑</button>
@@ -771,7 +787,7 @@
                   <div className="flex items-center gap-3">
                     <span className="bg-indigo-600 text-white px-3 py-1 rounded-lg font-black">第{detail.round}回</span>
                     <span className="text-2xl font-black font-mono">{labelOf(detail.studentInfo)}</span>
-                    <span className="text-xs text-slate-400 font-mono">{detail.date}</span>
+                    <input type="date" value={isoOf(detail)} onChange={e => setRecordDate(detail.uid, e.target.value)} className="text-sm font-black font-mono bg-slate-100 rounded-lg px-2 py-1" title="日にちを変える" />
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-center">
