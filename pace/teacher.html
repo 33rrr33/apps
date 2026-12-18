@@ -476,9 +476,6 @@
                 {room && <span className={`self-center text-xs font-black px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700 text-slate-300'}`}>{live === 'on' ? `● 受付中（${connCount}台）` : '○ 準備中…'}</span>}
                 <button onClick={() => { beep(); openRoom(); }} className="bg-indigo-600 px-6 py-2 rounded-full font-black active:scale-95">受付QRを出す</button>
                 <button onClick={() => setShowAbc(true)} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">ABC基準</button>
-                <button onClick={() => fileRef.current && fileRef.current.click()} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">ファイル</button>
-                <button onClick={exportCSV} className="bg-emerald-600 px-5 py-2 rounded-full font-black text-sm active:scale-95">CSV</button>
-                <input ref={fileRef} type="file" multiple accept=".json,application/json" className="hidden" onChange={onFiles} />
               </div>
             </div>
           </header>
