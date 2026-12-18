@@ -1,5 +1,5 @@
 // ペースランニング：オフライン用（一度開けば、電波がなくても開けるようにする）
-const CACHE = 'pace-runner-v4';
+const CACHE = 'pace-runner-v5';
 const CORE = [
   './',
   './index.html',
@@ -10,7 +10,8 @@ const CORE = [
   'https://cdn.tailwindcss.com/3.4.17',
   'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js',
   './teacher.html',
-  'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'
+  'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js',
+  'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
 ];
 
 self.addEventListener('install', (e) => {
@@ -32,7 +33,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.hostname === 'ntfy.sh') return; // 先生への送信・受信は、いつもそのままネットへ
+  if (url.hostname.endsWith('peerjs.com')) return; // 先生の iPad とつなぐための通信は、いつもそのままネットへ
 
   // アプリ本体：ネットにつながれば必ず最新（ブラウザの古い控えは使わない）、つながらなければ保存しておいたもの
   if (url.origin === location.origin) {
