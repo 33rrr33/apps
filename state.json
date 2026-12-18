@@ -1419,7 +1419,7 @@
     "title": "通知で画面が何度も光る人、電池が… #Shorts",
     "made": "2026-12-18",
     "comment": "1日に通知、何件くらい来ますか？👇数字だけでOK、コメントしてね！フォローしておくと電池が長持ちする設定が毎日届きます",
-    "comment_posted": false,
+    "comment_posted": true,
     "layout": "rec",
     "publish_at": "2026-12-19T06:00:00+09:00",
     "hook_type": "即効型",
@@ -1445,6 +1445,24 @@
     "format": "13秒1ネタ",
     "first_frame": "超拡大＋赤丸",
     "moved": "12/19 06:00→12/20 12:00（電池ネタ前倒しのため入れ替え）"
+   },
+   "2026-12-21T06:00": {
+    "kind": "short",
+    "series_key": "b20261217_first",
+    "theme": "iPhone爆速神操作",
+    "num": 5,
+    "disp_num": 30,
+    "episode": "episodes/b20261217_first/ep05_weak_signal.py",
+    "id": "3X0GzsUmps4",
+    "title": "電波が弱い場所にいる人、電池が… #Shorts",
+    "made": "2026-12-19",
+    "comment": "電波が弱くなる場所、どこですか？👇（地下鉄・山・建物の奥…）コメントしてね！フォローしておくと電池が長持ちする設定が毎日届きます",
+    "comment_posted": false,
+    "layout": "rec",
+    "publish_at": "2026-12-21T06:00:00+09:00",
+    "hook_type": "疑問型",
+    "format": "13秒1ネタ",
+    "first_frame": "超拡大＋赤丸"
    }
   },
   "parked": []

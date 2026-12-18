@@ -1247,5 +1247,25 @@
    "cta": "保存"
   },
   "experiment": "v3_redesign"
+ },
+ "2vwJ3d2wPBQ": {
+  "title": "電池がすぐ減る人、交換どきか分かる… #Shorts",
+  "published": "2026-12-17T06:00",
+  "age_at_record": 48.0,
+  "views48": 209,
+  "likes": 0,
+  "comments": 2,
+  "late": false,
+  "tags": {
+   "length": "短縮版",
+   "slot": "朝6:00",
+   "layout": "画面録画風",
+   "title_style": "シリーズ名だけ",
+   "title_type": "内容型",
+   "hook": "電池がすぐ減る人 {最大容量}見て！",
+   "hook_type": "即効型",
+   "cta": "保存"
+  },
+  "experiment": "v3_redesign"
  }
 }
