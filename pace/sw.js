@@ -1,5 +1,5 @@
 // ペースランニング：オフライン用（一度開けば、電波がなくても開けるようにする）
-const CACHE = 'pace-runner-v2';
+const CACHE = 'pace-runner-v3';
 const CORE = [
   './',
   './index.html',
@@ -7,7 +7,10 @@ const CORE = [
   'https://unpkg.com/react@18.3.1/umd/react.production.min.js',
   'https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js',
   'https://unpkg.com/@babel/standalone@7.26.10/babel.min.js',
-  'https://cdn.tailwindcss.com/3.4.17'
+  'https://cdn.tailwindcss.com/3.4.17',
+  'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js',
+  './teacher.html',
+  'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'
 ];
 
 self.addEventListener('install', (e) => {
