@@ -1,5 +1,5 @@
 // ペースランニング：オフライン用（一度開けば、電波がなくても開けるようにする）
-const CACHE = 'pace-runner-v3';
+const CACHE = 'pace-runner-v4';
 const CORE = [
   './',
   './index.html',
@@ -32,6 +32,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.hostname === 'ntfy.sh') return; // 先生への送信・受信は、いつもそのままネットへ
 
   // アプリ本体：ネットにつながれば必ず最新（ブラウザの古い控えは使わない）、つながらなければ保存しておいたもの
   if (url.origin === location.origin) {

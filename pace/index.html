@@ -17,6 +17,7 @@
   <script src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap');
     body {
@@ -58,6 +59,9 @@
     const KEY_IDX = 'paceRunner.v2.idx';
     const KEY_RECORDS = 'paceRunner.v2.records';
     const KEY_SOUND = 'paceRunner.v2.sound';
+    const KEY_ROOM = 'paceRunner.v2.room';   // つながっている先生（先生のQRで決まる）
+    const KEY_SENT = 'paceRunner.v2.sent';   // 先生に送れた記録の見分け番号
+    const RELAY = 'https://ntfy.sh/';        // 記録を先生へ届ける中継（中身は暗号にして送る）
 
     const store = {
       get(k, fb) { try { const v = localStorage.getItem(k); return v == null ? fb : JSON.parse(v); } catch (e) { return fb; } },
@@ -77,6 +81,41 @@
       list.forEach(r => { if (!r.uid) { r.uid = newUid(); changed = true; } });
       if (changed) store.set(KEY_RECORDS, list);
       return list;
+    };
+
+    // ---- 先生への送信（中身は先生のQRに入っているカギで暗号にする。中継サーバーには読めない） ----
+    const b64u = {
+      enc: (buf) => { let t = ''; new Uint8Array(buf).forEach(c => { t += String.fromCharCode(c); }); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+      dec: (str) => { let t = str.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; return Uint8Array.from(atob(t), c => c.charCodeAt(0)); }
+    };
+    const encryptFor = async (keyStr, obj) => {
+      const key = await crypto.subtle.importKey('raw', b64u.dec(keyStr), 'AES-GCM', false, ['encrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+      return 'PACE2.' + b64u.enc(iv) + '.' + b64u.enc(ct);
+    };
+    // 先生のQR（…/pace/#join=部屋.カギ）を読む
+    const parseJoin = (text) => {
+      const m = String(text || '').match(/[#&?]join=([A-Za-z0-9_-]{8,64})\.([A-Za-z0-9_-]{16,64})/);
+      return m ? { topic: m[1], key: m[2], at: Date.now() } : null;
+    };
+    const joinedAtStart = (() => {
+      const r = parseJoin(location.hash);
+      if (!r) return false;
+      store.set(KEY_ROOM, r);
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      return true;
+    })();
+    const toPayload = (r) => ({
+      v: 2, uid: r.uid, date: r.date, round: r.round,
+      si: { grade: r.studentInfo.grade, class: r.studentInfo.class, number: r.studentInfo.number },
+      t: r.lapTargets, c: (r.laps || []).filter(Boolean).map(l => l.accumulatedTime), b: r.baseTotalSec
+    });
+    const postRecord = async (room, rec) => {
+      const body = await encryptFor(room.key, toPayload(rec));
+      const res = await fetch(RELAY + room.topic, { method: 'POST', body });
+      if (!res.ok) throw new Error('send ' + res.status);
+      return true;
     };
 
     // 端末に「このデータは消さないで」とお願いする（対応ブラウザのみ）
@@ -283,7 +322,10 @@
               <g key={i}>
                 <circle cx={getX(i)} cy={getY(t)} r="5" fill="#f97316" />
                 {s.laps[i] && (
-                  <circle cx={getX(i)} cy={getY(s.laps[i].lapTime)} r="9" fill={bankOf(s.laps[i].diff).hex} stroke="#fff" strokeWidth="2" />
+                  <g>
+                    <circle cx={getX(i)} cy={getY(s.laps[i].lapTime)} r="9" fill={bankOf(s.laps[i].diff).hex} stroke="#fff" strokeWidth="2" />
+                    <text x={getX(i)} y={getY(s.laps[i].lapTime) - 14} textAnchor="middle" fontSize="15" fontWeight="900" fill={bankOf(s.laps[i].diff).hex} className="font-mono">{s.laps[i].lapTime}</text>
+                  </g>
                 )}
                 <rect x={getX(i) - 22} y={0} width="44" height={height} fill="transparent"
                   onClick={() => setActiveIdx(activeIdx === i ? null : i)}
@@ -310,7 +352,7 @@
     };
 
     // ================== レポート画面（1画面スクショ用・Excelの記録用紙の形） ==================
-    const ReportView = ({ s, records = [], onBack }) => {
+    const ReportView = ({ s, records = [], onBack, sendState = null, onResend }) => {
       const recorded = s.laps.filter(Boolean);
       const okCount = recorded.filter(l => Math.abs(l.diff) <= OK_RANGE).length;
       const totalDiff = s.totalTime - s.baseTotalSec;
@@ -335,6 +377,11 @@
               <span className="bg-indigo-600 px-3 py-1.5 rounded-xl text-xl font-black">第{round}回</span>
               <span className="text-3xl font-black font-mono">{si.grade}年{si.class}組{si.number}番</span>
             </div>
+            {sendState === 'sent' && <span className="bg-emerald-600 px-4 py-2 rounded-full font-black text-sm">✓ 先生に送りました</span>}
+            {sendState === 'sending' && <span className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm">先生に送っています…</span>}
+            {sendState === 'wait' && (
+              <button onClick={onResend} className="bg-amber-500 px-4 py-2 rounded-full font-black text-sm active:scale-95">まだ先生に届いていません（もう一度送る）</button>
+            )}
             <div className="text-right">
               <div className="text-[10px] font-black text-slate-400 mb-0.5">計測日 {s.date}　目標 {formatTime(s.baseTotalSec)}</div>
               <div className={`text-4xl font-mono font-black leading-none ${bankOf(totalDiff).dark}`}>{formatTime(s.totalTime)}</div>
@@ -563,6 +610,55 @@
       );
     };
 
+    // ================== 先生のQRを読む（アプリの中のカメラ） ==================
+    const JoinScanner = ({ onFound, onClose }) => {
+      const videoRef = useRef(null), canvasRef = useRef(null);
+      const [err, setErr] = useState('');
+      const [note, setNote] = useState('');
+      useEffect(() => {
+        let stream = null, raf = 0, stopped = false;
+        const tick = () => {
+          if (stopped) return;
+          const v = videoRef.current, cv = canvasRef.current;
+          if (v && cv && v.readyState >= 2 && v.videoWidth) {
+            const scale = Math.min(1, 800 / v.videoWidth);
+            cv.width = Math.round(v.videoWidth * scale); cv.height = Math.round(v.videoHeight * scale);
+            const ctx = cv.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(v, 0, 0, cv.width, cv.height);
+            const img = ctx.getImageData(0, 0, cv.width, cv.height);
+            const hit = window.jsQR && jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+            if (hit && hit.data) {
+              const room = parseJoin(hit.data);
+              if (room) { stopped = true; onFound(room); return; }
+              setNote('これは先生の受付QRではありません');
+            }
+          }
+          raf = requestAnimationFrame(tick);
+        };
+        (async () => {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+            if (stopped) { stream.getTracks().forEach(t => t.stop()); return; }
+            const v = videoRef.current; v.srcObject = stream; await v.play(); tick();
+          } catch (e) { setErr('カメラが使えませんでした。設定でカメラを許可してから、もう一度ためしてください。'); }
+        })();
+        return () => { stopped = true; cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(t => t.stop()); };
+      }, []);
+      return (
+        <div className="fixed inset-0 bg-slate-950 z-[12000] flex flex-col items-center justify-center gap-4 p-4">
+          <div className="text-white text-2xl font-black">先生の画面のQRコードを、緑の枠に入れてね</div>
+          <div className="relative flex-1 min-h-0 w-full flex items-center justify-center">
+            <video ref={videoRef} playsInline muted className="max-w-full max-h-full rounded-3xl" />
+            <canvas ref={canvasRef} className="hidden" />
+            <div className="absolute inset-0 pointer-events-none flex items-center justify-center"><div className="w-[50vmin] h-[50vmin] border-4 border-emerald-400 rounded-3xl"></div></div>
+            {err && <div className="absolute inset-x-6 top-1/3 bg-white text-rose-600 font-black p-6 rounded-2xl text-center">{err}</div>}
+          </div>
+          {note && <div className="text-amber-300 font-black">{note}</div>}
+          <button onClick={onClose} className="bg-white text-slate-900 px-12 py-4 rounded-full font-black text-xl">やめる</button>
+        </div>
+      );
+    };
+
     // ================== モーダル ==================
     const Modal = ({ tone = 'indigo', children }) => (
       <div className={`fixed inset-0 ${tone === 'rose' ? 'bg-rose-950/90' : 'bg-indigo-950/90'} backdrop-blur z-[11000] flex items-center justify-center p-6`}>
@@ -586,6 +682,13 @@
       const [toast, setToast] = useState(null);
       const [soundOn, setSoundOn] = useState(() => store.get(KEY_SOUND, true));
       const [flashIdx, setFlashIdx] = useState(null);
+      const [room, setRoom] = useState(() => store.get(KEY_ROOM, null));
+      const [sent, setSent] = useState(() => new Set(store.get(KEY_SENT, [])));
+      const [sendingUid, setSendingUid] = useState(null);
+      const [joinScan, setJoinScan] = useState(false);
+      const sentRef = useRef(sent);
+      sentRef.current = sent;
+      const flushingRef = useRef(false);
       const toastTimer = useRef(null);
       const cueRef = useRef({});
       const wakeLockRef = useRef(null);
@@ -662,6 +765,49 @@
           navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
         }
       }, []);
+
+      // ---- 先生に送る（届かなかったものは、電波が戻ったら自動でもう一度） ----
+      const markSent = (uid) => {
+        const next = new Set(sentRef.current); next.add(uid);
+        sentRef.current = next; setSent(next);
+        store.set(KEY_SENT, [...next].slice(-500));
+      };
+      const sendOne = async (rec, quiet) => {
+        const rm = store.get(KEY_ROOM, null);
+        if (!rm || rec.toRoom !== rm.topic || sentRef.current.has(rec.uid)) return false;
+        setSendingUid(rec.uid);
+        try { await postRecord(rm, rec); markSent(rec.uid); if (!quiet) showMessage('先生に送りました！'); return true; }
+        catch (e) { if (!quiet) showMessage('今は送れませんでした。電波のあるところで、もう一度送ってください'); return false; }
+        finally { setSendingUid(null); }
+      };
+      const flushOutbox = async () => {
+        const rm = store.get(KEY_ROOM, null);
+        if (!rm || flushingRef.current || !navigator.onLine) return;
+        flushingRef.current = true;
+        try {
+          for (const r of loadRecordsLocal()) {
+            if (r.toRoom === rm.topic && !sentRef.current.has(r.uid)) { if (!(await sendOne(r, true))) break; }
+          }
+        } finally { flushingRef.current = false; }
+      };
+      useEffect(() => {
+        flushOutbox();
+        const id = setInterval(flushOutbox, 20000);
+        window.addEventListener('online', flushOutbox);
+        return () => { clearInterval(id); window.removeEventListener('online', flushOutbox); };
+      }, [room]);
+
+      // 先生のQRで開いたとき：つながったことを知らせて、年・組・番号の入力から始める
+      const startFromJoin = (rm) => {
+        setRoom(rm);
+        setViewMode('dashboard');
+        const cur = sessions[currentIdx];
+        if (!cur.runningSince && !(cur.laps.some(Boolean) && !cur.isSaved)) {
+          patchCurrent(x => ({ ...clearMeasurement(x), step: 'info' }));
+        }
+        showMessage('先生とつながりました！ 年・組・番号を入れてね');
+      };
+      useEffect(() => { if (joinedAtStart) startFromJoin(store.get(KEY_ROOM, null)); }, []);
 
       const writeRecords = (list) => {
         if (!store.set(KEY_RECORDS, list)) { showMessage('保存できませんでした（容量不足の可能性）'); return false; }
@@ -749,9 +895,11 @@
         const rec = {
           uid: newUid(), date: nowLabel(), id: idx, round: s.round || 1,
           studentInfo: { ...s.studentInfo }, totalTime: s.totalTime, laps: s.laps,
-          lapTargets: s.lapTargets, baseTotalSec: s.baseTotalSec, isSaved: true
+          lapTargets: s.lapTargets, baseTotalSec: s.baseTotalSec, isSaved: true,
+          ...(room ? { toRoom: room.topic } : {})
         };
         if (!writeRecords([rec, ...loadRecordsLocal()])) return;
+        if (room) sendOne(rec, true);
         patchSession(idx, { isSaved: true, savedUid: rec.uid });
         setModal(null);
         setReport({ ...s, isSaved: true, uid: rec.uid });
@@ -769,7 +917,11 @@
 
       // ================== 画面切り替え ==================
       if (viewMode === 'result' && report) {
-        return <ReportView s={report} records={allRecords} onBack={() => setViewMode(reportBack)} />;
+        const rr = report.uid ? allRecords.find(r => r.uid === report.uid) : null;
+        const sendState = !rr || !rr.toRoom || !room || rr.toRoom !== room.topic ? null
+          : sent.has(rr.uid) ? 'sent' : sendingUid === rr.uid ? 'sending' : 'wait';
+        return <ReportView s={report} records={allRecords} onBack={() => setViewMode(reportBack)}
+          sendState={sendState} onResend={() => rr && sendOne(rr, false)} />;
       }
       if (viewMode === 'history') {
         return <MyRecordsView records={allRecords} persisted={persisted} showMessage={showMessage}
@@ -806,6 +958,11 @@
               </div>
               <h1 className="hidden md:block text-lg font-black italic font-mono tracking-tighter">PACE RUNNING TRACKER</h1>
               <div className="flex items-center gap-2">
+                {room ? (
+                  <button onClick={() => setJoinScan(true)} className="bg-emerald-700 px-3 py-2 rounded-full font-black text-xs active:scale-95" title="ちがう先生のQRを読む">● 先生とつながっています</button>
+                ) : (
+                  <button onClick={() => setJoinScan(true)} className="bg-amber-500 px-4 py-2 rounded-full font-black text-sm active:scale-95">先生のQRを読む</button>
+                )}
                 <button onClick={() => { loadRecords(); setViewMode('history'); }} className="flex items-center gap-1 bg-indigo-600 px-4 py-2 rounded-full font-black text-sm active:scale-95"><Icon name="List" size={16} />わたしの記録</button>
                 <button onClick={() => { unlockAudio(); setSoundOn(v => !v); showMessage(soundOn ? 'ペース音 OFF' : 'ペース音 ON（通過3秒前からピッ）'); }} className={`p-2 rounded-full active:scale-95 ${soundOn ? 'bg-emerald-600' : 'bg-slate-700'}`} title="ペース音">
                   <Icon name={soundOn ? 'Volume' : 'VolumeX'} size={20} />
@@ -866,8 +1023,8 @@
               )}
             </section>
 
-            {/* 2. 目標 */}
-            <section className={`bg-orange-50 p-5 rounded-[2rem] shadow-sm border-2 ${stepIs('info') ? 'locked-section' : !stepIs('course') ? 'step-done' : 'border-orange-500 ring-4 ring-orange-500/10'}`}>
+            {/* 2. 目標（走者を決めると出てくる） */}
+            {!stepIs('info') && <section className={`bg-orange-50 p-5 rounded-[2rem] shadow-sm border-2 ${stepIs('info') ? 'locked-section' : !stepIs('course') ? 'step-done' : 'border-orange-500 ring-4 ring-orange-500/10'}`}>
               <div className="flex justify-between items-center mb-3 text-orange-600 font-black text-lg">
                 <div className="flex items-center gap-3"><Icon name="Target" size={24} /> 2. 目標タイム</div>
                 {stepIs('strategy') && <button onClick={() => patchCurrent({ step: 'course' })} className="bg-white text-orange-600 px-4 py-1 rounded-xl text-xs font-bold active:scale-95 border border-orange-100">変更</button>}
@@ -917,10 +1074,10 @@
                   <button onClick={handleCourseSubmit} className="w-full bg-orange-600 text-white py-4 rounded-2xl font-black text-xl shadow-xl active:scale-95">決定</button>
                 </div>
               )}
-            </section>
+            </section>}
 
-            {/* 3. ラップ配分 */}
-            <section className={`bg-white p-5 rounded-[2rem] shadow-sm border-2 ${stepIs('info', 'course') ? 'locked-section' : !stepIs('strategy') ? 'step-done' : 'border-emerald-600 ring-4 ring-emerald-500/10'}`}>
+            {/* 3. ラップ配分（目標を決めると出てくる） */}
+            {stepIs('strategy') && <section className={`bg-white p-5 rounded-[2rem] shadow-sm border-2 ${stepIs('info', 'course') ? 'locked-section' : !stepIs('strategy') ? 'step-done' : 'border-emerald-600 ring-4 ring-emerald-500/10'}`}>
               <div className="flex justify-between items-center mb-3 text-emerald-600 font-black text-lg">
                 <div className="flex items-center gap-3"><Icon name="Zap" size={24} /> 3. ラップ配分</div>
                 <div className={`font-black text-xs px-4 py-1.5 rounded-full font-mono ${targetSum === s.baseTotalSec ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
@@ -952,12 +1109,12 @@
                   {s.lapTargets.map((t, i) => <span key={i} className="bg-slate-100 px-2 py-1 rounded-lg">{i + 1}周 {t}秒</span>)}
                 </div>
               )}
-            </section>
+            </section>}
 
             </React.Fragment>)}
 
             {/* 4. 計測 */}
-            <section className={isMeasure ? 'flex-1 min-h-0' : 'locked-section'}>
+            {isMeasure && <section className="flex-1 min-h-0">
               <div className="grid grid-cols-12 gap-3 h-full">
                 {/* タイマー＆ペース */}
                 <div className="col-span-5 h-full min-h-0">
@@ -1064,7 +1221,7 @@
                   </div>
                 </div>
               </div>
-            </section>
+            </section>}
           </main>
 
           {toast && (
@@ -1090,6 +1247,8 @@
               </div>
             </Modal>
           )}
+
+          {joinScan && <JoinScanner onClose={() => setJoinScan(false)} onFound={(rm) => { store.set(KEY_ROOM, rm); setJoinScan(false); startFromJoin(rm); }} />}
 
           {modal === 'reset' && (
             <Modal tone="rose">
