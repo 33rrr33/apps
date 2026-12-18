@@ -33,7 +33,7 @@
     const KEY_ROOM = 'paceRunner.teacher.room';
     const KEY_GRADING = 'paceRunner.teacher.grading';
     // ペースランニングのABC：1周ごとの予定とのずれ（秒）＋先生の設定タイム
-    const DEFAULT_GRADING = { lapA: 5, lapB: 10, timeTol: 5 };
+    const DEFAULT_GRADING = { lapA: 5, lapB: 10, setTime: null }; // setTime：○分○秒（秒）。決めていないときは ○分間 の時間
     const EVENTS = { pace: 'ペース走', tt1000: '1000m走', tt800: '800m走' };
     const EVENT_SHORT = EVENTS;
     const paceName = (min) => (min ? `${min}分間ペース走` : 'ペース走');
@@ -121,7 +121,7 @@
 
     // ---- ABC評価（ペースランニングだけ） ----
     // 観点1 ペース：どの周も予定から ±lapA秒以内→A、±lapB秒以内→B、それより大きくずれた周がある→C
-    // 観点2 タイム：先生の設定タイム（○分間）の ±timeTol秒以内でゴール→A（設定がない記録は本人の予定タイム）
+    // 観点2 タイム：先生が決めた ○分○秒 以内でゴール→A（決めていないときは ○分間 の時間、それもなければ本人の予定タイム）
     // 総合：A は両方 A のときだけ。ペースが C なら C。それ以外は B
     const okLaps = (r) => r.laps.filter(l => l && Math.abs(l.diff) <= OK_RANGE).length;
     const judge = (r, cfg) => {
@@ -130,8 +130,8 @@
       const worst = Math.max(...done.map(l => Math.abs(l.diff)));
       const allDone = done.length === r.lapCount;
       const lap = !allDone ? 'C' : worst <= cfg.lapA ? 'A' : worst <= cfg.lapB ? 'B' : 'C';
-      const target = r.setSec != null ? r.setSec : r.baseTotalSec;
-      const timeOK = allDone && Math.abs(r.totalTime - target) <= cfg.timeTol;
+      const target = cfg.setTime != null ? cfg.setTime : r.setSec != null ? r.setSec : r.baseTotalSec;
+      const timeOK = allDone && r.totalTime <= target;
       const grade = lap === 'A' && timeOK ? 'A' : lap === 'C' ? 'C' : 'B';
       return { grade, lap, worst, timeOK, allDone, target };
     };
@@ -659,14 +659,27 @@
                   <div className="flex items-center gap-3"><GradeBadge g="C" big /><div className="flex-1 text-center font-black text-xl">±{abc.lapB}秒より大きくずれた周がある</div></div>
                 </div>
                 <div className="bg-slate-50 rounded-2xl p-4 space-y-3">
-                  <div className="font-black text-slate-700">観点2　設定タイムでゴール（○分間ペース走の時間）</div>
-                  <div className="flex items-center gap-3">
-                    <GradeBadge g="A" big />
-                    <button onClick={() => setAbc(x => ({ ...x, timeTol: Math.max(0, x.timeTol - 1) }))} className="w-12 h-12 bg-white border rounded-full font-black text-xl">-</button>
-                    <div className="flex-1 text-center font-black text-xl">設定タイムの ±<span className="font-mono text-3xl">{abc.timeTol}</span>秒以内でゴール</div>
-                    <button onClick={() => setAbc(x => ({ ...x, timeTol: Math.min(60, x.timeTol + 1) }))} className="w-12 h-12 bg-white border rounded-full font-black text-xl">+</button>
-                  </div>
-                  <div className="text-xs font-bold text-slate-400">例：{curMin}分間ペース走なら {formatTime(curMin * 60 - abc.timeTol)}〜{formatTime(curMin * 60 + abc.timeTol)} でゴールすれば A</div>
+                  <div className="font-black text-slate-700">観点2　設定タイム（この時間以内でゴールしたら A）</div>
+                  {(() => {
+                    const cur = abc.setTime != null ? abc.setTime : curMin * 60;
+                    const set = (v) => setAbc(x => ({ ...x, setTime: Math.max(10, Math.min(3599, v)) }));
+                    const btn = 'h-12 px-3 bg-white border rounded-full font-black text-sm';
+                    return (
+                      <React.Fragment>
+                        <div className="flex items-center gap-1.5 justify-center">
+                          <button onClick={() => set(cur - 60)} className={btn}>-1分</button>
+                          <button onClick={() => set(cur - 10)} className={btn}>-10秒</button>
+                          <button onClick={() => set(cur - 1)} className={btn}>-1秒</button>
+                          <div className="w-40 text-center font-black text-3xl"><span className="font-mono">{Math.floor(cur / 60)}</span>分<span className="font-mono">{String(cur % 60).padStart(2, '0')}</span>秒</div>
+                          <button onClick={() => set(cur + 1)} className={btn}>+1秒</button>
+                          <button onClick={() => set(cur + 10)} className={btn}>+10秒</button>
+                          <button onClick={() => set(cur + 60)} className={btn}>+1分</button>
+                        </div>
+                        <div className="text-center text-sm font-black text-slate-500">{Math.floor(cur / 60)}分{String(cur % 60).padStart(2, '0')}秒 以内でゴールすれば A</div>
+                        {abc.setTime == null && <div className="text-center text-xs font-bold text-slate-400">※ まだ決めていないので、いまのモードの時間（{curMin}分）を使っています</div>}
+                      </React.Fragment>
+                    );
+                  })()}
                 </div>
                 <div className="text-sm font-bold text-slate-600 bg-sky-50 rounded-2xl p-3 leading-relaxed">
                   総合　<b>A</b>：観点1も観点2も A　／　<b>C</b>：観点1が C　／　<b>B</b>：それ以外
@@ -733,7 +746,7 @@
                     {(() => { const j = judge(detail, abc); return j && (
                       <div className="text-xs font-black text-slate-500 leading-relaxed text-right">
                         <div>ペース：<span className="text-slate-900">{j.lap}</span>（いちばんずれた周 {j.worst}秒）</div>
-                        <div>設定タイム {formatTime(j.target)}±{abc.timeTol}秒：<span className={j.timeOK ? 'text-sky-700' : 'text-rose-600'}>{j.timeOK ? 'A（設定タイムでゴール）' : 'ずれた'}</span></div>
+                        <div>設定タイム {formatTime(j.target)} 以内：<span className={j.timeOK ? 'text-sky-700' : 'text-rose-600'}>{j.timeOK ? 'A（以内でゴール）' : 'こえた'}</span></div>
                       </div>
                     ); })()}
                     <GradeBadge g={gradeOf(detail, abc)} big />
