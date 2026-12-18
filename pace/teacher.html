@@ -248,6 +248,10 @@
       const [klass, setKlass] = useState('all');
       const [detail, setDetail] = useState(null);
       const [confirmClear, setConfirmClear] = useState(false);
+      const [sortBy, setSortBy] = useState('no');     // no = 出席番号順 / grade = 評価順 / time = タイム順
+      const [sortRound, setSortRound] = useState(0);  // 評価順・タイム順に使う回（0 = いちばん新しい回）
+      const [ttSort, setTtSort] = useState('no');     // no / tt1000 / tt800
+      const [delAsk, setDelAsk] = useState(null);     // { uid, label } か { si }
       const [toast, setToast] = useState(null);
       const fileRef = useRef(null);
       const tRef = useRef(null);
@@ -394,7 +398,9 @@
         if (!ttPeople[k]) ttPeople[k] = { si: r.studentInfo, tt1000: [], tt800: [] };
         ttPeople[k][r.event].push(r);
       });
-      const ttRows = Object.values(ttPeople).sort((a, b) => num(a.si.grade) - num(b.si.grade) || num(a.si.class) - num(b.si.class) || num(a.si.number) - num(b.si.number));
+      const byNo = (a, b) => num(a.si.grade) - num(b.si.grade) || num(a.si.class) - num(b.si.class) || num(a.si.number) - num(b.si.number);
+      const bestOf = (list) => (list.length ? Math.min(...list.map(r => r.totalTime)) : Infinity);
+      const ttRows = Object.values(ttPeople).sort((a, b) => (ttSort === 'no' ? 0 : bestOf(a[ttSort]) - bestOf(b[ttSort])) || byNo(a, b));
 
       // 人ごと × 回ごと（同じ回が2つ以上あれば新しいほう）
       const people = {};
@@ -405,9 +411,31 @@
         const cur = people[k].rounds[r.round];
         if (!cur || String(r.date) > String(cur.date)) people[k].rounds[r.round] = r;
       });
-      const rows = Object.values(people).sort((a, b) => num(a.si.grade) - num(b.si.grade) || num(a.si.class) - num(b.si.class) || num(a.si.number) - num(b.si.number));
       const maxRound = Math.max(0, ...shown.map(r => r.round));
       const roundCols = Array.from({ length: maxRound }, (_, i) => i + 1);
+      const sr = sortRound && sortRound <= maxRound ? sortRound : maxRound;
+      const G_ORDER = { A: 0, B: 1, C: 2 };
+      const gKey = (p) => { const r = p.rounds[sr]; const g = r && gradeOf(r, abc); return g ? G_ORDER[g] : 9; };
+      const tKey = (p) => { const r = p.rounds[sr]; return r ? r.totalTime : Infinity; };
+      const rows = Object.values(people).sort((a, b) =>
+        (sortBy === 'grade' ? gKey(a) - gKey(b) || tKey(a) - tKey(b) : sortBy === 'time' ? tKey(a) - tKey(b) : 0) || byNo(a, b));
+
+      // ---- 記録を消す ----
+      const deleteUid = (uid) => {
+        save(recordsRef.current.filter(r => r.uid !== uid));
+        setInbox(l => l.filter(r => r.uid !== uid));
+        setDetail(null); setDelAsk(null); msg('記録を消しました');
+      };
+      const deletePerson = (si, scope) => {
+        const k = keyOf(si);
+        const left = recordsRef.current.filter(r => keyOf(r.studentInfo) !== k || (scope === 'pace' ? r.event !== 'pace' : scope === 'tt' ? !isTT(r.event) : false));
+        const n = recordsRef.current.length - left.length;
+        save(left);
+        setInbox(l => l.filter(r => left.some(x => x.uid === r.uid)));
+        setLiveMap(m => { const o = {}; Object.entries(m).forEach(([d, e]) => { if (scope !== 'all' || keyOf(e.si) !== k) o[d] = e; }); return o; });
+        setDetail(null); setTtDetail(null); setDelAsk(null);
+        msg(`${labelOf(si)} の記録を ${n}件 消しました`);
+      };
 
       const exportCSV = async () => {
         if (view === 'tt') {
@@ -523,6 +551,18 @@
                 {classes.map(c => <option key={c} value={c}>{c}組</option>)}
               </select>
               <div className="font-black text-slate-500">{view === 'tt' ? `${ttRows.length}人・${ttShown.length}件` : `${rows.length}人・${shown.length}件`}</div>
+              <div className="flex items-center gap-1 bg-white border border-slate-200 p-1 rounded-2xl">
+                <span className="text-xs font-black text-slate-400 px-2">並べかえ</span>
+                {(view === 'tt' ? [['no', '出席番号順'], ['tt1000', '1000mタイム順'], ['tt800', '800mタイム順']] : [['no', '出席番号順'], ['grade', '評価順'], ['time', 'タイム順']]).map(([v, l]) => {
+                  const on = view === 'tt' ? ttSort === v : sortBy === v;
+                  return <button key={v} onClick={() => (view === 'tt' ? setTtSort(v) : setSortBy(v))} className={`px-3 py-2 rounded-xl font-black text-sm ${on ? 'bg-indigo-600 text-white' : 'text-slate-500'}`}>{l}</button>;
+                })}
+                {view !== 'tt' && sortBy !== 'no' && maxRound > 1 && (
+                  <select value={sr} onChange={e => setSortRound(Number(e.target.value))} className="p-2 rounded-xl bg-slate-100 font-black text-sm">
+                    {roundCols.map(n => <option key={n} value={n}>第{n}回で</option>)}
+                  </select>
+                )}
+              </div>
               <div className="flex-1"></div>
               {records.length > 0 && (confirmClear ? (
                 <div className="flex gap-2">
@@ -542,6 +582,7 @@
                       <th className="py-2 px-3 text-left">学年・組・番</th>
                       <th className="py-2 px-2">1000m ベスト</th><th className="py-2 px-2">1000m 回数</th>
                       <th className="py-2 px-2">800m ベスト</th><th className="py-2 px-2">800m 回数</th>
+                      <th className="py-2 px-2 w-16"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -554,6 +595,7 @@
                             <td className="font-black text-slate-400">{p[ev].length || ''}</td>
                           </React.Fragment>
                         ))}
+                        <td><button onClick={(e) => { e.stopPropagation(); setDelAsk({ si: p.si }); }} className="text-slate-300 hover:text-rose-500 font-black px-3 py-2" title="この子の記録を消す">🗑</button></td>
                       </tr>
                     ))}
                   </tbody>
@@ -576,6 +618,7 @@
                         );
                       })}
                       <th className="py-2 px-2 whitespace-nowrap">ベスト</th>
+                      <th className="py-2 px-2 w-16"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -598,6 +641,7 @@
                             );
                           })}
                           <td className="font-mono font-black text-amber-600">{formatTime(best)}</td>
+                          <td><button onClick={() => setDelAsk({ si: p.si })} className="text-slate-300 hover:text-rose-500 font-black px-3 py-2" title="この子の記録を消す">🗑</button></td>
                         </tr>
                       );
                     })}
@@ -699,6 +743,8 @@
                 <div className="bg-white rounded-3xl p-6 w-full max-w-3xl space-y-4" onClick={e => e.stopPropagation()}>
                   <div className="flex justify-between items-center">
                     <div className="text-2xl font-black font-mono">{labelOf(ttDetail)}　<span className="text-sky-700 text-lg font-sans">1000m走・800m走</span></div>
+                    <span className="flex-1"></span>
+                    <button onClick={() => setDelAsk({ si: ttDetail })} className="bg-rose-50 text-rose-600 px-4 py-2 rounded-xl text-sm font-black mr-2">この子の記録を消す</button>
                     <button onClick={() => setTtDetail(null)} className="bg-slate-100 rounded-full w-10 h-10 font-black text-slate-500">✕</button>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
@@ -712,7 +758,10 @@
                           {l.map(r => (
                             <div key={r.uid} className="flex justify-between items-center px-4 py-2 border-t border-slate-100">
                               <span className="text-sm font-black text-slate-500">第{r.round}回 <span className="text-xs text-slate-400 font-mono">{r.date}</span></span>
-                              <span className="font-mono font-black text-2xl">{formatTT(r.totalTime)}{r.totalTime === b && l.length > 1 && <span className="text-amber-500 text-sm">★</span>}</span>
+                              <span className="flex items-center gap-2">
+                                <span className="font-mono font-black text-2xl">{formatTT(r.totalTime)}{r.totalTime === b && l.length > 1 && <span className="text-amber-500 text-sm">★</span>}</span>
+                                <button onClick={() => setDelAsk({ uid: r.uid, label: `${labelOf(ttDetail)} ${EVENT_SHORT[ev]} 第${r.round}回（${formatTT(r.totalTime)}）` })} className="text-slate-300 hover:text-rose-500 px-1" title="この記録を消す">🗑</button>
+                              </span>
                             </div>
                           ))}
                         </div>
@@ -754,6 +803,7 @@
                       <div className="text-[10px] font-black text-slate-400">予定 {formatTime(detail.baseTotalSec)}</div>
                       <div className={`text-3xl font-mono font-black ${bankOf(detail.totalTime - detail.baseTotalSec).color}`}>{formatTime(detail.totalTime)}</div>
                     </div>
+                    <button onClick={() => setDelAsk({ uid: detail.uid, label: `${labelOf(detail.studentInfo)} 第${detail.round}回（${formatTime(detail.totalTime)}）` })} className="bg-rose-50 text-rose-600 px-3 py-2 rounded-xl text-xs font-black">この記録を消す</button>
                     <button onClick={() => setDetail(null)} className="bg-slate-100 rounded-full w-10 h-10 font-black text-slate-500">✕</button>
                   </div>
                 </div>
@@ -787,6 +837,35 @@
               </div>
             </div>
           )}
+
+          {delAsk && (() => {
+            const k = delAsk.si && keyOf(delAsk.si);
+            const nP = k ? records.filter(r => keyOf(r.studentInfo) === k && r.event === 'pace').length : 0;
+            const nT = k ? records.filter(r => keyOf(r.studentInfo) === k && isTT(r.event)).length : 0;
+            return (
+              <div className="fixed inset-0 bg-rose-950/70 z-[70] flex items-center justify-center p-4" onClick={() => setDelAsk(null)}>
+                <div className="bg-white rounded-3xl p-6 w-full max-w-md space-y-3 text-center" onClick={e => e.stopPropagation()}>
+                  <div className="text-4xl">🗑</div>
+                  {delAsk.uid ? (
+                    <React.Fragment>
+                      <div className="text-xl font-black">この記録を消しますか？</div>
+                      <div className="font-mono font-black text-slate-600">{delAsk.label}</div>
+                      <button onClick={() => deleteUid(delAsk.uid)} className="w-full py-4 bg-rose-600 text-white rounded-2xl font-black text-lg">消す</button>
+                    </React.Fragment>
+                  ) : (
+                    <React.Fragment>
+                      <div className="text-xl font-black">{labelOf(delAsk.si)} の記録を消しますか？</div>
+                      <div className="text-sm font-bold text-slate-500">ペース走 {nP}件・1000m走/800m走 {nT}件</div>
+                      {nP > 0 && nT > 0 && <button onClick={() => deletePerson(delAsk.si, view === 'tt' ? 'tt' : 'pace')} className="w-full py-3 bg-rose-100 text-rose-700 rounded-2xl font-black">{view === 'tt' ? '1000m走・800m走' : 'ペース走'} の記録だけ消す</button>}
+                      <button onClick={() => deletePerson(delAsk.si, 'all')} className="w-full py-4 bg-rose-600 text-white rounded-2xl font-black text-lg">この子の記録をぜんぶ消す</button>
+                    </React.Fragment>
+                  )}
+                  <div className="text-xs font-bold text-slate-400">消した記録は元にもどせません（子どもの iPad の記録は消えません）</div>
+                  <button onClick={() => setDelAsk(null)} className="w-full py-3 text-slate-500 font-black">やめる</button>
+                </div>
+              </div>
+            );
+          })()}
 
           {toast && (
             <div className="fixed bottom-8 left-1/2 z-[60] toast-in">
