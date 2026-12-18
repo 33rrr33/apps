@@ -105,12 +105,12 @@
     const csvCell = (v) => { const t = String(v == null ? '' : v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
     const recordsToCSV = (records) => {
       const maxLaps = Math.max(0, ...records.map(r => (r.lapTargets || []).length));
-      const head = ['日時', '回', '学年', '組', '番', '名前', '合計タイム', '合計秒', '目標タイム', '目標との差(秒)', '±2秒以内の周'];
+      const head = ['日時', '回', '学年', '組', '番', '合計タイム', '合計秒', '目標タイム', '目標との差(秒)', '±2秒以内の周'];
       for (let i = 1; i <= maxLaps; i++) head.push(`${i}周 目標`, `${i}周 実測`);
       const rows = records.map(r => {
         const rep = toReport(r);
         const ok = rep.laps.filter(l => l && Math.abs(l.diff) <= OK_RANGE).length;
-        const row = [r.date, `第${rep.round}回`, rep.studentInfo.grade, rep.studentInfo.class, rep.studentInfo.number, rep.studentInfo.name,
+        const row = [r.date, `第${rep.round}回`, rep.studentInfo.grade, rep.studentInfo.class, rep.studentInfo.number,
           formatTime(rep.totalTime), rep.totalTime, formatTime(rep.baseTotalSec), rep.totalTime - rep.baseTotalSec, `${ok}/${rep.lapCount}`];
         for (let i = 0; i < maxLaps; i++) row.push(rep.lapTargets[i] ?? '', rep.laps[i] ? rep.laps[i].lapTime : '');
         return row;
@@ -132,12 +132,11 @@
     const signed = (n) => (n > 0 ? '+' + n : String(n));
     const todayStr = () => new Date().toLocaleDateString('ja-JP');
 
-    const getEvaluation = (diff) => {
-      if (diff === null || diff === undefined) return { tw: 'bg-slate-200 text-slate-400', label: '--' };
-      const a = Math.abs(diff);
-      if (a <= OK_RANGE) return { tw: 'bg-emerald-500 text-white', label: 'OK' };
-      if (a <= NEAR_RANGE) return { tw: 'bg-amber-400 text-white', label: '惜しい' };
-      return { tw: 'bg-rose-500 text-white', label: '注意' };
+    // over = 実際 − 目標（秒）。0以下なら余裕（貯金）＝緑、プラスなら急ぎ（借金）＝赤
+    const bankOf = (over) => {
+      if (over === null || over === undefined) return { tw: 'bg-slate-200 text-slate-400', text: '--', color: 'text-slate-400', dark: 'text-slate-400', hex: '#94a3b8' };
+      if (over <= 0) return { tw: 'bg-emerald-500 text-white', text: over === 0 ? 'ぴったり' : `貯金${-over}秒`, color: 'text-emerald-600', dark: 'text-emerald-400', hex: '#10b981' };
+      return { tw: 'bg-rose-500 text-white', text: `借金${over}秒`, color: 'text-rose-600', dark: 'text-rose-400', hex: '#e11d48' };
     };
 
     const newSession = (id, keep = {}) => {
@@ -261,11 +260,6 @@
       const getY = (t) => height - padY - ((t - minVal) * (height - padY * 2)) / (maxVal - minVal);
       const clampY = (t) => getY(Math.min(maxVal, Math.max(minVal, t)));
 
-      // 目標±OK_RANGE の帯
-      const band = [
-        ...s.lapTargets.map((t, i) => `${getX(i)},${clampY(t + OK_RANGE)}`),
-        ...s.lapTargets.map((t, i) => `${getX(i)},${clampY(t - OK_RANGE)}`).reverse()
-      ].join(' ');
       const done = s.laps.map((l, i) => (l ? `${getX(i)},${getY(l.lapTime)}` : null)).filter(Boolean);
       const popupStyle = activeIdx === null ? {} : activeIdx >= count / 2 ? { left: '10px' } : { right: '10px' };
       const al = activeIdx !== null ? s.laps[activeIdx] : null;
@@ -279,7 +273,6 @@
                 <text x={padX - 8} y={getY(v) + 4} textAnchor="end" fontSize="11" fill="#94a3b8" className="font-mono font-bold">{Math.round(v)}秒</text>
               </g>
             ))}
-            {count > 1 && <polygon points={band} fill="#10b981" opacity="0.12" />}
             {s.laps.map((l, i) => l && (
               <line key={'g' + i} x1={getX(i)} y1={getY(s.lapTargets[i])} x2={getX(i)} y2={getY(l.lapTime)} stroke="#cbd5e1" strokeWidth="2" strokeDasharray="3,3" />
             ))}
@@ -289,7 +282,7 @@
               <g key={i}>
                 <circle cx={getX(i)} cy={getY(t)} r="5" fill="#f97316" />
                 {s.laps[i] && (
-                  <circle cx={getX(i)} cy={getY(s.laps[i].lapTime)} r="9" fill={s.laps[i].diff > NEAR_RANGE || s.laps[i].diff < -NEAR_RANGE ? '#e11d48' : '#0f172a'} stroke="#fff" strokeWidth="2" />
+                  <circle cx={getX(i)} cy={getY(s.laps[i].lapTime)} r="9" fill={bankOf(s.laps[i].diff).hex} stroke="#fff" strokeWidth="2" />
                 )}
                 <rect x={getX(i) - 22} y={0} width="44" height={height} fill="transparent"
                   onClick={() => setActiveIdx(activeIdx === i ? null : i)}
@@ -305,8 +298,8 @@
                 <div className="flex justify-between text-orange-400"><span>目標:</span><span className="font-bold">{s.lapTargets[activeIdx]}秒</span></div>
                 <div className="flex justify-between font-bold"><span>実測:</span><span>{al.lapTime}秒</span></div>
                 <div className="flex justify-between"><span>通過:</span><span>{formatTime(al.accumulatedTime)}</span></div>
-                <div className={`flex justify-between border-t border-slate-700 pt-1 mt-1 font-black ${Math.abs(al.diff) <= OK_RANGE ? 'text-emerald-400' : 'text-rose-400'}`}>
-                  <span>差:</span><span>{signed(al.diff)}秒</span>
+                <div className={`flex justify-between border-t border-slate-700 pt-1 mt-1 font-black ${bankOf(al.diff).dark}`}>
+                  <span>差:</span><span>{bankOf(al.diff).text}</span>
                 </div>
               </div>
             </div>
@@ -326,7 +319,7 @@
       // 同じ人の全部の回（伸びを見る）
       const same = records
         .filter(r => r.studentInfo && String(r.studentInfo.grade) === String(si.grade) && String(r.studentInfo.class) === String(si.class)
-          && String(r.studentInfo.number) === String(si.number) && (r.studentInfo.name || '') === (si.name || ''))
+          && String(r.studentInfo.number) === String(si.number))
         .map(toReport)
         .sort((a, b) => a.round - b.round || String(a.date).localeCompare(String(b.date)));
       const best = same.length ? Math.min(...same.map(r => r.totalTime)) : null;
@@ -339,12 +332,11 @@
             <div className="flex items-center gap-3">
               <button onClick={onBack} className="bg-slate-700 p-2 rounded-full active:scale-95"><Icon name="ArrowLeft" size={18} /></button>
               <span className="bg-indigo-600 px-3 py-1.5 rounded-xl text-xl font-black">第{round}回</span>
-              <span className="bg-orange-700 px-3 py-1.5 rounded-xl text-xl font-black font-mono">{si.grade}年{si.class}組{si.number}番</span>
-              <span className="text-2xl font-black">{si.name || '名前未入力'}</span>
+              <span className="text-3xl font-black font-mono">{si.grade}年{si.class}組{si.number}番</span>
             </div>
             <div className="text-right">
               <div className="text-[10px] font-black text-slate-400 mb-0.5">計測日 {s.date}　目標 {formatTime(s.baseTotalSec)}</div>
-              <div className="text-4xl font-mono font-black text-emerald-400 leading-none">{formatTime(s.totalTime)}</div>
+              <div className={`text-4xl font-mono font-black leading-none ${bankOf(totalDiff).dark}`}>{formatTime(s.totalTime)}</div>
             </div>
           </div>
 
@@ -357,7 +349,8 @@
                   <div className="flex gap-4">
                     <div className="flex items-center gap-2 text-orange-600"><div className="w-8 border-t-2 border-dashed border-orange-600"></div>目標タイム</div>
                     <div className="flex items-center gap-2 text-slate-900"><div className="w-8 h-1 bg-slate-900 rounded-full"></div>1周のタイム</div>
-                    <div className="flex items-center gap-2 text-emerald-600"><div className="w-6 h-3 bg-emerald-500/20"></div>±{OK_RANGE}秒</div>
+                    <div className="flex items-center gap-1 text-emerald-600"><div className="w-3 h-3 rounded-full bg-emerald-500"></div>余裕（貯金）</div>
+                    <div className="flex items-center gap-1 text-rose-600"><div className="w-3 h-3 rounded-full bg-rose-600"></div>急ぎ（借金）</div>
                   </div>
                 </div>
                 <div className="flex-1 min-h-0 relative">
@@ -389,7 +382,7 @@
                       <td className={rowHead}>目標タイムとの差（秒）</td>
                       {s.lapTargets.map((_, i) => {
                         const l = s.laps[i];
-                        return <td key={i} className={cell}>{l ? <span className={`px-2 py-0.5 rounded-full text-xs font-black ${getEvaluation(l.diff).tw}`}>{signed(l.diff)}</span> : ''}</td>;
+                        return <td key={i} className={cell}>{l ? <span className={`px-1.5 py-0.5 rounded-full text-xs font-black whitespace-nowrap ${bankOf(l.diff).tw}`}>{bankOf(l.diff).text}</span> : ''}</td>;
                       })}
                     </tr>
                   </tbody>
@@ -405,11 +398,11 @@
               </div>
               <div className="bg-slate-50 p-2 rounded-2xl text-center border border-slate-200">
                 <div className="text-[10px] font-black text-slate-400">目標との合計差</div>
-                <div className={`text-3xl font-black ${Math.abs(totalDiff) <= OK_RANGE ? 'text-emerald-600' : totalDiff < 0 ? 'text-sky-600' : 'text-rose-600'}`}>{signed(totalDiff)}<small className="text-sm ml-1">秒</small></div>
+                <div className={`text-3xl font-black ${bankOf(totalDiff).color}`}>{bankOf(totalDiff).text}</div>
               </div>
-              <div className="bg-emerald-50 p-2 rounded-2xl text-center border border-emerald-100">
-                <div className="text-[10px] font-black text-emerald-500">±{OK_RANGE}秒以内の周</div>
-                <div className="text-3xl font-black text-emerald-600">{okCount}<small className="text-sm ml-1">/ {s.lapCount}周</small></div>
+              <div className="bg-slate-50 p-2 rounded-2xl text-center border border-slate-200">
+                <div className="text-[10px] font-black text-slate-400">目標どおり（±{OK_RANGE}秒）の周</div>
+                <div className="text-3xl font-black text-slate-700">{okCount}<small className="text-sm ml-1">/ {s.lapCount}周</small></div>
               </div>
               <div className="flex-1 min-h-0 flex flex-col border border-slate-200 rounded-2xl overflow-hidden">
                 <div className="bg-slate-800 text-white text-xs font-black text-center py-1.5 shrink-0">これまでの記録</div>
@@ -422,7 +415,7 @@
                       <div key={r.uid || i} className={`flex items-center justify-between px-2 py-1.5 ${isThis ? 'bg-indigo-50' : ''}`}>
                         <span className={`text-xs font-black ${isThis ? 'text-indigo-600' : 'text-slate-500'}`}>第{r.round}回</span>
                         <span className="text-lg font-black">{formatTime(r.totalTime)}{r.totalTime === best && same.length > 1 && <span className="text-amber-500 text-xs ml-1">★</span>}</span>
-                        <span className={`text-xs font-black ${Math.abs(d) <= OK_RANGE ? 'text-emerald-600' : 'text-rose-500'}`}>{signed(d)}</span>
+                        <span className={`text-xs font-black ${bankOf(d).color}`}>{bankOf(d).text}</span>
                       </div>
                     );
                   })}
@@ -443,7 +436,7 @@
       const filtered = records.filter(r => {
         if (!q) return true;
         const si = r.studentInfo || {};
-        return `${si.grade}-${si.class}-${si.number} ${si.grade}年${si.class}組${si.number}番 ${si.name}`.includes(q);
+        return `${si.grade}-${si.class}-${si.number} ${si.grade}年${si.class}組${si.number}番`.includes(q);
       });
       const target = filtered.length ? filtered : records;
 
@@ -485,7 +478,7 @@
             </div>
           </header>
           <main className="p-4 max-w-5xl mx-auto w-full space-y-3">
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="名前・クラスで絞り込み（例: 3年1組 / 山田）"
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="クラス・番号で絞り込み（例: 3年1組 / 3-1-5）"
               className="w-full p-4 rounded-2xl bg-white border-2 border-slate-200 font-bold text-lg outline-none focus:border-indigo-500 select-text" />
             <div className="text-xs text-slate-500 bg-white p-3 rounded-xl font-bold leading-relaxed border border-slate-200">
               記録はこの iPad の中に保存されています（インターネット不要）。
@@ -504,10 +497,10 @@
                   <div key={r.uid} className="flex items-center">
                     <button onClick={() => onOpen(rep)} className="flex-1 min-w-0 flex items-center gap-4 p-4 text-left active:bg-indigo-50">
                       <div className="text-[11px] text-slate-400 font-mono w-28 shrink-0">{r.date}</div>
-                      <div className="font-mono font-black text-slate-500 w-28 shrink-0">{rep.studentInfo.grade}年{rep.studentInfo.class}組{rep.studentInfo.number}番</div>
-                      <div className="flex-1 font-black text-lg truncate">{rep.studentInfo.name || '名前未入力'}</div>
+                      <div className="text-xs font-black text-indigo-600 w-14 shrink-0">第{rep.round}回</div>
+                      <div className="flex-1 font-mono font-black text-lg">{rep.studentInfo.grade}年{rep.studentInfo.class}組{rep.studentInfo.number}番</div>
                       <div className="font-mono font-black text-2xl">{formatTime(rep.totalTime)}</div>
-                      <div className={`font-mono font-black w-16 text-right ${Math.abs(diff) <= OK_RANGE ? 'text-emerald-600' : 'text-rose-500'}`}>{signed(diff)}秒</div>
+                      <div className={`font-black w-20 text-right ${bankOf(diff).color}`}>{bankOf(diff).text}</div>
                       <div className="text-xs font-black bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full shrink-0">OK {ok}/{rep.lapCount}</div>
                     </button>
                     {confirmUid === r.uid ? (
@@ -613,8 +606,8 @@
       }, [now]);
 
       useEffect(() => {
-        if (nextRowRef.current) nextRowRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      }, [currentIdx, s.laps]);
+        if (s.step === 'measure' && nextRowRef.current) nextRowRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, [currentIdx, s.laps, s.step]);
 
       // ---- 記録の読み込み ----
       const loadRecords = () => setAllRecords(loadRecordsLocal());
@@ -750,8 +743,8 @@
       const lastDone = recordedCount > 0 ? s.laps[recordedCount - 1] : null;
       const bank = lastDone ? plannedCum[recordedCount - 1] - lastDone.accumulatedTime : 0; // ＋なら貯金
       const progress = curTarget ? Math.min(100, (lapElapsed / curTarget) * 100) : 0;
-      const remainColor = remain > OK_RANGE ? 'text-white' : remain >= -OK_RANGE ? 'text-emerald-400' : 'text-rose-400';
-      const barColor = remain > OK_RANGE ? 'bg-indigo-500' : remain >= -OK_RANGE ? 'bg-emerald-400' : 'bg-rose-500';
+      const remainColor = remain >= 0 ? 'text-emerald-400' : 'text-rose-400';
+      const barColor = remain >= 0 ? 'bg-emerald-500' : 'bg-rose-500';
       const stepIs = (...st) => st.includes(s.step);
       const isMeasure = s.step === 'measure';
       const dense = s.lapCount > 8;
@@ -764,7 +757,7 @@
                 <button onClick={() => setCurrentIdx(p => Math.max(0, p - 1))} className="p-2 bg-slate-800 rounded-lg active:scale-90"><Icon name="ChevronLeft" size={20} /></button>
                 <div className="text-center leading-tight w-40">
                   <div className="text-[10px] text-slate-400 font-black">枠 {currentIdx + 1} / {SESSION_COUNT}</div>
-                  <div className="font-black truncate">{s.studentInfo.name || '（未入力）'}</div>
+                  <div className="font-black truncate font-mono">{s.studentInfo.grade}年{s.studentInfo.class}組{s.studentInfo.number}番</div>
                 </div>
                 <button onClick={() => setCurrentIdx(p => Math.min(SESSION_COUNT - 1, p + 1))} className="p-2 bg-slate-800 rounded-lg active:scale-90"><Icon name="ChevronRight" size={20} /></button>
               </div>
@@ -780,7 +773,7 @@
               {sessions.map((x, i) => (
                 <button key={i} onClick={() => setCurrentIdx(i)}
                   className={`shrink-0 px-2 py-0.5 rounded-md text-[11px] font-black border ${i === currentIdx ? 'border-white' : 'border-transparent'} ${x.runningSince ? 'bg-emerald-500 animate-pulse' : x.isSaved ? 'bg-indigo-700' : x.laps.some(Boolean) ? 'bg-amber-600' : 'bg-slate-800 text-slate-400'}`}>
-                  {i + 1}{x.studentInfo.name ? ' ' + x.studentInfo.name.slice(0, 4) : ''}
+                  {i + 1}{x.step !== 'info' || x.laps.some(Boolean) ? ' ' + x.studentInfo.number + '番' : ''}
                 </button>
               ))}
             </div>
@@ -790,8 +783,7 @@
             {isMeasure && (
               <div className="shrink-0 bg-white rounded-2xl shadow-sm border-2 border-slate-200 px-4 py-2 flex items-center gap-4">
                 <span className="bg-indigo-600 text-white px-3 py-1 rounded-lg font-black shrink-0">第{s.round || 1}回</span>
-                <span className="font-mono font-black text-slate-500 shrink-0">{s.studentInfo.grade}年{s.studentInfo.class}組{s.studentInfo.number}番</span>
-                <span className="font-black text-2xl truncate">{s.studentInfo.name || '名前未入力'}</span>
+                <span className="font-mono font-black text-2xl shrink-0">{s.studentInfo.grade}年{s.studentInfo.class}組{s.studentInfo.number}番</span>
                 <span className="flex-1"></span>
                 <span className="font-mono font-black text-orange-600 shrink-0">{s.lapCount}周 / 1周 {s.lapTargets.every(t => t === s.lapTargets[0]) ? s.lapTargets[0] + '秒' : '約' + (s.baseTotalSec / s.lapCount).toFixed(1) + '秒'} / 合計 {formatTime(s.baseTotalSec)}</span>
                 {!isRunning && elapsed === 0 && !s.isSaved && (
@@ -805,7 +797,7 @@
               <div className="flex justify-between items-center mb-3">
                 <div className="flex items-center gap-3 text-indigo-600 font-black text-lg"><Icon name="User" size={24} /> 1. 走者</div>
                 {!stepIs('info') && !isRunning && !s.laps.some(Boolean) && <button onClick={() => patchCurrent({ step: 'info' })} className="bg-indigo-50 text-indigo-600 px-4 py-1 rounded-xl text-xs font-bold active:scale-95">変更</button>}
-                {!stepIs('info') && <div className="font-mono font-black text-slate-500">第{s.round || 1}回　{s.studentInfo.grade}年{s.studentInfo.class}組{s.studentInfo.number}番 {s.studentInfo.name}</div>}
+                {!stepIs('info') && <div className="font-mono font-black text-slate-500">第{s.round || 1}回　{s.studentInfo.grade}年{s.studentInfo.class}組{s.studentInfo.number}番</div>}
               </div>
               {stepIs('info') && (
                 <div className="space-y-3">
@@ -825,11 +817,7 @@
                       </label>
                     ))}
                   </div>
-                  <div className="flex gap-4">
-                    <input type="text" value={s.studentInfo.name} onChange={e => { const v = e.target.value; patchCurrent(x => ({ studentInfo: { ...x.studentInfo, name: v } })); }}
-                      className="flex-1 min-w-0 p-5 bg-slate-100 rounded-2xl font-black text-2xl outline-none select-text" placeholder="なまえを記入" />
-                    <button onClick={confirmInfo} className="bg-indigo-600 text-white px-10 rounded-2xl font-black text-xl shadow-xl active:scale-95">決定</button>
-                  </div>
+                  <button onClick={confirmInfo} className="w-full bg-indigo-600 text-white py-4 rounded-2xl font-black text-xl shadow-xl active:scale-95">決定</button>
                 </div>
               )}
             </section>
@@ -950,8 +938,8 @@
                           <div className={`h-full ${barColor}`} style={{ width: progress + '%' }}></div>
                         </div>
                         {lastDone && (
-                          <div className={`mt-2 text-sm font-black ${Math.abs(bank) <= OK_RANGE ? 'text-emerald-400' : bank > 0 ? 'text-sky-400' : 'text-rose-400'}`}>
-                            累計：{bank === 0 ? 'ぴったり目標ペース' : bank > 0 ? `${bank}秒 速い（貯金）` : `${-bank}秒 遅い（借金）`}
+                          <div className={`mt-2 rounded-xl px-3 py-1.5 text-center text-xl font-black ${bankOf(-bank).tw}`}>
+                            {bank === 0 ? 'ぴったり目標ペース' : bank > 0 ? `余裕　貯金 ${bank}秒` : `急ぎ　借金 ${-bank}秒`}
                           </div>
                         )}
                       </div>
@@ -1017,11 +1005,11 @@
                               <td className="text-2xl text-slate-400 border-l font-black">{tv}</td>
                               <td className={`${dense ? 'text-3xl' : 'text-4xl'} font-black border-l`}>{lap ? lap.lapTime : isNext ? <span className="text-indigo-300">{Math.floor(lapElapsed)}</span> : '--'}</td>
                               <td className="border-l">
-                                {lap ? <span className={`inline-block px-3 py-1 rounded-2xl font-black text-sm ${getEvaluation(lap.diff).tw}`}>{signed(lap.diff)}秒</span> : '--'}
+                                {lap ? <span className={`inline-block px-3 py-1 rounded-2xl font-black text-sm ${bankOf(lap.diff).tw}`}>{bankOf(lap.diff).text}</span> : '--'}
                               </td>
                               <td className="border-l text-sm text-slate-400">
                                 {lap ? formatTime(lap.accumulatedTime) : formatTime(plannedCum[i])}
-                                {lap && <span className={`block text-[11px] ${lap.accumulatedTime <= plannedCum[i] ? 'text-emerald-500' : 'text-rose-500'}`}>{signed(lap.accumulatedTime - plannedCum[i])}</span>}
+                                {lap && <span className={`block text-[11px] font-black ${bankOf(lap.accumulatedTime - plannedCum[i]).color}`}>{bankOf(lap.accumulatedTime - plannedCum[i]).text}</span>}
                               </td>
                             </tr>
                           );
@@ -1048,9 +1036,9 @@
               <Icon name="Save" size={56} className="mx-auto text-indigo-600" />
               <h2 className="text-4xl font-black">記録を保存しますか？</h2>
               <div className="bg-slate-50 p-6 rounded-3xl text-left space-y-4 border-2 border-slate-100">
-                <div className="flex justify-between items-baseline font-black text-slate-400 text-sm"><span>走者</span><span className="text-slate-900 text-2xl font-mono">第{s.round || 1}回　{s.studentInfo.grade}-{s.studentInfo.class} {s.studentInfo.number}番 {s.studentInfo.name}</span></div>
+                <div className="flex justify-between items-baseline font-black text-slate-400 text-sm"><span>走者</span><span className="text-slate-900 text-2xl font-mono">第{s.round || 1}回　{s.studentInfo.grade}-{s.studentInfo.class} {s.studentInfo.number}番</span></div>
                 <div className="flex justify-between items-center font-black text-slate-400 text-sm border-t-2 pt-4"><span>タイム</span><span className="text-indigo-600 font-mono text-7xl">{formatTime(s.totalTime)}</span></div>
-                <div className="flex justify-between font-black text-slate-400 text-sm"><span>目標との差</span><span className="font-mono text-2xl text-slate-700">{signed(s.totalTime - s.baseTotalSec)}秒</span></div>
+                <div className="flex justify-between font-black text-slate-400 text-sm"><span>目標との差</span><span className={`text-2xl ${bankOf(s.totalTime - s.baseTotalSec).color}`}>{bankOf(s.totalTime - s.baseTotalSec).text}</span></div>
               </div>
               <div className="flex flex-col gap-4">
                 <button onClick={confirmSave} className="w-full py-6 bg-indigo-600 text-white rounded-[2rem] font-black text-3xl shadow-2xl active:scale-95">iPadに保存してレポート表示</button>
