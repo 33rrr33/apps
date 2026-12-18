@@ -231,6 +231,10 @@
     };
     const signed = (n) => (n > 0 ? '+' + n : String(n));
     const todayStr = () => new Date().toLocaleDateString('ja-JP');
+    // 記録の日にち：ふつうは今日（自動）。変えたときは、その日のうちだけ変えた日にちを使う
+    const todayISO = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+    const runDateOf = (o) => (o && o.runDate && o.runDateOn === todayISO() ? o.runDate : todayISO());
+    const dateLabelFrom = (iso) => iso.replace(/-/g, '/') + nowLabel().slice(10);
 
     // over = 実際 − 目標（秒）。0以下なら余裕（貯金）＝緑、プラスなら急ぎ（借金）＝赤
     const bankOf = (over) => {
@@ -690,7 +694,7 @@
         beep(1320, 0.12, 2); vibrate([80, 60, 80]);
       };
       const save = () => {
-        const rec = { uid: newUid(), date: nowLabel(), id: 'tt', event, round: st.round, studentInfo: { ...si },
+        const rec = { uid: newUid(), date: dateLabelFrom(runDateOf(st)), id: 'tt', event, round: st.round, studentInfo: { ...si },
           totalTime: st.total, laps: [], lapTargets: [], baseTotalSec: 0, isSaved: true };
         if (onSave(rec)) patch({ step: 'result', savedUid: rec.uid });
       };
@@ -710,7 +714,11 @@
             {st.step === 'info' && (
               <section className="bg-white p-6 rounded-[2rem] shadow-sm border-2 border-sky-500 space-y-4">
                 <div className="text-sky-700 font-black text-xl">1. 走者　<span className="text-slate-400 text-base">{dist}m のタイムをはかります</span></div>
-                <div className="grid grid-cols-4 gap-3">
+                <div className="grid grid-cols-5 gap-3">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[10px] font-black text-slate-400 px-2">日にち</span>
+                    <input type="date" value={runDateOf(st)} onChange={e => e.target.value && patch({ runDate: e.target.value, runDateOn: todayISO() })} className="p-3 bg-slate-100 rounded-xl font-black text-lg outline-none w-full" />
+                  </label>
                   <label className="flex flex-col gap-1">
                     <span className="text-[10px] font-black text-slate-400 px-2">回</span>
                     <select value={st.round} onChange={e => patch({ round: Number(e.target.value) })} className="p-3 bg-sky-50 text-sky-700 rounded-xl font-black text-xl outline-none">
@@ -1097,7 +1105,7 @@
       const confirmSave = () => {
         const idx = currentIdx;
         const rec = {
-          uid: newUid(), date: nowLabel(), id: idx, round: s.round || 1,
+          uid: newUid(), date: dateLabelFrom(runDateOf(s)), id: idx, round: s.round || 1,
           studentInfo: { ...s.studentInfo }, totalTime: s.totalTime, laps: s.laps,
           lapTargets: s.lapTargets, baseTotalSec: s.baseTotalSec, isSaved: true, event: 'pace',
           ...(s.setSec ? { setSec: s.setSec } : {}),
@@ -1238,11 +1246,15 @@
               <div className="flex justify-between items-center mb-3">
                 <div className="flex items-center gap-3 text-indigo-600 font-black text-lg"><Icon name="User" size={24} /> 1. 走者</div>
                 {!stepIs('info') && !isRunning && !s.laps.some(Boolean) && <button onClick={() => patchCurrent({ step: 'info' })} className="bg-indigo-50 text-indigo-600 px-4 py-1 rounded-xl text-xs font-bold active:scale-95">変更</button>}
-                {!stepIs('info') && <div className="font-mono font-black text-slate-500">第{s.round || 1}回　{s.studentInfo.grade}年{s.studentInfo.class}組{s.studentInfo.number}番</div>}
+                {!stepIs('info') && <div className="font-mono font-black text-slate-500">{runDateOf(s).slice(5).replace('-', '/')}　第{s.round || 1}回　{s.studentInfo.grade}年{s.studentInfo.class}組{s.studentInfo.number}番</div>}
               </div>
               {stepIs('info') && (
                 <div className="space-y-3">
-                  <div className="grid grid-cols-4 gap-3">
+                  <div className="grid grid-cols-5 gap-3">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[10px] font-black text-slate-400 px-2">日にち</span>
+                    <input type="date" value={runDateOf(s)} onChange={e => e.target.value && patchCurrent({ runDate: e.target.value, runDateOn: todayISO() })} className="p-3 bg-slate-100 rounded-xl font-black text-lg outline-none w-full" />
+                  </label>
                     <label className="flex flex-col gap-1">
                       <span className="text-[10px] font-black text-slate-400 px-2">回</span>
                       <select value={s.round || 1} onChange={e => patchCurrent({ round: Number(e.target.value) })} className="p-3 bg-indigo-50 text-indigo-700 rounded-xl font-black text-xl outline-none">
