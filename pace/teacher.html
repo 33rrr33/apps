@@ -14,6 +14,7 @@
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap');
     body { font-family: 'Noto Sans JP', sans-serif; background: #f1f5f9; margin: 0; -webkit-tap-highlight-color: transparent; }
@@ -25,7 +26,7 @@
 <body class="text-slate-800">
   <div id="root"></div>
   <script type="text/babel">
-    const { useState, useRef } = React;
+    const { useState, useRef, useEffect } = React;
     const KEY = 'paceRunner.teacher.records';
     const OK_RANGE = 2;
 
@@ -68,6 +69,94 @@
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       return true;
     };
+    // 子どものQRコード（PACE1|学年-組-番|見分け番号~回~日時~目標~通過タイム~目標合計;…）を記録に戻す
+    const decodeQR = (text) => {
+      if (typeof text !== 'string' || !text.startsWith('PACE1|')) return null;
+      const [, who, body = ''] = text.split('|');
+      const [g, c, n] = (who || '').split('-');
+      if (!g || !c || !n) return null;
+      const studentInfo = { grade: g, class: c, number: n };
+      const records = body.split(';').filter(Boolean).map(x => {
+        const [uid, round, dd = '', tg = '', cu = '', base = ''] = x.split('~');
+        const targets = tg.includes('x') ? Array(Number(tg.split('x')[1]) || 0).fill(Number(tg.split('x')[0])) : tg.split(',').filter(v => v !== '').map(Number);
+        const cums = cu ? cu.split(',').map(Number) : [];
+        const laps = targets.map((t, i) => {
+          if (i >= cums.length) return null;
+          const lapTime = cums[i] - (i ? cums[i - 1] : 0);
+          return { lapNumber: i + 1, lapTime, accumulatedTime: cums[i], diff: lapTime - t };
+        });
+        const date = dd.length >= 12 ? `${dd.slice(0, 4)}/${dd.slice(4, 6)}/${dd.slice(6, 8)} ${dd.slice(8, 10)}:${dd.slice(10, 12)}` : dd;
+        return { uid: uid || undefined, round: Number(round) || 1, date, studentInfo, lapTargets: targets, laps,
+          totalTime: cums.length ? cums[cums.length - 1] : 0, baseTotalSec: base !== '' ? Number(base) : sum(targets) };
+      });
+      return { studentInfo, records };
+    };
+    let audioCtx = null;
+    const beep = () => {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        if (!audioCtx) audioCtx = new AC(); if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+        o.frequency.value = 1320; g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + 0.16);
+      } catch (e) {}
+      try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+    };
+
+    // カメラでQRを読み取り続ける画面
+    const Scanner = ({ onCode, onClose, log }) => {
+      const videoRef = useRef(null), canvasRef = useRef(null);
+      const [err, setErr] = useState('');
+      useEffect(() => {
+        let stream = null, raf = 0, stopped = false, last = { text: '', at: 0 };
+        const tick = () => {
+          if (stopped) return;
+          const v = videoRef.current, cv = canvasRef.current;
+          if (v && cv && v.readyState >= 2 && v.videoWidth) {
+            const scale = Math.min(1, 800 / v.videoWidth);
+            cv.width = Math.round(v.videoWidth * scale); cv.height = Math.round(v.videoHeight * scale);
+            const ctx = cv.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(v, 0, 0, cv.width, cv.height);
+            const img = ctx.getImageData(0, 0, cv.width, cv.height);
+            const hit = window.jsQR && jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+            if (hit && hit.data) {
+              const now = Date.now();
+              if (hit.data !== last.text || now - last.at > 4000) { last = { text: hit.data, at: now }; onCode(hit.data); }
+            }
+          }
+          raf = requestAnimationFrame(tick);
+        };
+        (async () => {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+            if (stopped) { stream.getTracks().forEach(t => t.stop()); return; }
+            const v = videoRef.current; v.srcObject = stream; await v.play(); tick();
+          } catch (e) { setErr('カメラが使えませんでした。設定でカメラを許可してから、もう一度ためしてください。'); }
+        })();
+        return () => { stopped = true; cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(t => t.stop()); };
+      }, []);
+      return (
+        <div className="fixed inset-0 bg-slate-950 z-50 flex">
+          <div className="flex-1 relative flex items-center justify-center">
+            <video ref={videoRef} playsInline muted className="max-w-full max-h-full" />
+            <canvas ref={canvasRef} className="hidden" />
+            <div className="absolute inset-0 pointer-events-none flex items-center justify-center"><div className="w-[60vmin] h-[60vmin] border-4 border-emerald-400 rounded-3xl"></div></div>
+            {err && <div className="absolute inset-x-6 top-1/3 bg-white text-rose-600 font-black p-6 rounded-2xl text-center">{err}</div>}
+          </div>
+          <div className="w-80 bg-slate-900 text-white flex flex-col">
+            <div className="p-4 font-black text-lg">QRを読み取り中</div>
+            <div className="px-4 text-xs text-slate-400 font-bold">子どもの「先生に見せる（QR）」の画面を、緑の枠に入れてください。続けて次の子も読み取れます。</div>
+            <div className="flex-1 overflow-y-auto p-3 space-y-2">
+              {log.map((l, i) => (
+                <div key={i} className={`rounded-xl px-3 py-2 text-sm font-black ${l.ok ? 'bg-emerald-600' : 'bg-rose-600'}`}>{l.text}</div>
+              ))}
+            </div>
+            <button onClick={onClose} className="m-4 bg-white text-slate-900 py-4 rounded-2xl font-black text-lg">おわる</button>
+          </div>
+        </div>
+      );
+    };
+
     const readFile = (f) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsText(f); });
 
     const App = () => {
@@ -79,31 +168,50 @@
       const [toast, setToast] = useState(null);
       const fileRef = useRef(null);
       const tRef = useRef(null);
+      const recordsRef = useRef(records);
+      recordsRef.current = records;
+      const [scanning, setScanning] = useState(false);
+      const [scanLog, setScanLog] = useState([]);
       const msg = (m) => { setToast(m); clearTimeout(tRef.current); tRef.current = setTimeout(() => setToast(null), 3000); };
-      const save = (list) => { if (!store.set(KEY, list)) { msg('保存できませんでした（容量不足の可能性）'); return; } setRecords(list); };
+      const save = (list) => { if (!store.set(KEY, list)) { msg('保存できませんでした（容量不足の可能性）'); return false; } recordsRef.current = list; setRecords(list); return true; };
+
+      // 記録を先生の端末に足す（同じ記録はとばす）
+      const addRecords = (arr) => {
+        const list = [...recordsRef.current];
+        const have = new Set(list.map(r => r.uid));
+        let added = 0, dup = 0;
+        arr.forEach(r => {
+          if (!r || !r.studentInfo || !Array.isArray(r.lapTargets)) return;
+          const rec = toRec(r);
+          if (!rec.uid) rec.uid = `${keyOf(rec.studentInfo)}_${rec.round}_${rec.date}_${rec.totalTime}`;
+          if (have.has(rec.uid)) { dup++; return; }
+          have.add(rec.uid); list.push(rec); added++;
+        });
+        const ok = added ? save(list) : true;
+        return { added: ok ? added : 0, dup };
+      };
+
+      const onScan = (text) => {
+        const data = decodeQR(text);
+        if (!data) { setScanLog(l => [{ ok: false, text: 'このアプリのQRではありません' }, ...l]); return; }
+        const { added, dup } = addRecords(data.records);
+        beep();
+        setScanLog(l => [{ ok: true, text: `${labelOf(data.studentInfo)}　${added ? `${added}件 追加` : '新しい記録なし'}${dup ? `（すでにある${dup}件）` : ''}` }, ...l]);
+      };
 
       const onFiles = async (e) => {
         const files = Array.from(e.target.files || []);
         e.target.value = '';
         if (!files.length) return;
-        const have = new Set(records.map(r => r.uid));
         let added = 0, bad = 0, dup = 0;
-        const list = [...records];
         for (const f of files) {
           try {
             const data = JSON.parse(await readFile(f));
             const arr = Array.isArray(data) ? data : data.records;
             if (!Array.isArray(arr)) throw new Error();
-            arr.forEach(r => {
-              if (!r || !r.studentInfo || !Array.isArray(r.lapTargets)) return;
-              const rec = toRec(r);
-              if (!rec.uid) rec.uid = `${keyOf(rec.studentInfo)}_${rec.round}_${rec.date}_${rec.totalTime}`;
-              if (have.has(rec.uid)) { dup++; return; }
-              have.add(rec.uid); list.push(rec); added++;
-            });
+            const r = addRecords(arr); added += r.added; dup += r.dup;
           } catch (err) { bad++; }
         }
-        save(list);
         msg(`${files.length}ファイルから ${added}件 を取り込みました${dup ? `（すでにある ${dup}件はとばしました）` : ''}${bad ? `（読めないファイル ${bad}件）` : ''}`);
       };
 
@@ -149,7 +257,8 @@
             <div className="max-w-6xl mx-auto h-16 px-4 flex items-center justify-between gap-3">
               <h1 className="text-xl font-black">持久走まとめ <span className="text-sm text-slate-400">先生用</span></h1>
               <div className="flex gap-2">
-                <button onClick={() => fileRef.current && fileRef.current.click()} className="bg-indigo-600 px-5 py-2 rounded-full font-black text-sm active:scale-95">ファイルを読み込む</button>
+                <button onClick={() => { beep(); setScanLog([]); setScanning(true); }} className="bg-indigo-600 px-6 py-2 rounded-full font-black active:scale-95">QRを読み取る</button>
+                <button onClick={() => fileRef.current && fileRef.current.click()} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">ファイル</button>
                 <button onClick={exportCSV} className="bg-emerald-600 px-5 py-2 rounded-full font-black text-sm active:scale-95">CSV書き出し</button>
                 <input ref={fileRef} type="file" multiple accept=".json,application/json" className="hidden" onChange={onFiles} />
               </div>
@@ -159,9 +268,10 @@
           <main className="max-w-6xl mx-auto p-4 space-y-3">
             <div className="bg-white rounded-2xl p-4 text-sm font-bold text-slate-600 leading-relaxed border border-slate-200">
               <div className="font-black text-slate-800 mb-1">集め方</div>
-              ① 子どもの iPad で「わたしの記録」→「先生に送る」を押し、できたファイルを AirDrop や Classroom などで先生に送ってもらう。<br />
-              ② この画面の「ファイルを読み込む」で、届いたファイルをまとめて選ぶ（何人分でも一度に選べます。同じ記録は二重に入りません）。<br />
-              ③ 「CSV書き出し」で Excel 用のファイルにできます。データはこの端末の中だけに保存されます。
+              ① 子どもの iPad で「わたしの記録」→「先生に見せる（QR）」を押して、QR コードを出してもらう。<br />
+              ② この画面の「QRを読み取る」でカメラを起動し、QR コードを枠に入れる（ピッと鳴れば取り込み完了。続けて次の子も読めます）。<br />
+              ③ 読み取った記録はこの端末にたまっていきます。毎回読み取っても、同じ記録は二重に入りません。「CSV書き出し」で Excel 用のファイルにできます。<br />
+              <span className="text-slate-400">※ Classroom などでファイルが届いたときは「ファイル」から読み込めます。</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -184,7 +294,7 @@
             </div>
 
             {rows.length === 0 ? (
-              <div className="text-center text-slate-400 font-bold py-24">まだ記録がありません。「ファイルを読み込む」から、子どもが送ったファイルを選んでください。</div>
+              <div className="text-center text-slate-400 font-bold py-24">まだ記録がありません。「QRを読み取る」から、子どもの QR コードを読み取ってください。</div>
             ) : (
               <div className="bg-white rounded-2xl shadow overflow-x-auto">
                 <table className="w-full text-center border-collapse">
@@ -223,6 +333,8 @@
               </div>
             )}
           </main>
+
+          {scanning && <Scanner onCode={onScan} onClose={() => setScanning(false)} log={scanLog} />}
 
           {detail && (
             <div className="fixed inset-0 bg-slate-900/70 z-50 flex items-center justify-center p-4" onClick={() => setDetail(null)}>

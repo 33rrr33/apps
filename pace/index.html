@@ -16,6 +16,7 @@
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap');
     body {
@@ -432,12 +433,39 @@
     const personKey = (si) => `${si.grade}-${si.class}-${si.number}`;
     const personLabel = (si) => `${si.grade}年${si.class}組${si.number}番`;
 
+    // QRコード用に記録を短い文字に詰める（先生のページで元に戻す）
+    // 形：PACE1|学年-組-番|見分け番号~回~日時~目標~通過タイム~目標合計;…
+    const MAX_QR_CHARS = 1800;
+    const encodeForQR = (si, raw) => {
+      const recs = raw.map(r => {
+        const t = (r.lapTargets || []).map(Number);
+        const tg = t.length && t.every(x => x === t[0]) ? `${t[0]}x${t.length}` : t.join(',');
+        const cums = (r.laps || []).filter(Boolean).map(l => l.accumulatedTime);
+        const base = r.baseTotalSec != null && Number(r.baseTotalSec) !== sum(t) ? Number(r.baseTotalSec) : '';
+        return [r.uid || '', Number(r.round) || 1, String(r.date || '').replace(/\D/g, '').slice(0, 12), tg, cums.join(','), base].join('~');
+      });
+      let list = recs, dropped = 0;
+      const head = `PACE1|${si.grade}-${si.class}-${si.number}|`;
+      while (list.length > 1 && (head + list.join(';')).length > MAX_QR_CHARS) { list = list.slice(1); dropped++; }
+      return { code: head + list.join(';'), dropped };
+    };
+    const QRImage = ({ text }) => {
+      let svg = '';
+      try {
+        const qr = qrcode(0, 'L'); qr.addData(text); qr.make();
+        svg = qr.createSvgTag({ cellSize: 8, margin: 4, scalable: true });
+      } catch (e) { svg = ''; }
+      if (!svg) return <div className="text-rose-600 font-black p-10">QRコードを作れませんでした（インターネットにつないで一度開き直してください）</div>;
+      return <div className="w-full h-full [&>svg]:w-full [&>svg]:h-full" dangerouslySetInnerHTML={{ __html: svg }} />;
+    };
+
     const MyRecordsView = ({ records, onOpen, onBack, onDelete, persisted, showMessage }) => {
       // この iPad で記録した人（ふつうは自分だけ）。いちばん新しい記録の人を最初に出す
       const people = [];
       records.forEach(r => { if (r.studentInfo && !people.some(p => personKey(p) === personKey(r.studentInfo))) people.push(r.studentInfo); });
       const [who, setWho] = useState(people[0] ? personKey(people[0]) : null);
       const [confirmUid, setConfirmUid] = useState(null);
+      const [showQR, setShowQR] = useState(false);
       const me = people.find(p => personKey(p) === who) || people[0];
       const mine = me ? records.filter(r => r.studentInfo && personKey(r.studentInfo) === personKey(me)).map(toReport)
         .sort((a, b) => a.round - b.round || String(a.date).localeCompare(String(b.date))) : [];
@@ -456,7 +484,10 @@
           <header className="bg-slate-900 text-white h-16 flex items-center justify-between px-4 sticky top-0 z-50 shadow-xl gap-3">
             <button onClick={onBack} className="flex items-center gap-2 bg-slate-800 px-4 py-2 rounded-full font-black text-sm active:scale-95 shrink-0"><Icon name="ArrowLeft" size={18} />計測へ戻る</button>
             <h1 className="text-xl font-black">わたしの記録</h1>
-            <button onClick={sendToTeacher} className="bg-emerald-600 px-5 py-2 rounded-full font-black text-sm active:scale-95 shrink-0">先生に送る</button>
+            <div className="flex gap-2 shrink-0">
+              <button onClick={() => mine.length ? setShowQR(true) : showMessage('まだ記録がありません')} className="bg-emerald-600 px-5 py-2 rounded-full font-black text-sm active:scale-95">先生に見せる（QR）</button>
+              <button onClick={sendToTeacher} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">ファイルで送る</button>
+            </div>
           </header>
           <main className="p-4 max-w-4xl mx-auto w-full space-y-3">
             {people.length > 1 && (
@@ -507,13 +538,27 @@
                 </div>
                 <div className="text-xs text-slate-500 bg-white p-3 rounded-xl font-bold leading-relaxed border border-slate-200">
                   記録はこの iPad の中に保存されています（インターネット不要）。行をタッチするとその回のレポートが見られます。<br />
-                  「先生に送る」を押すと記録のファイルができます。AirDrop や Classroom などで先生に送ってください。
+                  先生に記録をわたすときは「先生に見せる（QR）」を押して、出てきた QR コードを先生の iPad のカメラで読み取ってもらいます。<br />
+                  「ファイルで送る」は、Classroom などでファイルを出すときに使います。
                   {!isStandalone() && <span className="text-amber-700"> Safari の共有ボタン →「ホーム画面に追加」から開くと、記録が消えにくくなります。</span>}
                   {persisted && <span className="text-emerald-700"> 消えにくい保存が有効です。</span>}
                 </div>
               </React.Fragment>
             )}
           </main>
+          {showQR && me && (() => {
+            const raw = records.filter(r => r.studentInfo && personKey(r.studentInfo) === personKey(me));
+            const { code, dropped } = encodeForQR(me, raw);
+            return (
+              <div className="fixed inset-0 bg-white z-[12000] flex flex-col items-center justify-center p-4 gap-3" onClick={() => setShowQR(false)}>
+                <div className="text-3xl font-black font-mono">{personLabel(me)}</div>
+                <div className="font-black text-slate-500">{raw.length - dropped}回分の記録　先生の iPad で読み取ってもらってください</div>
+                <div className="w-[min(70vh,90vw)] h-[min(70vh,90vw)]"><QRImage text={code} /></div>
+                {dropped > 0 && <div className="text-xs font-black text-amber-700">記録が多いので、新しい {raw.length - dropped} 回分だけ入れています</div>}
+                <button onClick={() => setShowQR(false)} className="bg-slate-900 text-white px-10 py-3 rounded-full font-black text-lg">閉じる</button>
+              </div>
+            );
+          })()}
         </div>
       );
     };
