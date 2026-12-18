@@ -15,6 +15,7 @@
   <script src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap');
     body { font-family: 'Noto Sans JP', sans-serif; background: #f1f5f9; margin: 0; -webkit-tap-highlight-color: transparent; }
@@ -29,6 +30,19 @@
     const { useState, useRef, useEffect } = React;
     const KEY = 'paceRunner.teacher.records';
     const OK_RANGE = 2;
+    const KEY_ROOM = 'paceRunner.teacher.room';
+    const KEY_GRADING = 'paceRunner.teacher.grading';
+    const RELAY = 'https://ntfy.sh/';   // 子どもの記録が届く中継（中身は暗号。カギはこの端末とQRの中だけ）
+    // ペースランニングのABC：1周ごとの予定とのずれ（秒）＋先生の設定タイム
+    const DEFAULT_GRADING = { lapA: 5, lapB: 10, timeTol: 5 };
+    const EVENTS = { pace: 'ペース走', tt1000: '1000m走', tt800: '800m走' };
+    const EVENT_SHORT = EVENTS;
+    const paceName = (min) => (min ? `${min}分間ペース走` : 'ペース走');
+    const isTT = (ev) => ev === 'tt1000' || ev === 'tt800';
+    const formatTT = (sec) => {
+      const d = Math.max(0, Math.floor((Number(sec) || 0) * 10 + 1e-6)), m = Math.floor(d / 600), rest = d % 600;
+      return `${m}:${String(Math.floor(rest / 10)).padStart(2, '0')}.${rest % 10}`;
+    };
 
     const store = {
       get(k, fb) { try { const v = localStorage.getItem(k); return v == null ? fb : JSON.parse(v); } catch (e) { return fb; } },
@@ -47,7 +61,8 @@
     const toRec = (r) => {
       const targets = (r.lapTargets || []).map(Number);
       return {
-        uid: r.uid, date: r.date || '', round: Number(r.round) || 1,
+        uid: r.uid, date: r.date || '', round: Number(r.round) || 1, event: EVENTS[r.event] ? r.event : 'pace',
+        setSec: r.setSec != null && r.setSec !== '' ? num(r.setSec) : null,
         studentInfo: { grade: String(r.studentInfo.grade), class: String(r.studentInfo.class), number: String(r.studentInfo.number) },
         lapTargets: targets, lapCount: targets.length,
         laps: targets.map((_, i) => (r.laps && r.laps[i]) || null),
@@ -78,6 +93,10 @@
       const studentInfo = { grade: g, class: c, number: n };
       const records = body.split(';').filter(Boolean).map(x => {
         const [uid, round, dd = '', tg = '', cu = '', base = ''] = x.split('~');
+        if (isTT(tg)) {
+          const date0 = dd.length >= 12 ? `${dd.slice(0, 4)}/${dd.slice(4, 6)}/${dd.slice(6, 8)} ${dd.slice(8, 10)}:${dd.slice(10, 12)}` : dd;
+          return { uid: uid || undefined, round: Number(round) || 1, date: date0, event: tg, studentInfo, lapTargets: [], laps: [], totalTime: Number(cu) || 0, baseTotalSec: 0 };
+        }
         const targets = tg.includes('x') ? Array(Number(tg.split('x')[1]) || 0).fill(Number(tg.split('x')[0])) : tg.split(',').filter(v => v !== '').map(Number);
         const cums = cu ? cu.split(',').map(Number) : [];
         const laps = targets.map((t, i) => {
@@ -91,6 +110,99 @@
       });
       return { studentInfo, records };
     };
+    // ---- 受付（部屋）と暗号 ----
+    const b64u = {
+      enc: (buf) => { let t = ''; new Uint8Array(buf).forEach(c => { t += String.fromCharCode(c); }); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+      dec: (str) => { let t = str.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; return Uint8Array.from(atob(t), c => c.charCodeAt(0)); }
+    };
+    const newRoom = () => {
+      const abc = 'abcdefghijkmnpqrstuvwxyz23456789';
+      const rnd = crypto.getRandomValues(new Uint8Array(22));
+      return { topic: 'pace' + Array.from(rnd, b => abc[b % abc.length]).join(''), key: b64u.enc(crypto.getRandomValues(new Uint8Array(16))), mode: 'pace', minutes: 6, created: Date.now(), lastId: null };
+    };
+    const joinUrlOf = (room) => new URL('./', location.href).href + '#join=' + room.topic + '.' + room.key + '.' + ((room.mode || 'pace') === 'pace' ? 'pace' + (room.minutes || 6) : room.mode);
+    const decryptFrom = async (keyStr, text) => {
+      const [tag, iv, ct] = String(text).split('.');
+      if (tag !== 'PACE2' || !iv || !ct) throw new Error('format');
+      const key = await crypto.subtle.importKey('raw', b64u.dec(keyStr), 'AES-GCM', false, ['decrypt']);
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u.dec(iv) }, key, b64u.dec(ct));
+      return JSON.parse(new TextDecoder().decode(plain));
+    };
+    // 届いた記録（通過タイムだけ）から1周ごとのタイムを作り直す
+    const fromPayload = (p) => {
+      const targets = (p.t || []).map(Number), cums = (p.c || []).map(Number);
+      const laps = targets.map((t, i) => {
+        if (i >= cums.length) return null;
+        const lapTime = cums[i] - (i ? cums[i - 1] : 0);
+        return { lapNumber: i + 1, lapTime, accumulatedTime: cums[i], diff: lapTime - t };
+      });
+      return { uid: p.uid, date: p.date, round: p.round, event: p.e || 'pace', setSec: p.s != null ? p.s : null, studentInfo: p.si, lapTargets: targets, laps,
+        totalTime: cums.length ? cums[cums.length - 1] : Number(p.T) || 0, baseTotalSec: p.b != null ? p.b : sum(targets) };
+    };
+    const QRImage = ({ text }) => {
+      let svg = '';
+      try { const qr = qrcode(0, 'M'); qr.addData(text); qr.make(); svg = qr.createSvgTag({ cellSize: 8, margin: 4, scalable: true }); } catch (e) { svg = ''; }
+      if (!svg) return <div className="text-rose-600 font-black p-10">QRコードを作れませんでした（インターネットにつないで開き直してください）</div>;
+      return <div className="w-full h-full [&>svg]:w-full [&>svg]:h-full" dangerouslySetInnerHTML={{ __html: svg }} />;
+    };
+
+    // ---- ABC評価（ペースランニングだけ） ----
+    // 観点1 ペース：どの周も予定から ±lapA秒以内→A、±lapB秒以内→B、それより大きくずれた周がある→C
+    // 観点2 タイム：先生の設定タイム（○分間）の ±timeTol秒以内でゴール→A（設定がない記録は本人の予定タイム）
+    // 総合：A は両方 A のときだけ。ペースが C なら C。それ以外は B
+    const okLaps = (r) => r.laps.filter(l => l && Math.abs(l.diff) <= OK_RANGE).length;
+    const judge = (r, cfg) => {
+      if (r.event !== 'pace' || !r.lapCount || !r.laps.some(Boolean)) return null;
+      const done = r.laps.filter(Boolean);
+      const worst = Math.max(...done.map(l => Math.abs(l.diff)));
+      const allDone = done.length === r.lapCount;
+      const lap = !allDone ? 'C' : worst <= cfg.lapA ? 'A' : worst <= cfg.lapB ? 'B' : 'C';
+      const target = r.setSec != null ? r.setSec : r.baseTotalSec;
+      const timeOK = allDone && Math.abs(r.totalTime - target) <= cfg.timeTol;
+      const grade = lap === 'A' && timeOK ? 'A' : lap === 'C' ? 'C' : 'B';
+      return { grade, lap, worst, timeOK, allDone, target };
+    };
+    const gradeOf = (r, cfg) => { const j = judge(r, cfg); return j ? j.grade : null; };
+    const GRADE_TW = { A: 'bg-sky-600 text-white', B: 'bg-amber-400 text-slate-900', C: 'bg-slate-500 text-white' };
+    const GradeBadge = ({ g, big }) => g ? <span className={`inline-flex items-center justify-center font-black rounded-lg ${GRADE_TW[g]} ${big ? 'w-16 h-16 text-4xl rounded-2xl' : 'w-6 h-6 text-xs'}`}>{g}</span> : null;
+
+    // ---- 持久走表（折れ線） ----
+    const LineChart = ({ r, height = 280, bandA = 5, bandB = 10 }) => {
+      const width = 900, padX = 50, padY = 34, count = r.lapTargets.length;
+      const vals = [...r.lapTargets.map(t => Number(t) + bandB), ...r.lapTargets.map(t => Number(t) - bandB), ...r.laps.filter(Boolean).map(l => l.lapTime)].map(Number);
+      let maxV = Math.max(...vals) + 2, minV = Math.max(0, Math.min(...vals) - 2);
+      if (maxV - minV < 1) maxV = minV + 10;
+      const X = (i) => (count <= 1 ? width / 2 : padX + (i * (width - padX * 2)) / (count - 1));
+      const Y = (t) => height - padY - ((t - minV) * (height - padY * 2)) / (maxV - minV);
+      const done = r.laps.map((l, i) => (l ? `${X(i)},${Y(l.lapTime)}` : null)).filter(Boolean);
+      return (
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto">
+          {[minV, (maxV + minV) / 2, maxV].map(v => (
+            <g key={v}><line x1={padX} y1={Y(v)} x2={width - padX} y2={Y(v)} stroke="#e2e8f0" />
+              <text x={padX - 8} y={Y(v) + 4} textAnchor="end" fontSize="12" fill="#94a3b8" fontWeight="700">{Math.round(v)}秒</text></g>
+          ))}
+          {/* 蛍光ペンの帯：予定の ±B秒と ±A秒 */}
+          {[[bandB, 'rgba(250,204,21,0.35)'], [bandA, 'rgba(74,222,128,0.45)']].map(([w, col]) => {
+            const xs = count <= 1 ? [padX, width - padX] : r.lapTargets.map((_, i) => X(i));
+            const ts = count <= 1 ? [r.lapTargets[0], r.lapTargets[0]] : r.lapTargets;
+            const up = xs.map((x, i) => `${x},${Y(Number(ts[i]) + w)}`);
+            const dn = xs.map((x, i) => `${x},${Y(Number(ts[i]) - w)}`).reverse();
+            return <polygon key={w} points={[...up, ...dn].join(' ')} fill={col} stroke={col} strokeWidth="10" strokeLinejoin="round" />;
+          })}
+          <polyline points={r.lapTargets.map((t, i) => `${X(i)},${Y(t)}`).join(' ')} fill="none" stroke="#f97316" strokeWidth="3" strokeDasharray="6,5" />
+          {r.lapTargets.map((t, i) => <circle key={'t' + i} cx={X(i)} cy={Y(t)} r="5" fill="#f97316" />)}
+          {done.length > 1 && <polyline points={done.join(' ')} fill="none" stroke="#0f172a" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />}
+          {r.laps.map((l, i) => l && (
+            <g key={'l' + i}>
+              <circle cx={X(i)} cy={Y(l.lapTime)} r="9" fill={l.diff <= 0 ? '#10b981' : '#e11d48'} stroke="#fff" strokeWidth="2" />
+              <text x={X(i)} y={Y(l.lapTime) - 14} textAnchor="middle" fontSize="15" fontWeight="900" fill={l.diff <= 0 ? '#059669' : '#e11d48'}>{l.lapTime}</text>
+            </g>
+          ))}
+          {r.lapTargets.map((_, i) => <text key={'x' + i} x={X(i)} y={height - 8} textAnchor="middle" fontSize="12" fill="#94a3b8" fontWeight="700">{i + 1}周</text>)}
+        </svg>
+      );
+    };
+
     let audioCtx = null;
     const beep = () => {
       try {
@@ -172,6 +284,38 @@
       recordsRef.current = records;
       const [scanning, setScanning] = useState(false);
       const [scanLog, setScanLog] = useState([]);
+      const [room, setRoom] = useState(() => store.get(KEY_ROOM, null));
+      const [showRoom, setShowRoom] = useState(false);
+      const [confirmNewRoom, setConfirmNewRoom] = useState(false);
+      const [live, setLive] = useState('off');
+      const [inbox, setInbox] = useState([]);
+      const [abc, setAbc] = useState(() => ({ ...DEFAULT_GRADING, ...(store.get(KEY_GRADING, {}) || {}) }));
+      const [showAbc, setShowAbc] = useState(false);
+      useEffect(() => { store.set(KEY_GRADING, abc); }, [abc]);
+      const [view, setView] = useState(() => (room && isTT(room.mode) ? 'tt' : 'pace'));
+      const [ttDetail, setTtDetail] = useState(null);
+      const curMode = (room && room.mode) || 'pace';
+      const curMin = (room && room.minutes) || 6;
+      const modeName = (m, min) => (m === 'pace' ? paceName(min) : EVENTS[m]);
+      const setMode = (m, min) => {
+        const base = store.get(KEY_ROOM, null) || newRoom();
+        const r = { ...base, mode: m, minutes: min || base.minutes || 6 };
+        store.set(KEY_ROOM, r); setRoom(r); setView(isTT(m) ? 'tt' : 'pace');
+        msg(`「${modeName(m, r.minutes)}」にしました。子どもにQRをもう一度読んでもらってください`);
+      };
+      const modePicker = (small) => (
+        <div className="flex gap-1 bg-slate-100 p-1 rounded-2xl items-center">
+          <div className={`flex items-center gap-1 rounded-xl ${curMode === 'pace' ? 'bg-indigo-600 text-white shadow' : 'text-slate-500'}`}>
+            <button onClick={() => setMode('pace', Math.max(1, curMin - 1))} className={`${small ? 'w-8 h-8' : 'w-10 h-10'} font-black text-lg`}>-</button>
+            <button onClick={() => curMode !== 'pace' && setMode('pace', curMin)} className={`${small ? 'py-1.5 text-sm' : 'py-2'} font-black whitespace-nowrap`}><span className="font-mono text-xl">{curMin}</span>分間ペース走</button>
+            <button onClick={() => setMode('pace', Math.min(30, curMin + 1))} className={`${small ? 'w-8 h-8' : 'w-10 h-10'} font-black text-lg`}>+</button>
+          </div>
+          {['tt1000', 'tt800'].map(m => (
+            <button key={m} onClick={() => m !== curMode && setMode(m)}
+              className={`px-4 ${small ? 'py-1.5 text-sm' : 'py-2'} rounded-xl font-black ${curMode === m ? 'bg-sky-600 text-white shadow' : 'text-slate-500'}`}>{EVENTS[m]}</button>
+          ))}
+        </div>
+      );
       const msg = (m) => { setToast(m); clearTimeout(tRef.current); tRef.current = setTimeout(() => setToast(null), 3000); };
       const save = (list) => { if (!store.set(KEY, list)) { msg('保存できませんでした（容量不足の可能性）'); return false; } recordsRef.current = list; setRecords(list); return true; };
 
@@ -190,6 +334,42 @@
         const ok = added ? save(list) : true;
         return { added: ok ? added : 0, dup };
       };
+
+      // ---- 子どもから届く記録を受け取る（この画面を開いている間ずっと） ----
+      const openRoom = () => { let r = store.get(KEY_ROOM, null); if (!r) { r = newRoom(); store.set(KEY_ROOM, r); setRoom(r); } setShowRoom(true); };
+      const resetRoom = () => { const r = { ...newRoom(), mode: curMode }; store.set(KEY_ROOM, r); setRoom(r); setConfirmNewRoom(false); setInbox([]); msg('新しい受付QRにしました'); };
+      useEffect(() => {
+        if (!room || !window.EventSource) return;
+        let es = null, closed = false;
+        const connect = () => {
+          if (closed) return;
+          const cur = store.get(KEY_ROOM, room);
+          es = new EventSource(`${RELAY}${room.topic}/sse?since=${cur.lastId || 'all'}`);
+          es.onopen = () => setLive('on');
+          es.onerror = () => setLive(navigator.onLine ? 'retry' : 'off');
+          es.onmessage = async (ev) => {
+            let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+            if (!d || d.event !== 'message' || !d.message) return;
+            const rm = store.get(KEY_ROOM, room);
+            if (rm.topic !== room.topic) return;
+            rm.lastId = d.id; store.set(KEY_ROOM, rm);
+            let rec; try { rec = fromPayload(await decryptFrom(room.key, d.message)); } catch (e) { return; }
+            const { added } = addRecords([rec]);
+            if (added) {
+              beep();
+              const full = recordsRef.current.find(x => x.uid === rec.uid) || toRec(rec);
+              setInbox(l => [full, ...l].slice(0, 40));
+              msg(`${labelOf(full.studentInfo)}（${EVENT_SHORT[full.event]} 第${full.round}回）の記録が届きました`);
+            }
+          };
+        };
+        const reconnect = () => { if (es) es.close(); connect(); };
+        const onVis = () => { if (document.visibilityState === 'visible') reconnect(); };
+        connect();
+        document.addEventListener('visibilitychange', onVis);
+        window.addEventListener('online', reconnect);
+        return () => { closed = true; if (es) es.close(); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', reconnect); };
+      }, [room && room.topic]);
 
       const onScan = (text) => {
         const data = decodeQR(text);
@@ -217,7 +397,16 @@
 
       const grades = [...new Set(records.map(r => r.studentInfo.grade))].sort((a, b) => a - b);
       const classes = [...new Set(records.filter(r => grade === 'all' || r.studentInfo.grade === grade).map(r => r.studentInfo.class))].sort((a, b) => a - b);
-      const shown = records.filter(r => (grade === 'all' || r.studentInfo.grade === grade) && (klass === 'all' || r.studentInfo.class === klass));
+      const shownAll = records.filter(r => (grade === 'all' || r.studentInfo.grade === grade) && (klass === 'all' || r.studentInfo.class === klass));
+      const shown = shownAll.filter(r => r.event === 'pace');
+      const ttShown = shownAll.filter(r => isTT(r.event));
+      const ttPeople = {};
+      ttShown.forEach(r => {
+        const k = keyOf(r.studentInfo);
+        if (!ttPeople[k]) ttPeople[k] = { si: r.studentInfo, tt1000: [], tt800: [] };
+        ttPeople[k][r.event].push(r);
+      });
+      const ttRows = Object.values(ttPeople).sort((a, b) => num(a.si.grade) - num(b.si.grade) || num(a.si.class) - num(b.si.class) || num(a.si.number) - num(b.si.number));
 
       // 人ごと × 回ごと（同じ回が2つ以上あれば新しいほう）
       const people = {};
@@ -233,9 +422,18 @@
       const roundCols = Array.from({ length: maxRound }, (_, i) => i + 1);
 
       const exportCSV = async () => {
+        if (view === 'tt') {
+          if (!ttShown.length) return msg('書き出す記録がありません');
+          const head2 = ['学年', '組', '番', '種目', '回', '日時', 'タイム', '秒'];
+          const body2 = [...ttShown].sort((a, b) => num(a.studentInfo.grade) - num(b.studentInfo.grade) || num(a.studentInfo.class) - num(b.studentInfo.class) || num(a.studentInfo.number) - num(b.studentInfo.number) || a.event.localeCompare(b.event) || a.round - b.round)
+            .map(r => [r.studentInfo.grade, r.studentInfo.class, r.studentInfo.number, EVENT_SHORT[r.event], `第${r.round}回`, r.date, formatTT(r.totalTime), r.totalTime]);
+          const csv2 = '\uFEFF' + [head2, ...body2].map(r => r.map(csvCell).join(',')).join('\r\n');
+          if (await saveFile(`timetrial_${grade === 'all' ? 'all' : grade}${klass === 'all' ? '' : '-' + klass}_${stamp()}.csv`, csv2, 'text/csv')) msg('CSV（Excel用）を書き出しました');
+          return;
+        }
         if (!shown.length) return msg('書き出す記録がありません');
         const maxLaps = Math.max(0, ...shown.map(r => r.lapCount));
-        const head = ['学年', '組', '番', '回', '日時', '周数', '目標タイム', '合計タイム', '合計秒', '目標との差(秒)', '貯金・借金', `目標どおり(±${OK_RANGE}秒)の周`];
+        const head = ['学年', '組', '番', '回', '日時', '周数', '目標タイム', '合計タイム', '合計秒', '目標との差(秒)', '貯金・借金', `目標どおり(±${OK_RANGE}秒)の周`, 'いちばんずれた周(秒)', 'ペースの評価', '設定タイム', '設定タイムでゴール', '総合評価'];
         for (let i = 1; i <= maxLaps; i++) head.push(`${i}周 目標`, `${i}周 タイム`);
         const sorted = [...shown].sort((a, b) => num(a.studentInfo.grade) - num(b.studentInfo.grade) || num(a.studentInfo.class) - num(b.studentInfo.class) || num(a.studentInfo.number) - num(b.studentInfo.number) || a.round - b.round);
         const body = sorted.map(r => {
@@ -243,6 +441,8 @@
           const ok = r.laps.filter(l => l && Math.abs(l.diff) <= OK_RANGE).length;
           const row = [r.studentInfo.grade, r.studentInfo.class, r.studentInfo.number, `第${r.round}回`, r.date, r.lapCount, formatTime(r.baseTotalSec),
             formatTime(r.totalTime), r.totalTime, d, bankOf(d).text, `${ok}/${r.lapCount}`];
+          const j = judge(r, abc);
+          row.push(j ? j.worst : '', j ? j.lap : '', j ? formatTime(j.target) : '', j ? (j.timeOK ? '○' : '×') : '', j ? j.grade : '');
           for (let i = 0; i < maxLaps; i++) row.push(r.lapTargets[i] ?? '', r.laps[i] ? r.laps[i].lapTime : '');
           return row;
         });
@@ -257,9 +457,12 @@
             <div className="max-w-6xl mx-auto h-16 px-4 flex items-center justify-between gap-3">
               <h1 className="text-xl font-black">持久走まとめ <span className="text-sm text-slate-400">先生用</span></h1>
               <div className="flex gap-2">
-                <button onClick={() => { beep(); setScanLog([]); setScanning(true); }} className="bg-indigo-600 px-6 py-2 rounded-full font-black active:scale-95">QRを読み取る</button>
+                {room && <span className={`self-center text-xs font-black px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700 text-slate-300'}`}>{live === 'on' ? '● 受信中' : '○ つながっていません'}</span>}
+                <button onClick={() => { beep(); openRoom(); }} className="bg-indigo-600 px-6 py-2 rounded-full font-black active:scale-95">受付QRを出す</button>
+                <button onClick={() => setShowAbc(true)} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">ABC基準</button>
+                <button onClick={() => { beep(); setScanLog([]); setScanning(true); }} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">子のQRを読む</button>
                 <button onClick={() => fileRef.current && fileRef.current.click()} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">ファイル</button>
-                <button onClick={exportCSV} className="bg-emerald-600 px-5 py-2 rounded-full font-black text-sm active:scale-95">CSV書き出し</button>
+                <button onClick={exportCSV} className="bg-emerald-600 px-5 py-2 rounded-full font-black text-sm active:scale-95">CSV</button>
                 <input ref={fileRef} type="file" multiple accept=".json,application/json" className="hidden" onChange={onFiles} />
               </div>
             </div>
@@ -268,13 +471,40 @@
           <main className="max-w-6xl mx-auto p-4 space-y-3">
             <div className="bg-white rounded-2xl p-4 text-sm font-bold text-slate-600 leading-relaxed border border-slate-200">
               <div className="font-black text-slate-800 mb-1">集め方</div>
-              ① 子どもの iPad で「わたしの記録」→「先生に見せる（QR）」を押して、QR コードを出してもらう。<br />
-              ② この画面の「QRを読み取る」でカメラを起動し、QR コードを枠に入れる（ピッと鳴れば取り込み完了。続けて次の子も読めます）。<br />
-              ③ 読み取った記録はこの端末にたまっていきます。毎回読み取っても、同じ記録は二重に入りません。「CSV書き出し」で Excel 用のファイルにできます。<br />
-              <span className="text-slate-400">※ Classroom などでファイルが届いたときは「ファイル」から読み込めます。</span>
+              ① 「受付QRを出す」を押して、子どもに iPad のカメラで読み取ってもらう（同じQRはずっと使えます）。<br />
+              ② 子どもは 年・組・番号 → 予定（ラップ） → 計測 の順に進み、保存すると記録が自動でこの画面に届きます（ピッと鳴ります）。<br />
+              ③ 表の記録をタッチすると、予定と記録・折れ線グラフ・ABC評価が見られます。「CSV」で Excel 用のファイルにできます。<br />
+              <span className="text-slate-400">※ 記録を受け取るには、この画面を開いておいてください（閉じていた間に届いた記録も、半日以内なら開いたときに届きます）。電波がないときは「子のQRを読む」で直接読み取れます。</span>
             </div>
 
+            <div className="bg-white rounded-2xl p-3 border border-slate-200 flex flex-wrap items-center gap-3">
+              <span className="font-black text-slate-700">いまのモード</span>
+              {modePicker(false)}
+              <span className="text-xs font-bold text-slate-400">切り替えたら、子どもに受付QRをもう一度読んでもらいます</span>
+            </div>
+
+            {inbox.length > 0 && (
+              <div className="bg-white rounded-2xl p-3 border border-emerald-200">
+                <div className="text-xs font-black text-emerald-700 mb-2">いま届いた記録（{inbox.length}件）</div>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {inbox.map(r => (
+                    <button key={r.uid} onClick={() => isTT(r.event) ? setTtDetail(r.studentInfo) : setDetail(r)} className="shrink-0 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 active:bg-indigo-50">
+                      <GradeBadge g={gradeOf(r, abc)} />
+                      <span className="font-mono font-black">{labelOf(r.studentInfo)}</span>
+                      <span className="text-xs font-black text-slate-400">{EVENT_SHORT[r.event]} 第{r.round}回</span>
+                      <span className="font-mono font-black">{isTT(r.event) ? formatTT(r.totalTime) : formatTime(r.totalTime)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center gap-3">
+              <div className="flex gap-1 bg-white border border-slate-200 p-1 rounded-2xl">
+                {[['pace', 'ペース走の表'], ['tt', '1000m走・800m走の表']].map(([v, l]) => (
+                  <button key={v} onClick={() => setView(v)} className={`px-4 py-2 rounded-xl font-black text-sm ${view === v ? 'bg-slate-900 text-white' : 'text-slate-500'}`}>{l}</button>
+                ))}
+              </div>
               <select value={grade} onChange={e => { setGrade(e.target.value); setKlass('all'); }} className="p-3 rounded-xl bg-white border border-slate-200 font-black">
                 <option value="all">全学年</option>
                 {grades.map(g => <option key={g} value={g}>{g}年</option>)}
@@ -283,7 +513,7 @@
                 <option value="all">全クラス</option>
                 {classes.map(c => <option key={c} value={c}>{c}組</option>)}
               </select>
-              <div className="font-black text-slate-500">{rows.length}人・{shown.length}件</div>
+              <div className="font-black text-slate-500">{view === 'tt' ? `${ttRows.length}人・${ttShown.length}件` : `${rows.length}人・${shown.length}件`}</div>
               <div className="flex-1"></div>
               {records.length > 0 && (confirmClear ? (
                 <div className="flex gap-2">
@@ -293,15 +523,49 @@
               ) : <button onClick={() => setConfirmClear(true)} className="text-slate-400 text-sm font-black px-3 py-2">全部消す</button>)}
             </div>
 
-            {rows.length === 0 ? (
-              <div className="text-center text-slate-400 font-bold py-24">まだ記録がありません。「QRを読み取る」から、子どもの QR コードを読み取ってください。</div>
+            {view === 'tt' ? (ttRows.length === 0 ? (
+              <div className="text-center text-slate-400 font-bold py-24">まだ 1000m走・800m走 の記録がありません。「いまのモード」を 1000m走 か 800m走 にして、受付QRを読んでもらってください。</div>
+            ) : (
+              <div className="bg-white rounded-2xl shadow overflow-x-auto">
+                <table className="w-full text-center border-collapse">
+                  <thead>
+                    <tr className="bg-sky-800 text-white text-sm">
+                      <th className="py-2 px-3 text-left">学年・組・番</th>
+                      <th className="py-2 px-2">1000m ベスト</th><th className="py-2 px-2">1000m 回数</th>
+                      <th className="py-2 px-2">800m ベスト</th><th className="py-2 px-2">800m 回数</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {ttRows.map(p => (
+                      <tr key={keyOf(p.si)} onClick={() => setTtDetail(p.si)} className="cursor-pointer active:bg-sky-50">
+                        <td className="py-3 px-3 text-left font-mono font-black whitespace-nowrap">{labelOf(p.si)}</td>
+                        {['tt1000', 'tt800'].map(ev => (
+                          <React.Fragment key={ev}>
+                            <td className="font-mono font-black text-2xl">{p[ev].length ? formatTT(Math.min(...p[ev].map(r => r.totalTime))) : <span className="text-slate-300 text-base">—</span>}</td>
+                            <td className="font-black text-slate-400">{p[ev].length || ''}</td>
+                          </React.Fragment>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )) : rows.length === 0 ? (
+              <div className="text-center text-slate-400 font-bold py-24">まだ記録がありません。「受付QRを出す」を押して、子どもに読み取ってもらってください。</div>
             ) : (
               <div className="bg-white rounded-2xl shadow overflow-x-auto">
                 <table className="w-full text-center border-collapse">
                   <thead>
                     <tr className="bg-slate-800 text-white text-sm">
                       <th className="py-2 px-3 text-left sticky left-0 bg-slate-800">学年・組・番</th>
-                      {roundCols.map(n => <th key={n} className="py-2 px-2 whitespace-nowrap">第{n}回</th>)}
+                      {roundCols.map(n => {
+                        const gs = rows.map(p => p.rounds[n] && gradeOf(p.rounds[n], abc)).filter(Boolean);
+                        return (
+                          <th key={n} className="py-2 px-2 whitespace-nowrap">第{n}回
+                            {gs.length > 0 && <div className="text-[10px] font-black text-slate-300">A{gs.filter(g => g === 'A').length}・B{gs.filter(g => g === 'B').length}・C{gs.filter(g => g === 'C').length}</div>}
+                          </th>
+                        );
+                      })}
                       <th className="py-2 px-2 whitespace-nowrap">ベスト</th>
                     </tr>
                   </thead>
@@ -318,7 +582,7 @@
                             return (
                               <td key={n} className="py-1.5 px-1">
                                 <button onClick={() => setDetail(r)} className="w-full rounded-xl py-1 active:bg-indigo-50">
-                                  <div className="font-mono font-black text-xl">{formatTime(r.totalTime)}{r.totalTime === best && p.all.length > 1 && <span className="text-amber-500 text-xs">★</span>}</div>
+                                  <div className="font-mono font-black text-xl flex items-center justify-center gap-1.5"><GradeBadge g={gradeOf(r, abc)} />{formatTime(r.totalTime)}{r.totalTime === best && p.all.length > 1 && <span className="text-amber-500 text-xs">★</span>}</div>
                                   <div className={`text-[11px] font-black ${bankOf(d).color}`}>{bankOf(d).text}</div>
                                 </button>
                               </td>
@@ -334,6 +598,109 @@
             )}
           </main>
 
+          {showRoom && room && (
+            <div className="fixed inset-0 bg-white z-50 flex">
+              <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6">
+                <div className="text-3xl font-black">{modeName(curMode, curMin)} 受付</div>
+                {modePicker(true)}
+                <div className="font-black text-slate-500">iPad のカメラでこの QR を読み取ってね</div>
+                <div className="w-[min(68vh,60vw)] h-[min(68vh,60vw)]"><QRImage text={joinUrlOf(room)} /></div>
+              </div>
+              <div className="w-80 bg-slate-900 text-white flex flex-col">
+                <div className="p-4">
+                  <div className={`inline-block text-sm font-black px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700'}`}>{live === 'on' ? '● 受信中' : '○ つながっていません（電波を確認）'}</div>
+                  <div className="text-xs text-slate-400 font-bold mt-2">子どもが記録を保存すると、ここに届きます。</div>
+                </div>
+                <div className="flex-1 overflow-y-auto px-3 space-y-2">
+                  {inbox.map(r => (
+                    <div key={r.uid} className="rounded-xl px-3 py-2 bg-slate-800 flex items-center gap-2 text-sm font-black">
+                      <GradeBadge g={gradeOf(r, abc)} /><span className="font-mono">{labelOf(r.studentInfo)}</span><span className="text-slate-400 text-xs">{EVENT_SHORT[r.event]} 第{r.round}回</span><span className="flex-1"></span><span className="font-mono">{isTT(r.event) ? formatTT(r.totalTime) : formatTime(r.totalTime)}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="p-4 space-y-2">
+                  <button onClick={async () => { try { await navigator.clipboard.writeText(joinUrlOf(room)); msg('リンクをコピーしました（Classroom などに貼れます）'); } catch (e) { msg('コピーできませんでした'); } }} className="w-full bg-slate-700 py-3 rounded-2xl font-black text-sm">リンクをコピー</button>
+                  {confirmNewRoom ? (
+                    <div className="flex gap-2">
+                      <button onClick={resetRoom} className="flex-1 bg-rose-600 py-3 rounded-2xl font-black text-xs">新しくする（前のQRは使えなくなる）</button>
+                      <button onClick={() => setConfirmNewRoom(false)} className="bg-slate-700 px-3 rounded-2xl font-black text-xs">やめる</button>
+                    </div>
+                  ) : <button onClick={() => setConfirmNewRoom(true)} className="w-full text-slate-400 py-2 font-black text-xs">QRを新しくする</button>}
+                  <button onClick={() => setShowRoom(false)} className="w-full bg-white text-slate-900 py-4 rounded-2xl font-black text-lg">閉じる（受信は続きます）</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showAbc && (
+            <div className="fixed inset-0 bg-slate-900/70 z-50 flex items-center justify-center p-4" onClick={() => setShowAbc(false)}>
+              <div className="bg-white rounded-3xl p-6 w-full max-w-xl space-y-4" onClick={e => e.stopPropagation()}>
+                <div className="text-xl font-black">ABC評価の基準 <span className="text-sm text-slate-400">（ペース走）</span></div>
+                <div className="bg-slate-50 rounded-2xl p-4 space-y-3">
+                  <div className="font-black text-slate-700">観点1　ペース（1周ごとの予定とのずれ）</div>
+                  {[['lapA', 'A'], ['lapB', 'B']].map(([k, g]) => (
+                    <div key={k} className="flex items-center gap-3">
+                      <GradeBadge g={g} big />
+                      <button onClick={() => setAbc(x => ({ ...x, [k]: Math.max(k === 'lapB' ? x.lapA + 1 : 1, x[k] - 1) }))} className="w-12 h-12 bg-white border rounded-full font-black text-xl">-</button>
+                      <div className="flex-1 text-center font-black text-xl">どの周も ±<span className="font-mono text-3xl">{abc[k]}</span>秒以内</div>
+                      <button onClick={() => setAbc(x => ({ ...x, [k]: Math.min(k === 'lapA' ? x.lapB - 1 : 60, x[k] + 1) }))} className="w-12 h-12 bg-white border rounded-full font-black text-xl">+</button>
+                    </div>
+                  ))}
+                  <div className="flex items-center gap-3"><GradeBadge g="C" big /><div className="flex-1 text-center font-black text-xl">±{abc.lapB}秒より大きくずれた周がある</div></div>
+                </div>
+                <div className="bg-slate-50 rounded-2xl p-4 space-y-3">
+                  <div className="font-black text-slate-700">観点2　設定タイムでゴール（○分間ペース走の時間）</div>
+                  <div className="flex items-center gap-3">
+                    <GradeBadge g="A" big />
+                    <button onClick={() => setAbc(x => ({ ...x, timeTol: Math.max(0, x.timeTol - 1) }))} className="w-12 h-12 bg-white border rounded-full font-black text-xl">-</button>
+                    <div className="flex-1 text-center font-black text-xl">設定タイムの ±<span className="font-mono text-3xl">{abc.timeTol}</span>秒以内でゴール</div>
+                    <button onClick={() => setAbc(x => ({ ...x, timeTol: Math.min(60, x.timeTol + 1) }))} className="w-12 h-12 bg-white border rounded-full font-black text-xl">+</button>
+                  </div>
+                  <div className="text-xs font-bold text-slate-400">例：{curMin}分間ペース走なら {formatTime(curMin * 60 - abc.timeTol)}〜{formatTime(curMin * 60 + abc.timeTol)} でゴールすれば A</div>
+                </div>
+                <div className="text-sm font-bold text-slate-600 bg-sky-50 rounded-2xl p-3 leading-relaxed">
+                  総合　<b>A</b>：観点1も観点2も A　／　<b>C</b>：観点1が C　／　<b>B</b>：それ以外
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => setAbc(DEFAULT_GRADING)} className="px-4 py-3 bg-slate-100 rounded-2xl font-black text-sm">はじめに戻す</button>
+                  <button onClick={() => setShowAbc(false)} className="flex-1 py-3 bg-slate-900 text-white rounded-2xl font-black">決定</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {ttDetail && (() => {
+            const list = records.filter(r => isTT(r.event) && keyOf(r.studentInfo) === keyOf(ttDetail));
+            return (
+              <div className="fixed inset-0 bg-slate-900/70 z-50 flex items-center justify-center p-4" onClick={() => setTtDetail(null)}>
+                <div className="bg-white rounded-3xl p-6 w-full max-w-3xl space-y-4" onClick={e => e.stopPropagation()}>
+                  <div className="flex justify-between items-center">
+                    <div className="text-2xl font-black font-mono">{labelOf(ttDetail)}　<span className="text-sky-700 text-lg font-sans">1000m走・800m走</span></div>
+                    <button onClick={() => setTtDetail(null)} className="bg-slate-100 rounded-full w-10 h-10 font-black text-slate-500">✕</button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    {['tt1000', 'tt800'].map(ev => {
+                      const l = list.filter(r => r.event === ev).sort((a, b) => a.round - b.round || String(a.date).localeCompare(String(b.date)));
+                      const b = l.length ? Math.min(...l.map(r => r.totalTime)) : null;
+                      return (
+                        <div key={ev} className="border border-slate-200 rounded-2xl overflow-hidden">
+                          <div className="bg-sky-800 text-white font-black text-center py-2">{EVENT_SHORT[ev]}　{b != null && <span className="text-amber-300">ベスト {formatTT(b)}</span>}</div>
+                          {l.length === 0 && <div className="text-center text-slate-300 font-bold py-6">記録なし</div>}
+                          {l.map(r => (
+                            <div key={r.uid} className="flex justify-between items-center px-4 py-2 border-t border-slate-100">
+                              <span className="text-sm font-black text-slate-500">第{r.round}回 <span className="text-xs text-slate-400 font-mono">{r.date}</span></span>
+                              <span className="font-mono font-black text-2xl">{formatTT(r.totalTime)}{r.totalTime === b && l.length > 1 && <span className="text-amber-500 text-sm">★</span>}</span>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {scanning && <Scanner onCode={onScan} onClose={() => setScanning(false)} log={scanLog} />}
 
           {detail && (
@@ -346,12 +713,41 @@
                     <span className="text-xs text-slate-400 font-mono">{detail.date}</span>
                   </div>
                   <div className="flex items-center gap-4">
+                    <div className="text-center">
+                      <div className="text-[10px] font-black text-slate-400">目標どおり（±{OK_RANGE}秒）</div>
+                      <div className="font-mono font-black text-lg">{okLaps(detail)} / {detail.lapCount}周</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-[10px] font-black text-slate-400">合計の差</div>
+                      <div className={`font-black text-lg ${bankOf(detail.totalTime - detail.baseTotalSec).color}`}>{bankOf(detail.totalTime - detail.baseTotalSec).text}</div>
+                    </div>
+                    {(() => { const j = judge(detail, abc); return j && (
+                      <div className="text-xs font-black text-slate-500 leading-relaxed text-right">
+                        <div>ペース：<span className="text-slate-900">{j.lap}</span>（いちばんずれた周 {j.worst}秒）</div>
+                        <div>設定タイム {formatTime(j.target)}±{abc.timeTol}秒：<span className={j.timeOK ? 'text-sky-700' : 'text-rose-600'}>{j.timeOK ? 'A（設定タイムでゴール）' : 'ずれた'}</span></div>
+                      </div>
+                    ); })()}
+                    <GradeBadge g={gradeOf(detail, abc)} big />
                     <div className="text-right">
-                      <div className="text-[10px] font-black text-slate-400">目標 {formatTime(detail.baseTotalSec)}</div>
+                      <div className="text-[10px] font-black text-slate-400">予定 {formatTime(detail.baseTotalSec)}</div>
                       <div className={`text-3xl font-mono font-black ${bankOf(detail.totalTime - detail.baseTotalSec).color}`}>{formatTime(detail.totalTime)}</div>
                     </div>
                     <button onClick={() => setDetail(null)} className="bg-slate-100 rounded-full w-10 h-10 font-black text-slate-500">✕</button>
                   </div>
+                </div>
+                <div className="border border-slate-200 rounded-2xl p-2 mb-3">
+                  <div className="flex justify-between items-center px-2 text-[11px] font-black">
+                    <span className="text-slate-700 text-sm">持久走表</span>
+                    <div className="flex gap-4">
+                      <span className="text-orange-600">- - 予定（目標）</span>
+                      <span className="text-slate-900">━ 記録</span>
+                      <span className="px-1.5 rounded text-green-800" style={{ background: 'rgba(74,222,128,0.6)' }}>±{abc.lapA}秒＝A</span>
+                      <span className="px-1.5 rounded text-yellow-800" style={{ background: 'rgba(250,204,21,0.5)' }}>±{abc.lapB}秒＝B</span>
+                      <span className="text-emerald-600">● 余裕（貯金）</span>
+                      <span className="text-rose-600">● 急ぎ（借金）</span>
+                    </div>
+                  </div>
+                  <LineChart r={detail} bandA={abc.lapA} bandB={abc.lapB} />
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-center border-collapse font-mono font-bold">
@@ -359,7 +755,7 @@
                       <tr className="bg-slate-800 text-white text-xs"><th className="py-1.5 w-36"></th>{detail.lapTargets.map((_, i) => <th key={i} className="py-1.5 px-1">{i + 1}周目</th>)}</tr>
                     </thead>
                     <tbody>
-                      <tr><td className="border border-slate-200 bg-slate-50 text-left px-2 text-xs font-black text-slate-500">○ 目標タイム（秒）</td>{detail.lapTargets.map((t, i) => <td key={i} className="border border-slate-200 py-1.5 bg-orange-50 text-orange-700">{t}</td>)}</tr>
+                      <tr><td className="border border-slate-200 bg-slate-50 text-left px-2 text-xs font-black text-slate-500">○ 予定（1周の目標・秒）</td>{detail.lapTargets.map((t, i) => <td key={i} className="border border-slate-200 py-1.5 bg-orange-50 text-orange-700">{t}</td>)}</tr>
                       <tr><td className="border border-slate-200 bg-slate-50 text-left px-2 text-xs font-black text-slate-500">☆ タイム表示</td>{detail.laps.map((l, i) => <td key={i} className="border border-slate-200 py-1.5 text-sm text-slate-500">{l ? formatTime(l.accumulatedTime) : ''}</td>)}</tr>
                       <tr><td className="border border-slate-200 bg-slate-50 text-left px-2 text-xs font-black text-slate-500">□ 1周のタイム（秒）</td>{detail.laps.map((l, i) => <td key={i} className="border border-slate-200 py-1.5 text-xl font-black">{l ? l.lapTime : ''}</td>)}</tr>
                       <tr><td className="border border-slate-200 bg-slate-50 text-left px-2 text-xs font-black text-slate-500">目標タイムとの差</td>{detail.laps.map((l, i) => <td key={i} className="border border-slate-200 py-1.5">{l ? <span className={`px-1.5 py-0.5 rounded-full text-xs font-black whitespace-nowrap ${bankOf(l.diff).tw}`}>{bankOf(l.diff).text}</span> : ''}</td>)}</tr>
