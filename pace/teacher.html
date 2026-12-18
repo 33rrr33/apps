@@ -14,7 +14,7 @@
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap');
@@ -32,7 +32,6 @@
     const OK_RANGE = 2;
     const KEY_ROOM = 'paceRunner.teacher.room';
     const KEY_GRADING = 'paceRunner.teacher.grading';
-    const RELAY = 'https://ntfy.sh/';   // 子どもの記録が届く中継（中身は暗号。カギはこの端末とQRの中だけ）
     // ペースランニングのABC：1周ごとの予定とのずれ（秒）＋先生の設定タイム
     const DEFAULT_GRADING = { lapA: 5, lapB: 10, timeTol: 5 };
     const EVENTS = { pace: 'ペース走', tt1000: '1000m走', tt800: '800m走' };
@@ -84,32 +83,6 @@
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       return true;
     };
-    // 子どものQRコード（PACE1|学年-組-番|見分け番号~回~日時~目標~通過タイム~目標合計;…）を記録に戻す
-    const decodeQR = (text) => {
-      if (typeof text !== 'string' || !text.startsWith('PACE1|')) return null;
-      const [, who, body = ''] = text.split('|');
-      const [g, c, n] = (who || '').split('-');
-      if (!g || !c || !n) return null;
-      const studentInfo = { grade: g, class: c, number: n };
-      const records = body.split(';').filter(Boolean).map(x => {
-        const [uid, round, dd = '', tg = '', cu = '', base = ''] = x.split('~');
-        if (isTT(tg)) {
-          const date0 = dd.length >= 12 ? `${dd.slice(0, 4)}/${dd.slice(4, 6)}/${dd.slice(6, 8)} ${dd.slice(8, 10)}:${dd.slice(10, 12)}` : dd;
-          return { uid: uid || undefined, round: Number(round) || 1, date: date0, event: tg, studentInfo, lapTargets: [], laps: [], totalTime: Number(cu) || 0, baseTotalSec: 0 };
-        }
-        const targets = tg.includes('x') ? Array(Number(tg.split('x')[1]) || 0).fill(Number(tg.split('x')[0])) : tg.split(',').filter(v => v !== '').map(Number);
-        const cums = cu ? cu.split(',').map(Number) : [];
-        const laps = targets.map((t, i) => {
-          if (i >= cums.length) return null;
-          const lapTime = cums[i] - (i ? cums[i - 1] : 0);
-          return { lapNumber: i + 1, lapTime, accumulatedTime: cums[i], diff: lapTime - t };
-        });
-        const date = dd.length >= 12 ? `${dd.slice(0, 4)}/${dd.slice(4, 6)}/${dd.slice(6, 8)} ${dd.slice(8, 10)}:${dd.slice(10, 12)}` : dd;
-        return { uid: uid || undefined, round: Number(round) || 1, date, studentInfo, lapTargets: targets, laps,
-          totalTime: cums.length ? cums[cums.length - 1] : 0, baseTotalSec: base !== '' ? Number(base) : sum(targets) };
-      });
-      return { studentInfo, records };
-    };
     // ---- 受付（部屋）と暗号 ----
     const b64u = {
       enc: (buf) => { let t = ''; new Uint8Array(buf).forEach(c => { t += String.fromCharCode(c); }); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
@@ -118,7 +91,7 @@
     const newRoom = () => {
       const abc = 'abcdefghijkmnpqrstuvwxyz23456789';
       const rnd = crypto.getRandomValues(new Uint8Array(22));
-      return { topic: 'pace' + Array.from(rnd, b => abc[b % abc.length]).join(''), key: b64u.enc(crypto.getRandomValues(new Uint8Array(16))), mode: 'pace', minutes: 6, created: Date.now(), lastId: null };
+      return { topic: 'pace' + Array.from(rnd, b => abc[b % abc.length]).join(''), key: b64u.enc(crypto.getRandomValues(new Uint8Array(16))), mode: 'pace', minutes: 6, created: Date.now() };
     };
     const joinUrlOf = (room) => new URL('./', location.href).href + '#join=' + room.topic + '.' + room.key + '.' + ((room.mode || 'pace') === 'pace' ? 'pace' + (room.minutes || 6) : room.mode);
     const decryptFrom = async (keyStr, text) => {
@@ -203,6 +176,58 @@
       );
     };
 
+    // ---- リアルタイム：走っている子のカード ----
+    const STATE_LABEL = { info: '準備中', ready: 'スタート待ち', run: '走っている', pause: '一時停止', goal: 'ゴール', saved: '保存ずみ' };
+    const STATE_TW = { info: 'bg-slate-200 text-slate-500', ready: 'bg-amber-100 text-amber-700', run: 'bg-emerald-500 text-white animate-pulse', pause: 'bg-amber-500 text-white', goal: 'bg-indigo-600 text-white', saved: 'bg-indigo-100 text-indigo-700' };
+    const LiveCard = ({ e, now, abc, onOpen }) => {
+      const running = e.state === 'run';
+      const el = running ? e.el + Math.max(0, (now - e.recvAt) / 1000) : e.el;
+      const quiet = now - e.recvAt > 20 * 60 * 1000;
+      const tt = isTT(e.ev);
+      let body = null, grade = null;
+      if (tt) {
+        body = <div className="font-mono font-black text-4xl text-center">{formatTT(el)}</div>;
+      } else {
+        const c = e.c || [], t = e.t || [], n = c.length;
+        const last = n ? c[n - 1] - (n > 1 ? c[n - 2] : 0) : null;
+        const lastDiff = n ? last - t[n - 1] : null;
+        const bank = n ? sum(t.slice(0, n)) - c[n - 1] : 0;
+        const lapEl = el - (n ? c[n - 1] : 0);
+        if (n && n === t.length) {
+          const r = toRec({ studentInfo: e.si, event: 'pace', setSec: e.s, lapTargets: t, baseTotalSec: e.b,
+            laps: t.map((x, i) => ({ lapTime: c[i] - (i ? c[i - 1] : 0), accumulatedTime: c[i], diff: c[i] - (i ? c[i - 1] : 0) - x })), totalTime: c[n - 1] });
+          grade = gradeOf(r, abc);
+        }
+        body = (
+          <React.Fragment>
+            <div className="flex items-end justify-between">
+              <div className="font-mono font-black text-4xl">{formatTime(el)}</div>
+              <div className="text-right"><div className="text-[10px] font-black text-slate-400">周</div><div className="font-mono font-black text-2xl">{n}<small className="text-sm text-slate-400">/{t.length}</small></div></div>
+            </div>
+            <div className="h-2 bg-slate-100 rounded-full overflow-hidden mt-1"><div className="h-full bg-indigo-500" style={{ width: (t.length ? n / t.length * 100 : 0) + '%' }}></div></div>
+            <div className="flex items-center justify-between mt-2 text-sm font-black gap-2">
+              {n ? <span className="text-slate-500">前の周 <span className="font-mono text-slate-900 text-lg">{last}</span>秒 <span className={`px-1.5 rounded-full text-xs ${Math.abs(lastDiff) <= abc.lapA ? 'bg-green-200 text-green-800' : Math.abs(lastDiff) <= abc.lapB ? 'bg-yellow-200 text-yellow-800' : 'bg-rose-200 text-rose-800'}`}>{lastDiff > 0 ? '+' + lastDiff : lastDiff}</span></span> : <span className="text-slate-300">まだラップなし</span>}
+              {n > 0 && <span className={`px-2 py-0.5 rounded-full text-xs ${bankOf(-bank).tw}`}>{bankOf(-bank).text}</span>}
+            </div>
+            {running && n < t.length && <div className="text-xs font-black text-slate-400 mt-1">{n + 1}周目 {Math.floor(lapEl)}秒 / 予定 {t[n]}秒</div>}
+          </React.Fragment>
+        );
+      }
+      return (
+        <button onClick={onOpen} className={`text-left bg-white rounded-2xl p-3 border-2 ${running ? 'border-emerald-400' : 'border-slate-200'} ${quiet ? 'opacity-40' : ''} active:scale-[0.98]`}>
+          <div className="flex items-center justify-between mb-1 gap-2">
+            <span className="font-mono font-black text-lg whitespace-nowrap">{labelOf(e.si)}</span>
+            <span className="flex items-center gap-1">
+              <GradeBadge g={grade} />
+              <span className={`text-[11px] font-black px-2 py-0.5 rounded-full whitespace-nowrap ${STATE_TW[e.state] || ''}`}>{STATE_LABEL[e.state] || ''}</span>
+            </span>
+          </div>
+          <div className="text-[11px] font-black text-slate-400 mb-1">{tt ? EVENTS[e.ev] : (e.s ? `${Math.round(e.s / 60)}分間ペース走` : 'ペース走')}　第{e.round}回</div>
+          {body}
+        </button>
+      );
+    };
+
     let audioCtx = null;
     const beep = () => {
       try {
@@ -213,60 +238,6 @@
         o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + 0.16);
       } catch (e) {}
       try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
-    };
-
-    // カメラでQRを読み取り続ける画面
-    const Scanner = ({ onCode, onClose, log }) => {
-      const videoRef = useRef(null), canvasRef = useRef(null);
-      const [err, setErr] = useState('');
-      useEffect(() => {
-        let stream = null, raf = 0, stopped = false, last = { text: '', at: 0 };
-        const tick = () => {
-          if (stopped) return;
-          const v = videoRef.current, cv = canvasRef.current;
-          if (v && cv && v.readyState >= 2 && v.videoWidth) {
-            const scale = Math.min(1, 800 / v.videoWidth);
-            cv.width = Math.round(v.videoWidth * scale); cv.height = Math.round(v.videoHeight * scale);
-            const ctx = cv.getContext('2d', { willReadFrequently: true });
-            ctx.drawImage(v, 0, 0, cv.width, cv.height);
-            const img = ctx.getImageData(0, 0, cv.width, cv.height);
-            const hit = window.jsQR && jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-            if (hit && hit.data) {
-              const now = Date.now();
-              if (hit.data !== last.text || now - last.at > 4000) { last = { text: hit.data, at: now }; onCode(hit.data); }
-            }
-          }
-          raf = requestAnimationFrame(tick);
-        };
-        (async () => {
-          try {
-            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-            if (stopped) { stream.getTracks().forEach(t => t.stop()); return; }
-            const v = videoRef.current; v.srcObject = stream; await v.play(); tick();
-          } catch (e) { setErr('カメラが使えませんでした。設定でカメラを許可してから、もう一度ためしてください。'); }
-        })();
-        return () => { stopped = true; cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(t => t.stop()); };
-      }, []);
-      return (
-        <div className="fixed inset-0 bg-slate-950 z-50 flex">
-          <div className="flex-1 relative flex items-center justify-center">
-            <video ref={videoRef} playsInline muted className="max-w-full max-h-full" />
-            <canvas ref={canvasRef} className="hidden" />
-            <div className="absolute inset-0 pointer-events-none flex items-center justify-center"><div className="w-[60vmin] h-[60vmin] border-4 border-emerald-400 rounded-3xl"></div></div>
-            {err && <div className="absolute inset-x-6 top-1/3 bg-white text-rose-600 font-black p-6 rounded-2xl text-center">{err}</div>}
-          </div>
-          <div className="w-80 bg-slate-900 text-white flex flex-col">
-            <div className="p-4 font-black text-lg">QRを読み取り中</div>
-            <div className="px-4 text-xs text-slate-400 font-bold">子どもの「先生に見せる（QR）」の画面を、緑の枠に入れてください。続けて次の子も読み取れます。</div>
-            <div className="flex-1 overflow-y-auto p-3 space-y-2">
-              {log.map((l, i) => (
-                <div key={i} className={`rounded-xl px-3 py-2 text-sm font-black ${l.ok ? 'bg-emerald-600' : 'bg-rose-600'}`}>{l.text}</div>
-              ))}
-            </div>
-            <button onClick={onClose} className="m-4 bg-white text-slate-900 py-4 rounded-2xl font-black text-lg">おわる</button>
-          </div>
-        </div>
-      );
     };
 
     const readFile = (f) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsText(f); });
@@ -282,8 +253,10 @@
       const tRef = useRef(null);
       const recordsRef = useRef(records);
       recordsRef.current = records;
-      const [scanning, setScanning] = useState(false);
-      const [scanLog, setScanLog] = useState([]);
+      const [liveMap, setLiveMap] = useState({});
+      const [connCount, setConnCount] = useState(0);
+      const [now, setNow] = useState(Date.now());
+      const [boardFilter, setBoardFilter] = useState('all');
       const [room, setRoom] = useState(() => store.get(KEY_ROOM, null));
       const [showRoom, setShowRoom] = useState(false);
       const [confirmNewRoom, setConfirmNewRoom] = useState(false);
@@ -338,46 +311,61 @@
       // ---- 子どもから届く記録を受け取る（この画面を開いている間ずっと） ----
       const openRoom = () => { let r = store.get(KEY_ROOM, null); if (!r) { r = newRoom(); store.set(KEY_ROOM, r); setRoom(r); } setShowRoom(true); };
       const resetRoom = () => { const r = { ...newRoom(), mode: curMode }; store.set(KEY_ROOM, r); setRoom(r); setConfirmNewRoom(false); setInbox([]); msg('新しい受付QRにしました'); };
+      // 子どもの iPad と直接つながる（先生の iPad が「受付」になる。この画面を開いている間ずっと）
       useEffect(() => {
-        if (!room || !window.EventSource) return;
-        let es = null, closed = false;
-        const connect = () => {
-          if (closed) return;
-          const cur = store.get(KEY_ROOM, room);
-          es = new EventSource(`${RELAY}${room.topic}/sse?since=${cur.lastId || 'all'}`);
-          es.onopen = () => setLive('on');
-          es.onerror = () => setLive(navigator.onLine ? 'retry' : 'off');
-          es.onmessage = async (ev) => {
-            let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
-            if (!d || d.event !== 'message' || !d.message) return;
-            const rm = store.get(KEY_ROOM, room);
-            if (rm.topic !== room.topic) return;
-            rm.lastId = d.id; store.set(KEY_ROOM, rm);
-            let rec; try { rec = fromPayload(await decryptFrom(room.key, d.message)); } catch (e) { return; }
+        if (!room || !window.Peer) return;
+        let peer = null, closed = false, timer = null;
+        const conns = new Set();
+        const count = () => setConnCount(conns.size);
+        const handle = async (d, conn) => {
+          if (!d || typeof d !== 'object' || !d.p) return;
+          let obj; try { obj = await decryptFrom(room.key, d.p); } catch (e) { return; }
+          if (d.k === 'rec') {
+            const rec = fromPayload(obj);
             const { added } = addRecords([rec]);
+            try { conn.send({ k: 'ack', uid: rec.uid }); } catch (e) {}
             if (added) {
               beep();
               const full = recordsRef.current.find(x => x.uid === rec.uid) || toRec(rec);
               setInbox(l => [full, ...l].slice(0, 40));
               msg(`${labelOf(full.studentInfo)}（${EVENT_SHORT[full.event]} 第${full.round}回）の記録が届きました`);
             }
-          };
+          } else if (d.k === 'live' && obj.dev) {
+            setLiveMap(m => ({ ...m, [obj.dev]: { ...obj, recvAt: Date.now() } }));
+          }
         };
-        const reconnect = () => { if (es) es.close(); connect(); };
-        const onVis = () => { if (document.visibilityState === 'visible') reconnect(); };
-        connect();
+        const start = () => {
+          if (closed) return;
+          const p = new Peer(room.topic, { debug: 0 });
+          peer = p;
+          p.on('open', () => { if (peer === p) setLive('on'); });
+          p.on('connection', (conn) => {
+            conn.on('open', () => { conns.add(conn); count(); });
+            conn.on('data', (d) => handle(d, conn));
+            const drop = () => { conns.delete(conn); count(); };
+            conn.on('close', drop); conn.on('error', drop);
+          });
+          p.on('disconnected', () => { if (peer !== p || closed) return; setLive('retry'); try { p.reconnect(); } catch (e) {} });
+          p.on('error', (err) => {
+            if (peer !== p || closed) return;
+            if (err && err.type === 'peer-unavailable') return;
+            setLive('retry');
+            try { p.destroy(); } catch (e) {}
+            clearTimeout(timer); timer = setTimeout(start, 4000);
+          });
+        };
+        start();
+        const onVis = () => { if (document.visibilityState === 'visible' && peer && (peer.destroyed || peer.disconnected)) { try { peer.destroy(); } catch (e) {} clearTimeout(timer); timer = setTimeout(start, 500); } };
         document.addEventListener('visibilitychange', onVis);
-        window.addEventListener('online', reconnect);
-        return () => { closed = true; if (es) es.close(); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', reconnect); };
+        return () => { closed = true; clearTimeout(timer); document.removeEventListener('visibilitychange', onVis); try { peer && peer.destroy(); } catch (e) {} setLive('off'); setConnCount(0); };
       }, [room && room.topic]);
-
-      const onScan = (text) => {
-        const data = decodeQR(text);
-        if (!data) { setScanLog(l => [{ ok: false, text: 'このアプリのQRではありません' }, ...l]); return; }
-        const { added, dup } = addRecords(data.records);
-        beep();
-        setScanLog(l => [{ ok: true, text: `${labelOf(data.studentInfo)}　${added ? `${added}件 追加` : '新しい記録なし'}${dup ? `（すでにある${dup}件）` : ''}` }, ...l]);
-      };
+      // 走っている子がいる間、時計を進める
+      const anyRunning = Object.values(liveMap).some(e => e.state === 'run');
+      useEffect(() => {
+        if (!anyRunning) return;
+        const id = setInterval(() => setNow(Date.now()), 500);
+        return () => clearInterval(id);
+      }, [anyRunning]);
 
       const onFiles = async (e) => {
         const files = Array.from(e.target.files || []);
@@ -457,10 +445,9 @@
             <div className="max-w-6xl mx-auto h-16 px-4 flex items-center justify-between gap-3">
               <h1 className="text-xl font-black">持久走まとめ <span className="text-sm text-slate-400">先生用</span></h1>
               <div className="flex gap-2">
-                {room && <span className={`self-center text-xs font-black px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700 text-slate-300'}`}>{live === 'on' ? '● 受信中' : '○ つながっていません'}</span>}
+                {room && <span className={`self-center text-xs font-black px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700 text-slate-300'}`}>{live === 'on' ? `● 受付中（${connCount}台）` : '○ 準備中…'}</span>}
                 <button onClick={() => { beep(); openRoom(); }} className="bg-indigo-600 px-6 py-2 rounded-full font-black active:scale-95">受付QRを出す</button>
                 <button onClick={() => setShowAbc(true)} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">ABC基準</button>
-                <button onClick={() => { beep(); setScanLog([]); setScanning(true); }} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">子のQRを読む</button>
                 <button onClick={() => fileRef.current && fileRef.current.click()} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">ファイル</button>
                 <button onClick={exportCSV} className="bg-emerald-600 px-5 py-2 rounded-full font-black text-sm active:scale-95">CSV</button>
                 <input ref={fileRef} type="file" multiple accept=".json,application/json" className="hidden" onChange={onFiles} />
@@ -469,12 +456,34 @@
           </header>
 
           <main className="max-w-6xl mx-auto p-4 space-y-3">
+            {Object.keys(liveMap).length > 0 && (() => {
+              const list = Object.entries(liveMap).filter(([, e]) => boardFilter === 'all' || (boardFilter === 'run' ? e.state === 'run' : boardFilter === 'done' ? ['goal', 'saved'].includes(e.state) : true))
+                .sort(([, a], [, b]) => num(a.si.grade) - num(b.si.grade) || num(a.si.class) - num(b.si.class) || num(a.si.number) - num(b.si.number));
+              const all = Object.values(liveMap);
+              return (
+                <div className="bg-slate-900 rounded-3xl p-3 space-y-3">
+                  <div className="flex items-center gap-3 text-white">
+                    <span className="font-black text-lg">リアルタイム</span>
+                    <span className="text-xs font-black text-emerald-300">走っている {all.filter(e => e.state === 'run').length}人</span>
+                    <span className="text-xs font-black text-indigo-300">ゴール {all.filter(e => ['goal', 'saved'].includes(e.state)).length}人</span>
+                    <span className="flex-1"></span>
+                    {[['all', 'みんな'], ['run', '走っている子'], ['done', 'ゴールした子']].map(([v, l]) => (
+                      <button key={v} onClick={() => setBoardFilter(v)} className={`px-3 py-1 rounded-full text-xs font-black ${boardFilter === v ? 'bg-white text-slate-900' : 'bg-slate-700 text-slate-300'}`}>{l}</button>
+                    ))}
+                    <button onClick={() => setLiveMap({})} className="px-3 py-1 rounded-full text-xs font-black bg-slate-700 text-slate-300">ボードを空にする</button>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                    {list.map(([k, e]) => <LiveCard key={k} e={e} now={now} abc={abc} onOpen={() => { const r = e.uid && records.find(x => x.uid === e.uid); if (r) (isTT(r.event) ? setTtDetail(r.studentInfo) : setDetail(r)); }} />)}
+                  </div>
+                </div>
+              );
+            })()}
             <div className="bg-white rounded-2xl p-4 text-sm font-bold text-slate-600 leading-relaxed border border-slate-200">
               <div className="font-black text-slate-800 mb-1">集め方</div>
               ① 「受付QRを出す」を押して、子どもに iPad のカメラで読み取ってもらう（同じQRはずっと使えます）。<br />
-              ② 子どもは 年・組・番号 → 予定（ラップ） → 計測 の順に進み、保存すると記録が自動でこの画面に届きます（ピッと鳴ります）。<br />
+              ② 子どもの iPad とこの iPad が直接つながります。走っている様子は「リアルタイム」に、保存した記録は下の表に自動で出ます（ピッと鳴ります）。<br />
               ③ 表の記録をタッチすると、予定と記録・折れ線グラフ・ABC評価が見られます。「CSV」で Excel 用のファイルにできます。<br />
-              <span className="text-slate-400">※ 記録を受け取るには、この画面を開いておいてください（閉じていた間に届いた記録も、半日以内なら開いたときに届きます）。電波がないときは「子のQRを読む」で直接読み取れます。</span>
+              <span className="text-slate-400">※ 授業のあいだは、この画面を開いたままにしてください。閉じている間に保存された記録は、次に先生の画面と子どもの画面がつながったときに届きます。</span>
             </div>
 
             <div className="bg-white rounded-2xl p-3 border border-slate-200 flex flex-wrap items-center gap-3">
@@ -608,7 +617,8 @@
               </div>
               <div className="w-80 bg-slate-900 text-white flex flex-col">
                 <div className="p-4">
-                  <div className={`inline-block text-sm font-black px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700'}`}>{live === 'on' ? '● 受信中' : '○ つながっていません（電波を確認）'}</div>
+                  <div className={`inline-block text-sm font-black px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700'}`}>{live === 'on' ? '● 受付中' : '○ 準備中…（電波を確認）'}</div>
+                  <div className="text-4xl font-black mt-3">{connCount}<span className="text-base ml-1">台 つながっています</span></div>
                   <div className="text-xs text-slate-400 font-bold mt-2">子どもが記録を保存すると、ここに届きます。</div>
                 </div>
                 <div className="flex-1 overflow-y-auto px-3 space-y-2">
@@ -701,7 +711,6 @@
             );
           })()}
 
-          {scanning && <Scanner onCode={onScan} onClose={() => setScanning(false)} log={scanLog} />}
 
           {detail && (
             <div className="fixed inset-0 bg-slate-900/70 z-50 flex items-center justify-center p-4" onClick={() => setDetail(null)}>

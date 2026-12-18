@@ -18,6 +18,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
   <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap');
     body {
@@ -61,7 +62,7 @@
     const KEY_SOUND = 'paceRunner.v2.sound';
     const KEY_ROOM = 'paceRunner.v2.room';   // つながっている先生（先生のQRで決まる）
     const KEY_SENT = 'paceRunner.v2.sent';   // 先生に送れた記録の見分け番号
-    const RELAY = 'https://ntfy.sh/';        // 記録を先生へ届ける中継（中身は暗号にして送る）
+    const KEY_DEV = 'paceRunner.v2.device';  // この iPad の見分け番号（先生の画面で1人ずつ区別する）
     const KEY_TT = 'paceRunner.v2.tt';       // タイムトライアルの計測中データ
     // 種目（先生のQRで決まる）
     const EVENTS = { pace: 'ペース走', tt1000: '1000m走', tt800: '800m走' };
@@ -124,12 +125,58 @@
       si: { grade: r.studentInfo.grade, class: r.studentInfo.class, number: r.studentInfo.number },
       t: r.lapTargets, c: (r.laps || []).filter(Boolean).map(l => l.accumulatedTime), b: r.baseTotalSec
     });
-    const postRecord = async (room, rec) => {
-      const body = await encryptFor(room.key, toPayload(rec));
-      const res = await fetch(RELAY + room.topic, { method: 'POST', body });
-      if (!res.ok) throw new Error('send ' + res.status);
-      return true;
-    };
+    const deviceId = (() => { let d = store.get(KEY_DEV, null); if (!d) { d = newUid(); store.set(KEY_DEV, d); } return d; })();
+
+    // ---- 先生の iPad と直接つなぐ（つながったら、ずっとつなぎっぱなし。切れたら自動でつなぎ直す） ----
+    const Link = (() => {
+      let peer = null, conn = null, room = null, isOpen = false, timer = null, openTimer = null;
+      const listeners = new Set();
+      let onOpenCb = () => {}, onDataCb = () => {};
+      const emit = () => listeners.forEach(f => f(isOpen));
+      const setOpen = (v) => { if (isOpen !== v) { isOpen = v; emit(); } };
+      const retry = (ms = 4000) => { clearTimeout(timer); timer = setTimeout(connect, ms); };
+      const connect = () => {
+        clearTimeout(openTimer);
+        if (!room || !peer || peer.destroyed) return;
+        if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} retry(); return; }
+        if (conn) { try { conn.close(); } catch (e) {} }
+        const c = peer.connect(room.topic, { reliable: true, serialization: 'json' });
+        conn = c;
+        openTimer = setTimeout(() => { if (conn === c && !isOpen) { try { c.close(); } catch (e) {} retry(1000); } }, 15000);
+        c.on('open', () => { if (conn !== c) return; clearTimeout(openTimer); setOpen(true); onOpenCb(); });
+        c.on('data', (d) => { if (conn === c) onDataCb(d); });
+        const lost = () => { if (conn !== c) return; setOpen(false); retry(); };
+        c.on('close', lost); c.on('error', lost);
+      };
+      const start = (rm) => {
+        stop();
+        room = rm;
+        if (!rm || !window.Peer) return;
+        const p = new Peer(undefined, { debug: 0 });
+        peer = p;
+        p.on('open', () => { if (peer === p) connect(); });
+        p.on('disconnected', () => { if (peer === p && !p.destroyed) { try { p.reconnect(); } catch (e) {} } });
+        p.on('error', (err) => {
+          if (peer !== p) return;
+          if (err && ['network', 'server-error', 'socket-error', 'socket-closed', 'unavailable-id'].includes(err.type)) {
+            setOpen(false); try { p.destroy(); } catch (e) {}
+            clearTimeout(timer); timer = setTimeout(() => { if (room === rm) start(rm); }, 5000);
+          } else { setOpen(false); retry(); }  // 先生の画面がまだ開いていない など
+        });
+      };
+      const stop = () => {
+        clearTimeout(timer); clearTimeout(openTimer);
+        if (peer) { try { peer.destroy(); } catch (e) {} }
+        peer = null; conn = null; room = null; setOpen(false);
+      };
+      const send = (obj) => { if (isOpen && conn) { try { conn.send(obj); return true; } catch (e) {} } return false; };
+      return {
+        start, stop, send,
+        isOpen: () => isOpen,
+        onChange: (f) => { listeners.add(f); return () => listeners.delete(f); },
+        setHandlers: (open, data) => { onOpenCb = open; onDataCb = data; }
+      };
+    })();
 
     // 端末に「このデータは消さないで」とお願いする（対応ブラウザのみ）
     const requestPersist = async () => {
@@ -401,7 +448,7 @@
             {sendState === 'sent' && <span className="bg-emerald-600 px-4 py-2 rounded-full font-black text-sm">✓ 先生に送りました</span>}
             {sendState === 'sending' && <span className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm">先生に送っています…</span>}
             {sendState === 'wait' && (
-              <button onClick={onResend} className="bg-amber-500 px-4 py-2 rounded-full font-black text-sm active:scale-95">まだ先生に届いていません（もう一度送る）</button>
+              <button onClick={onResend} className="bg-amber-500 px-4 py-2 rounded-full font-black text-sm active:scale-95">まだ先生に届いていません（つながったら自動で送ります）</button>
             )}
             <div className="text-right">
               <div className="text-[10px] font-black text-slate-400 mb-0.5">計測日 {s.date}　目標 {formatTime(s.baseTotalSec)}</div>
@@ -503,40 +550,12 @@
     const personKey = (si) => `${si.grade}-${si.class}-${si.number}`;
     const personLabel = (si) => `${si.grade}年${si.class}組${si.number}番`;
 
-    // QRコード用に記録を短い文字に詰める（先生のページで元に戻す）
-    // 形：PACE1|学年-組-番|見分け番号~回~日時~目標~通過タイム~目標合計;…
-    const MAX_QR_CHARS = 1800;
-    const encodeForQR = (si, raw) => {
-      const recs = raw.map(r => {
-        if (isTT(eventOf(r))) return [r.uid || '', Number(r.round) || 1, String(r.date || '').replace(/\D/g, '').slice(0, 12), eventOf(r), Number(r.totalTime) || 0, ''].join('~');
-        const t = (r.lapTargets || []).map(Number);
-        const tg = t.length && t.every(x => x === t[0]) ? `${t[0]}x${t.length}` : t.join(',');
-        const cums = (r.laps || []).filter(Boolean).map(l => l.accumulatedTime);
-        const base = r.baseTotalSec != null && Number(r.baseTotalSec) !== sum(t) ? Number(r.baseTotalSec) : '';
-        return [r.uid || '', Number(r.round) || 1, String(r.date || '').replace(/\D/g, '').slice(0, 12), tg, cums.join(','), base].join('~');
-      });
-      let list = recs, dropped = 0;
-      const head = `PACE1|${si.grade}-${si.class}-${si.number}|`;
-      while (list.length > 1 && (head + list.join(';')).length > MAX_QR_CHARS) { list = list.slice(1); dropped++; }
-      return { code: head + list.join(';'), dropped };
-    };
-    const QRImage = ({ text }) => {
-      let svg = '';
-      try {
-        const qr = qrcode(0, 'L'); qr.addData(text); qr.make();
-        svg = qr.createSvgTag({ cellSize: 8, margin: 4, scalable: true });
-      } catch (e) { svg = ''; }
-      if (!svg) return <div className="text-rose-600 font-black p-10">QRコードを作れませんでした（インターネットにつないで一度開き直してください）</div>;
-      return <div className="w-full h-full [&>svg]:w-full [&>svg]:h-full" dangerouslySetInnerHTML={{ __html: svg }} />;
-    };
-
     const MyRecordsView = ({ records, onOpen, onBack, onDelete, persisted, showMessage }) => {
       // この iPad で記録した人（ふつうは自分だけ）。いちばん新しい記録の人を最初に出す
       const people = [];
       records.forEach(r => { if (r.studentInfo && !people.some(p => personKey(p) === personKey(r.studentInfo))) people.push(r.studentInfo); });
       const [who, setWho] = useState(people[0] ? personKey(people[0]) : null);
       const [confirmUid, setConfirmUid] = useState(null);
-      const [showQR, setShowQR] = useState(false);
       const me = people.find(p => personKey(p) === who) || people[0];
       const myTT = me ? records.filter(r => isTT(eventOf(r)) && r.studentInfo && personKey(r.studentInfo) === personKey(me)) : [];
       const mine = me ? records.filter(r => eventOf(r) === 'pace' && r.studentInfo && personKey(r.studentInfo) === personKey(me)).map(toReport)
@@ -557,7 +576,6 @@
             <button onClick={onBack} className="flex items-center gap-2 bg-slate-800 px-4 py-2 rounded-full font-black text-sm active:scale-95 shrink-0"><Icon name="ArrowLeft" size={18} />計測へ戻る</button>
             <h1 className="text-xl font-black">わたしの記録</h1>
             <div className="flex gap-2 shrink-0">
-              <button onClick={() => mine.length || myTT.length ? setShowQR(true) : showMessage('まだ記録がありません')} className="bg-emerald-600 px-5 py-2 rounded-full font-black text-sm active:scale-95">先生に見せる（QR）</button>
               <button onClick={sendToTeacher} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">ファイルで送る</button>
             </div>
           </header>
@@ -628,7 +646,7 @@
                 })}
                 <div className="text-xs text-slate-500 bg-white p-3 rounded-xl font-bold leading-relaxed border border-slate-200">
                   記録はこの iPad の中に保存されています（インターネット不要）。行をタッチするとその回のレポートが見られます。<br />
-                  先生に記録をわたすときは「先生に見せる（QR）」を押して、出てきた QR コードを先生の iPad のカメラで読み取ってもらいます。<br />
+                  先生の受付QRを読み取ってつながっていれば、保存した記録は自動で先生の iPad に届きます。<br />
                   「ファイルで送る」は、Classroom などでファイルを出すときに使います。
                   {!isStandalone() && <span className="text-amber-700"> Safari の共有ボタン →「ホーム画面に追加」から開くと、記録が消えにくくなります。</span>}
                   {persisted && <span className="text-emerald-700"> 消えにくい保存が有効です。</span>}
@@ -636,25 +654,12 @@
               </React.Fragment>
             )}
           </main>
-          {showQR && me && (() => {
-            const raw = records.filter(r => r.studentInfo && personKey(r.studentInfo) === personKey(me));
-            const { code, dropped } = encodeForQR(me, raw);
-            return (
-              <div className="fixed inset-0 bg-white z-[12000] flex flex-col items-center justify-center p-4 gap-3" onClick={() => setShowQR(false)}>
-                <div className="text-3xl font-black font-mono">{personLabel(me)}</div>
-                <div className="font-black text-slate-500">{raw.length - dropped}回分の記録　先生の iPad で読み取ってもらってください</div>
-                <div className="w-[min(70vh,90vw)] h-[min(70vh,90vw)]"><QRImage text={code} /></div>
-                {dropped > 0 && <div className="text-xs font-black text-amber-700">記録が多いので、新しい {raw.length - dropped} 回分だけ入れています</div>}
-                <button onClick={() => setShowQR(false)} className="bg-slate-900 text-white px-10 py-3 rounded-full font-black text-lg">閉じる</button>
-              </div>
-            );
-          })()}
         </div>
       );
     };
 
     // ================== 1000m走・800m走（タイムをはかる） ==================
-    const TimeTrialView = ({ event, defaultInfo, records, onSave, sendStateOf, onResend, headerRight, showMessage }) => {
+    const TimeTrialView = ({ event, defaultInfo, records, onSave, sendStateOf, onResend, onLive, headerRight, showMessage }) => {
       const dist = event === 'tt800' ? 800 : 1000;
       const blank = { step: 'info', studentInfo: { grade: '3', class: '1', number: '1', ...(defaultInfo || {}) }, round: 1, accumulated: 0, runningSince: null, total: null, savedUid: null };
       const [st, setSt] = useState(() => ({ ...blank, ...store.get(KEY_TT, {}) }));
@@ -662,6 +667,11 @@
       const [confirmReset, setConfirmReset] = useState(false);
       const patch = (p) => setSt(x => ({ ...x, ...(typeof p === 'function' ? p(x) : p) }));
       useEffect(() => { store.set(KEY_TT, st); }, [st]);
+      useEffect(() => {
+        const state = st.step === 'result' ? 'saved' : st.step === 'goal' ? 'goal' : st.step === 'run' ? 'run' : st.step === 'ready' ? 'ready' : 'info';
+        const el = st.total != null ? st.total : (st.accumulated || 0) + (st.runningSince ? (Date.now() - st.runningSince) / 1000 : 0);
+        onLive && onLive({ ev: event, si: { grade: st.studentInfo.grade, class: st.studentInfo.class, number: st.studentInfo.number }, round: st.round, state, el, uid: st.savedUid || null });
+      }, [st.step, st.runningSince, st.total, st.studentInfo, st.round]);
       useEffect(() => {
         if (!st.runningSince) return;
         const id = setInterval(() => setNow(Date.now()), 50);
@@ -761,7 +771,7 @@
                   {best != null && Number(st.total) <= best && mine.length > 1 && <div className="bg-amber-400 text-slate-900 font-black px-5 py-2 rounded-full text-xl">★ 自己ベスト！</div>}
                   {sendState === 'sent' && <div className="bg-emerald-600 text-white px-5 py-2 rounded-full font-black">✓ 先生に送りました</div>}
                   {sendState === 'sending' && <div className="bg-slate-600 text-white px-5 py-2 rounded-full font-black">先生に送っています…</div>}
-                  {sendState === 'wait' && <button onClick={() => onResend(st.savedUid)} className="bg-amber-500 text-white px-5 py-2 rounded-full font-black active:scale-95">まだ先生に届いていません（もう一度送る）</button>}
+                  {sendState === 'wait' && <button onClick={() => onResend(st.savedUid)} className="bg-amber-500 text-white px-5 py-2 rounded-full font-black active:scale-95">まだ先生に届いていません（先生とつながったら自動で送ります）</button>}
                   <button onClick={again} className="mt-4 bg-sky-600 text-white px-10 py-4 rounded-2xl font-black text-xl active:scale-95">もう一度はかる</button>
                 </div>
                 <div className="col-span-5 bg-white rounded-[2rem] shadow overflow-hidden flex flex-col">
@@ -856,11 +866,10 @@
       const [flashIdx, setFlashIdx] = useState(null);
       const [room, setRoom] = useState(() => store.get(KEY_ROOM, null));
       const [sent, setSent] = useState(() => new Set(store.get(KEY_SENT, [])));
-      const [sendingUid, setSendingUid] = useState(null);
+      const [linkOpen, setLinkOpen] = useState(false);
       const [joinScan, setJoinScan] = useState(false);
       const sentRef = useRef(sent);
       sentRef.current = sent;
-      const flushingRef = useRef(false);
       const toastTimer = useRef(null);
       const cueRef = useRef({});
       const wakeLockRef = useRef(null);
@@ -927,6 +936,14 @@
         if (s.step === 'measure' && nextRowRef.current) nextRowRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
       }, [currentIdx, s.laps, s.step]);
 
+      // ---- 走っている様子を先生へ（スタート・ラップ・一時停止・ゴールのたびに） ----
+      useEffect(() => {
+        if (!room || isTT(room.mode)) return;
+        const st = s.isSaved ? 'saved' : s.runningSince ? 'run' : s.laps.every(Boolean) ? 'goal' : s.accumulated > 0 ? 'pause' : s.step === 'measure' ? 'ready' : 'info';
+        sendLive({ ev: 'pace', si: { ...s.studentInfo, name: undefined }, round: s.round || 1, state: st, el: getElapsed(s, Date.now()),
+          c: s.laps.filter(Boolean).map(l => l.accumulatedTime), t: s.lapTargets, s: s.setSec || null, b: s.baseTotalSec, uid: s.savedUid || null });
+      }, [room && room.topic, currentIdx, s.step, s.laps, s.runningSince, s.accumulated, s.isSaved, s.studentInfo, s.round, s.lapTargets]);
+
       // ---- 記録の読み込み ----
       const loadRecords = () => setAllRecords(loadRecordsLocal());
       useEffect(() => {
@@ -938,36 +955,43 @@
         }
       }, []);
 
-      // ---- 先生に送る（届かなかったものは、電波が戻ったら自動でもう一度） ----
+      // ---- 先生に送る（先生の iPad と直接つながっているときに送る。届くと先生の iPad から「届いた」と返事が来る） ----
       const markSent = (uid) => {
+        if (sentRef.current.has(uid)) return;
         const next = new Set(sentRef.current); next.add(uid);
         sentRef.current = next; setSent(next);
         store.set(KEY_SENT, [...next].slice(-500));
       };
-      const sendOne = async (rec, quiet) => {
+      const sendRec = async (rec) => {
         const rm = store.get(KEY_ROOM, null);
-        if (!rm || rec.toRoom !== rm.topic || sentRef.current.has(rec.uid)) return false;
-        setSendingUid(rec.uid);
-        try { await postRecord(rm, rec); markSent(rec.uid); if (!quiet) showMessage('先生に送りました！'); return true; }
-        catch (e) { if (!quiet) showMessage('今は送れませんでした。電波のあるところで、もう一度送ってください'); return false; }
-        finally { setSendingUid(null); }
+        if (!rm || rec.toRoom !== rm.topic || sentRef.current.has(rec.uid) || !Link.isOpen()) return false;
+        try { return Link.send({ k: 'rec', p: await encryptFor(rm.key, toPayload(rec)) }); } catch (e) { return false; }
       };
       const flushOutbox = async () => {
+        if (!Link.isOpen()) return;
         const rm = store.get(KEY_ROOM, null);
-        if (!rm || flushingRef.current || !navigator.onLine) return;
-        flushingRef.current = true;
-        try {
-          for (const r of loadRecordsLocal()) {
-            if (r.toRoom === rm.topic && !sentRef.current.has(r.uid)) { if (!(await sendOne(r, true))) break; }
-          }
-        } finally { flushingRef.current = false; }
+        if (!rm) return;
+        for (const r of loadRecordsLocal()) if (r.toRoom === rm.topic && !sentRef.current.has(r.uid)) await sendRec(r);
+      };
+      // 走っている様子（リアルタイム）を先生へ
+      const liveRef = useRef(null);
+      const sendLive = async (obj) => {
+        const rm = store.get(KEY_ROOM, null);
+        if (!rm) return;
+        liveRef.current = obj;
+        if (!Link.isOpen()) return;
+        try { Link.send({ k: 'live', p: await encryptFor(rm.key, { ...obj, dev: deviceId, at: Date.now() }) }); } catch (e) {}
       };
       useEffect(() => {
-        flushOutbox();
-        const id = setInterval(flushOutbox, 20000);
-        window.addEventListener('online', flushOutbox);
-        return () => { clearInterval(id); window.removeEventListener('online', flushOutbox); };
-      }, [room]);
+        Link.setHandlers(
+          () => { flushOutbox(); if (liveRef.current) sendLive(liveRef.current); },
+          (d) => { if (d && d.k === 'ack' && d.uid) markSent(d.uid); }
+        );
+        const off = Link.onChange(setLinkOpen);
+        if (room) Link.start(room); else Link.stop();
+        const id = setInterval(flushOutbox, 15000);
+        return () => { off(); clearInterval(id); };
+      }, [room && room.topic]);
 
       // 先生のQRで開いたとき：つながったことを知らせて、年・組・番号の入力から始める
       const startFromJoin = (rm) => {
@@ -1080,7 +1104,7 @@
           ...(room ? { toRoom: room.topic } : {})
         };
         if (!writeRecords([rec, ...loadRecordsLocal()])) return;
-        if (room) sendOne(rec, true);
+        if (room) sendRec(rec);
         patchSession(idx, { isSaved: true, savedUid: rec.uid });
         setModal(null);
         setReport({ ...s, isSaved: true, uid: rec.uid });
@@ -1100,22 +1124,22 @@
       if (viewMode === 'result' && report) {
         const rr = report.uid ? allRecords.find(r => r.uid === report.uid) : null;
         const sendState = !rr || !rr.toRoom || !room || rr.toRoom !== room.topic ? null
-          : sent.has(rr.uid) ? 'sent' : sendingUid === rr.uid ? 'sending' : 'wait';
+          : sent.has(rr.uid) ? 'sent' : linkOpen ? 'sending' : 'wait';
         return <ReportView s={report} records={allRecords} onBack={() => setViewMode(reportBack)}
-          sendState={sendState} onResend={() => rr && sendOne(rr, false)} />;
+          sendState={sendState} onResend={() => { if (Link.isOpen()) flushOutbox(); else { Link.start(store.get(KEY_ROOM, null)); showMessage('先生の iPad につなぎ直しています…'); } }} />;
       }
       const mode = room && EVENTS[room.mode] ? room.mode : 'pace';
       const headerButtons = (
         <div className="flex items-center gap-2">
           {room ? (
-            <button onClick={() => setJoinScan(true)} className="bg-emerald-700 px-3 py-2 rounded-full font-black text-xs active:scale-95" title="ちがう先生のQRを読む">● {modeLabel(room)}（先生とつながり中）</button>
+            <button onClick={() => setJoinScan(true)} className={`${linkOpen ? 'bg-emerald-700' : 'bg-slate-600'} px-3 py-2 rounded-full font-black text-xs active:scale-95`} title="ちがう先生のQRを読む">{linkOpen ? '●' : '○'} {modeLabel(room)}（{linkOpen ? '先生とつながっています' : '先生につないでいます…'}）</button>
           ) : (
             <button onClick={() => setJoinScan(true)} className="bg-amber-500 px-4 py-2 rounded-full font-black text-sm active:scale-95">先生のQRを読む</button>
           )}
           <button onClick={() => { loadRecords(); setViewMode('history'); }} className="flex items-center gap-1 bg-indigo-600 px-4 py-2 rounded-full font-black text-sm active:scale-95"><Icon name="List" size={16} />わたしの記録</button>
         </div>
       );
-      const stateOf = (uid) => sent.has(uid) ? 'sent' : sendingUid === uid ? 'sending' : 'wait';
+      const stateOf = (uid) => sent.has(uid) ? 'sent' : linkOpen ? 'sending' : 'wait';
       if (viewMode === 'dashboard' && isTT(mode)) {
         return (
           <React.Fragment>
@@ -1124,11 +1148,12 @@
               onSave={(rec) => {
                 const full = { ...rec, toRoom: room.topic };
                 if (!writeRecords([full, ...loadRecordsLocal()])) return false;
-                sendOne(full, true); showMessage('保存しました！');
+                sendRec(full); showMessage('保存しました！');
                 return true;
               }}
               sendStateOf={stateOf}
-              onResend={(uid) => { const r = loadRecordsLocal().find(x => x.uid === uid); if (r) sendOne(r, false); }} />
+              onLive={sendLive}
+              onResend={() => { if (Link.isOpen()) flushOutbox(); else { Link.start(store.get(KEY_ROOM, null)); showMessage('先生の iPad につなぎ直しています…'); } }} />
             {joinScan && <JoinScanner onClose={() => setJoinScan(false)} onFound={(rm) => { store.set(KEY_ROOM, rm); setJoinScan(false); startFromJoin(rm); }} />}
             {toast && (
               <div className="fixed bottom-8 left-1/2 z-[10000] toast-in">
@@ -1174,7 +1199,7 @@
               <h1 className="hidden md:block text-lg font-black italic font-mono tracking-tighter">PACE RUNNING TRACKER</h1>
               <div className="flex items-center gap-2">
                 {room ? (
-                  <button onClick={() => setJoinScan(true)} className="bg-emerald-700 px-3 py-2 rounded-full font-black text-xs active:scale-95" title="ちがう先生のQRを読む">● {modeLabel(room)}（先生とつながり中）</button>
+                  <button onClick={() => setJoinScan(true)} className={`${linkOpen ? 'bg-emerald-700' : 'bg-slate-600'} px-3 py-2 rounded-full font-black text-xs active:scale-95`} title="ちがう先生のQRを読む">{linkOpen ? '●' : '○'} {modeLabel(room)}（{linkOpen ? '先生とつながっています' : '先生につないでいます…'}）</button>
                 ) : (
                   <button onClick={() => setJoinScan(true)} className="bg-amber-500 px-4 py-2 rounded-full font-black text-sm active:scale-95">先生のQRを読む</button>
                 )}
