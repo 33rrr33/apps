@@ -885,7 +885,7 @@
 
     // ---- 先生用パスコード（子どもが先生用の画面に入れないように。開くたびに聞く） ----
     const PIN_SALT = '69c105e3fb2a1403';
-    const PIN_HASH = 'b1e7711b8494c26058e31a4b15328d104182de692e710185cc8ad0bbcb0fdf20';
+    const PIN_HASH = 'b34a438e70fbb2e9882d08d9e0829737daf8add6a3d6f51d77d4e6f8074b178a';
     const sha256hex = async (t) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))).map(b => b.toString(16).padStart(2, '0')).join('');
     const PinGate = ({ onOk }) => {
       const [pin, setPin] = useState('');
@@ -894,9 +894,9 @@
       const misses = useRef(0);
       const press = async (d) => {
         if (Date.now() < waitUntil) return;
-        const next = (pin + d).slice(0, 6);
+        const next = (pin + d).slice(0, 4);
         setPin(next); setErr('');
-        if (next.length < 6) return;
+        if (next.length < 4) return;
         if ((await sha256hex(PIN_SALT + ':' + next)) === PIN_HASH) { onOk(); return; }
         misses.current += 1;
         setPin('');
@@ -907,7 +907,7 @@
         <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center gap-6 p-6">
           <div className="text-2xl font-black">持久走まとめ（先生用）</div>
           <div className="font-bold text-slate-300">パスコードを入れてください</div>
-          <div className="flex gap-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className={`w-5 h-5 rounded-full ${i < pin.length ? 'bg-white' : 'bg-slate-700'}`}></div>)}</div>
+          <div className="flex gap-3">{Array.from({ length: 4 }, (_, i) => <div key={i} className={`w-5 h-5 rounded-full ${i < pin.length ? 'bg-white' : 'bg-slate-700'}`}></div>)}</div>
           <div className="h-6 font-black text-rose-400">{err}</div>
           <div className="grid grid-cols-3 gap-3">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '←'].map((k, i) => k === '' ? <div key={i}></div> : (
