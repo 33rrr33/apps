@@ -47,7 +47,7 @@ def ensure_parts(s, eps):
 def say(lines, wd):
     import edge_tts, edge_tts.communicate as cm
     ca = "/root/.ccr/ca-bundle.crt"
-    if os.path.exists(ca): cm._SSL_CTX = ssl.create_default_context(cafile=ca)
+    if os.path.exists(ca): cm._SSL_CTX = cm.SSL_CTX = ssl.create_default_context(cafile=ca)
     os.makedirs(wd, exist_ok=True)
     async def one(k, s): await edge_tts.Communicate(s, "ja-JP-NanamiNeural", rate=PL.RATE).save(f"{wd}/{k}.mp3")
     async def main(): await asyncio.gather(*(one(k, s) for k, s in lines.items()))

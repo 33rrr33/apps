@@ -43,7 +43,7 @@ def all_lines():
 def tts():
     import edge_tts, edge_tts.communicate as cm
     ca = "/root/.ccr/ca-bundle.crt"
-    if os.path.exists(ca): cm._SSL_CTX = ssl.create_default_context(cafile=ca)
+    if os.path.exists(ca): cm._SSL_CTX = cm.SSL_CTX = ssl.create_default_context(cafile=ca)
     vo = os.path.join(WORK, "vo"); os.makedirs(vo, exist_ok=True)
     lines = dict(all_lines())
     p = os.path.join(vo, "durs.json")

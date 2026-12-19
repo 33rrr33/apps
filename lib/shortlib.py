@@ -456,7 +456,7 @@ def tts(ep, workdir):
     """Japanese narration (edge-tts, Nanami). Write 神 as かみ etc. in spoken text: the engine reads kanji its own way."""
     import edge_tts, edge_tts.communicate as cm
     ca = "/root/.ccr/ca-bundle.crt"
-    if os.path.exists(ca): cm._SSL_CTX = ssl.create_default_context(cafile=ca)
+    if os.path.exists(ca): cm._SSL_CTX = cm.SSL_CTX = ssl.create_default_context(cafile=ca)
     vo = os.path.join(workdir, "vo"); os.makedirs(vo, exist_ok=True)
     lines = all_lines(ep)
     rate = getattr(ep, "RATE", "+25%")
