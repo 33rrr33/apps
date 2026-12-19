@@ -91,7 +91,22 @@
   .wk.mid{background:#fff6d6}
   .wk .o{font-size:.6rem;color:#aaa;font-weight:400}
   .bk{position:absolute;top:0;height:60%;background:#2b2b2b;border-radius:0 0 6px 6px;z-index:2;border:1px solid #000}
-  .wk.hit{background:#ffd9c2}.bk.hit{background:#c96f3f}
+  .wk.hit{background:#ffb48a!important}.bk.hit{background:#c96f3f}
+  .wk .nm{font-size:.95rem;color:#333}
+  .wk .o{display:block;font-size:.6rem;color:#666;font-weight:700;line-height:1.2;text-align:center}
+  .wk.c{border-left:3px solid #8a7f70}
+  .bk .bn{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:.55rem;color:#ddd;line-height:1.1}
+  .kbinfo{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .omap{flex:1;display:flex;height:40px;border-radius:10px;overflow:hidden;border:1px solid #9c9488;cursor:pointer}
+  .omap div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.62rem;font-weight:700;color:#555;
+    border-right:1px solid rgba(0,0,0,.12);position:relative;line-height:1.2;text-align:center}
+  .omap div.on{outline:3px solid #2f6fd0;outline-offset:-3px;color:#000}
+  .omap small{font-size:.55rem;font-weight:400}
+  .kbstaff{width:120px;flex:none;background:#fff;border-radius:8px;border:1px solid var(--line);height:64px;overflow:hidden}
+  .kbstaff svg{display:block}
+  .kbtxt{font-size:.75rem;color:var(--sub);flex:none;max-width:170px;line-height:1.3}
+  .kbtxt b{color:var(--ink)}
+  @media (max-width:700px){ .kbstaff,.kbtxt{display:none} }
 
   /* モーダル */
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
@@ -187,10 +202,17 @@
   </div>
   <div class="sym" id="sym" hidden></div>
   <input id="kbdIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="キーボード入力">
+  <div id="kbWrap">
+  <div class="kbinfo">
+    <div class="kbtxt" id="kbTxt"></div>
+    <div class="kbstaff" id="kbStaff"></div>
+    <div class="omap" id="omap" title="タップすると、その高さのけんばんになります"></div>
+  </div>
   <div class="kb-row" id="kbRow">
     <button class="oct" id="octDown" title="低く">◀<br><small style="font-size:.6rem">低</small></button>
     <div class="kb" id="kb"></div>
     <button class="oct" id="octUp" title="高く">▶<br><small style="font-size:.6rem">高</small></button>
+  </div>
   </div>
 </div>
 
@@ -792,7 +814,7 @@ function renderStatus(){
   document.getElementById('bKbd').classList.toggle('on', st.kbdHint);
   document.querySelectorAll('#panelSw button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.panel));
   document.getElementById('sym').hidden = st.panel!=='sym';
-  document.getElementById('kbRow').hidden = st.panel!=='kb';
+  document.getElementById('kbWrap').hidden = st.panel!=='kb';
   if(st.panel==='sym') renderSym();
   const tie=document.getElementById('bTie');
   tie.classList.toggle('on', !!(ev && ev.t));
@@ -812,33 +834,61 @@ function renderAll(){
 }
 
 /* ===================== けんばん ===================== */
+const OCT_NAME={1:'いちばん低い',2:'とても低い',3:'低い',4:'まんなか',5:'高い',6:'とても高い',7:'いちばん高い'};
+const OCT_COLOR={1:'#d6dcf0',2:'#d4e8fb',3:'#d8f0dc',4:'#fff1b8',5:'#ffdbe5',6:'#e6dafb',7:'#eeeeee'};
+function kbOctaves(){ return (document.getElementById('kb').clientWidth||window.innerWidth-100)<420 ? 1 : 2; }
 function renderKb(){
   const kb=document.getElementById('kb'); kb.innerHTML='';
   const base=st.kbOct[st.part];
-  const oct=(document.getElementById('kb').clientWidth||window.innerWidth-100)<420 ? 1 : 2, whites=[];
+  const oct=kbOctaves(), whites=[];
   for(let o=base;o<base+oct;o++) for(let s=0;s<7;s++) whites.push({s,o});
   whites.push({s:0,o:base+oct});
   const W=100/whites.length;
   whites.forEach((w,i)=>{
     const d=document.createElement('div');
-    d.className='wk'+(w.s===0&&w.o===4?' mid':'');
-    d.innerHTML=STEP_NAMES[w.s]+(w.s===0?'<span class="o">'+(w.o===4?'まんなか':w.o>4?'高い':'低い')+'</span>':'');
+    d.className='wk'+(w.s===0?' c':'');
+    d.style.background=OCT_COLOR[w.o]||'#fff';
+    d.innerHTML='<span class="nm">'+STEP_NAMES[w.s]+'</span>'+(w.s===0?'<span class="o">'+(OCT_NAME[w.o]||'')+'<br>ド</span>':'');
     const m=(w.o+1)*12+STEP_SEMI[w.s];
     d.dataset.m=m;
     const kOff=m-(base+1)*12;
     if(st.kbdHint && KEYLABEL[kOff]) d.insertAdjacentHTML('afterbegin','<span class="kl">'+KEYLABEL[kOff]+'</span>');
     kb.appendChild(d);
-    // 黒けん
     if(i<whites.length-1 && [0,1,3,4,5].includes(w.s)){
       const b=document.createElement('div');
       b.className='bk';
       b.style.left=`calc(${(i+1)*W}% - ${W*0.3}%)`;
       b.style.width=W*0.6+'%';
       b.dataset.m=m+1;
-      if(st.kbdHint && KEYLABEL[kOff+1]) b.innerHTML='<span class="kl">'+KEYLABEL[kOff+1]+'</span>';
+      const bn=noteName(noteFromMidi(m+1));
+      b.innerHTML=(st.kbdHint && KEYLABEL[kOff+1] ? '<span class="kl" style="bottom:22px">'+KEYLABEL[kOff+1]+'</span>' : '')+'<span class="bn">'+bn.replace('♯','<br>♯').replace('♭','<br>♭')+'</span>';
       kb.appendChild(b);
     }
   });
+  renderKbInfo(base,oct);
+}
+function renderKbInfo(base,oct){
+  // 全体の地図
+  const map=document.getElementById('omap'); map.innerHTML='';
+  for(let o=1;o<=6;o++){
+    const d=document.createElement('div');
+    d.style.background=OCT_COLOR[o];
+    d.innerHTML=OCT_NAME[o]+'<small>ド〜シ</small>';
+    if(o>=base && o<base+oct) d.classList.add('on');
+    d.onclick=()=>{ st.kbOct[st.part]=Math.min(o,7-oct); renderKb(); };
+    map.appendChild(d);
+  }
+  const clef=song.clefs[st.part]==='bass'?'ヘ音記号':'ト音記号';
+  document.getElementById('kbTxt').innerHTML='いまのけんばん：<br><b>'+OCT_NAME[base]+'ド</b> 〜 <b>'+OCT_NAME[base+oct]+'ド</b><br>（'+clef+'の楽譜だと→）';
+  // 小さい楽譜：けんばんのはしの音
+  const lo=noteFromMidi((base+1)*12), hi=noteFromMidi((base+oct+1)*12);
+  const nm=n=>{ let l=LETTERS[n.s]; if(n.o>=5){ l=l.toLowerCase()+"'".repeat(n.o-5);} else l+=','.repeat(4-n.o); return l; };
+  const abc='X:1\nL:1/4\nM:none\nK:C clef='+(song.clefs[st.part]||'treble')+'\n'+nm(lo)+'2 '+nm(hi)+'2 |]\n';
+  try{
+    ABCJS.renderAbc('kbStaff',abc,{staffwidth:90,scale:1,paddingtop:0,paddingbottom:0,paddingleft:2,paddingright:2,
+      format:{annotationfont:'"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif 11'}});
+    const svg=document.querySelector('#kbStaff svg'); if(svg){ const bb=svg.getBBox(); svg.setAttribute('viewBox',`${bb.x-2} ${bb.y-4} ${bb.width+4} ${bb.height+8}`); svg.setAttribute('width','120'); svg.setAttribute('height','64'); }
+  }catch(e){}
 }
 document.getElementById('kb').addEventListener('pointerdown',e=>{
   const k=e.target.closest('[data-m]'); if(!k) return;
@@ -847,7 +897,7 @@ document.getElementById('kb').addEventListener('pointerdown',e=>{
   onKey(Number(k.dataset.m));
 });
 document.getElementById('octDown').onclick=()=>{ if(st.kbOct[st.part]>1){ st.kbOct[st.part]--; renderKb(); } };
-document.getElementById('octUp').onclick=()=>{ if(st.kbOct[st.part]<6){ st.kbOct[st.part]++; renderKb(); } };
+document.getElementById('octUp').onclick=()=>{ if(st.kbOct[st.part]<7-kbOctaves()){ st.kbOct[st.part]++; renderKb(); } };
 
 /* ===================== 入力の操作 ===================== */
 function onKey(m){
