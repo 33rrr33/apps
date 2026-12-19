@@ -1463,6 +1463,25 @@
     "hook_type": "疑問型",
     "format": "13秒1ネタ",
     "first_frame": "超拡大＋赤丸"
+   },
+   "2026-12-22T12:00": {
+    "kind": "short",
+    "series_key": "b20261222_ai",
+    "theme": "AIで時短",
+    "num": 1,
+    "disp_num": 1,
+    "episode": "episodes/b20261222_ai/ep01_mail_summary.py",
+    "id": "KNvcwU0xg4M",
+    "title": "長いお知らせを全部読んでる人、AIなら3行で… #Shorts",
+    "made": "2026-12-19",
+    "comment": "いちばん長くて読むのが大変な文章、何ですか？👇（学校のお知らせ・会社のメール・規約…）コメントしてね！フォローしておくとAIの時短ワザが毎日届きます",
+    "comment_posted": false,
+    "layout": "rec",
+    "publish_at": "2026-12-22T12:00:00+09:00",
+    "hook_type": "疑問型",
+    "format": "13秒1ネタ",
+    "first_frame": "超拡大＋赤丸",
+    "topic_kind": "AI"
    }
   },
   "parked": []
