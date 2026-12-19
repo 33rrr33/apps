@@ -1129,6 +1129,20 @@
       };
 
       // ================== 画面切り替え ==================
+      // 先生の受付QRを今日読み取っていないと使えない（走っている途中なら、そのまま続けられる）
+      const joinedToday = !!(room && room.at && new Date(room.at).toDateString() === new Date().toDateString());
+      const ttRunning = !!((store.get(KEY_TT, {}) || {}).runningSince);
+      if (!joinedToday && !anyRunning && !ttRunning) {
+        return (
+          <div className="fit-screen flex flex-col items-center justify-center gap-6 p-6 bg-slate-900 text-white text-center">
+            <div className="text-6xl">📷</div>
+            <div className="text-4xl font-black">先生のQRコードを読み取ってね</div>
+            <div className="text-lg font-bold text-slate-300 leading-relaxed">先生の iPad に出ている「受付QR」を読み取ると、はじめられます。<br />（iPad のカメラで読み取っても、下のボタンからでもOK）</div>
+            <button onClick={() => setJoinScan(true)} className="bg-amber-500 text-slate-900 px-12 py-6 rounded-[2rem] font-black text-3xl active:scale-95 shadow-2xl">先生のQRを読む</button>
+            {joinScan && <JoinScanner onClose={() => setJoinScan(false)} onFound={(rm) => { store.set(KEY_ROOM, rm); setJoinScan(false); startFromJoin(rm); }} />}
+          </div>
+        );
+      }
       if (viewMode === 'result' && report) {
         const rr = report.uid ? allRecords.find(r => r.uid === report.uid) : null;
         const sendState = !rr || !rr.toRoom || !room || rr.toRoom !== room.topic ? null
