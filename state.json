@@ -1466,25 +1466,33 @@
    },
    "2026-12-22T12:00": {
     "kind": "short",
-    "series_key": "b20261222_ai",
-    "theme": "AIで時短",
+    "series_key": "quiz",
+    "theme": "脳トレ",
     "num": 1,
     "disp_num": 1,
-    "episode": "episodes/b20261222_ai/ep01_mail_summary.py",
-    "id": "KNvcwU0xg4M",
-    "title": "長いお知らせを全部読んでる人、AIなら3行で… #Shorts",
+    "episode": "episodes/quiz/q001_shi_tsu.json",
+    "id": "2O9KSxjnDTU",
+    "title": "「シ」の中に1つだけ「ツ」…見つけたら天才 #脳トレ #Shorts",
     "made": "2026-12-19",
-    "comment": "いちばん長くて読むのが大変な文章、何ですか？👇（学校のお知らせ・会社のメール・規約…）コメントしてね！フォローしておくとAIの時短ワザが毎日届きます",
+    "comment": "見つけた人は「見つけた」とコメント👇 何秒で見つけた？フォローすると毎日1問届きます🧠",
     "comment_posted": false,
-    "layout": "rec",
+    "layout": "quiz",
     "publish_at": "2026-12-22T12:00:00+09:00",
-    "hook_type": "疑問型",
-    "format": "13秒1ネタ",
-    "first_frame": "超拡大＋赤丸",
-    "topic_kind": "AI"
+    "hook_type": "挑戦型",
+    "format": "12.5秒クイズ",
+    "topic_kind": "脳トレ",
+    "quiz_type": "odd_char"
    }
   },
-  "parked": []
+  "parked": [],
+  "deleted": [
+   {
+    "id": "KNvcwU0xg4M",
+    "title": "長いお知らせを全部読んでる人、AIなら3行で… #Shorts",
+    "why": "12/19 ユーザー決定でAI→脳トレに転換。予約済みのAI①を削除",
+    "date": "2026-12-19"
+   }
+  ]
  },
  "rules": [
   "同じ時刻に2本以上公開しない（ショートと長尺、内容が違っても禁止）。2026-10-31 ユーザー指定。ytupload.py が state.json の予約と重なるアップロードを止める。",

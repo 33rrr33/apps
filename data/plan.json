@@ -1,6 +1,6 @@
 {
  "made": "2026-12-13 週次",
- "note": "【12/19 テーマ変更・ユーザー決定】12/22公開分からAIの使い方（AIで時短）だけを作る（PLAYBOOK「2026-12-19 テーマを「AI」に変更」）。iPhone・お金ネタは作らない。以下 a* を上から使う。",
+ "note": "【12/19 チャンネル転換・ユーザー決定】12/22公開分から脳トレだけを作る（PLAYBOOK「2026-12-19 脳トレに転換」）。AI・iPhone・お金は作らない。下の quiz_ideas を上から使う。",
  "replace": [
   {
    "slot": "2026-11-16T19:00",
@@ -371,6 +371,107 @@
    "length": "13秒1ネタ",
    "used": "2026-12-15T06:00",
    "note": "公式iph08022b192（要約・スニペット）＋解説記事で一致。赤十字マークは使わない"
+  }
+ ],
+ "quiz_ideas": [
+  {
+   "id": "q1",
+   "type": "odd_char",
+   "base": "シ",
+   "odd": "ツ",
+   "used": "2026-12-22T12:00"
+  },
+  {
+   "id": "q2",
+   "type": "find_num",
+   "target": 16,
+   "count": 3,
+   "rows": 10,
+   "cols": 6
+  },
+  {
+   "id": "q3",
+   "type": "odd_char",
+   "base": "ソ",
+   "odd": "ン"
+  },
+  {
+   "id": "q4",
+   "type": "odd_char",
+   "base": "未",
+   "odd": "末"
+  },
+  {
+   "id": "q5",
+   "type": "find_num",
+   "target": 69,
+   "count": 3,
+   "rows": 10,
+   "cols": 6
+  },
+  {
+   "id": "q6",
+   "type": "odd_char",
+   "base": "士",
+   "odd": "土"
+  },
+  {
+   "id": "q7",
+   "type": "odd_char",
+   "base": "犬",
+   "odd": "太"
+  },
+  {
+   "id": "q8",
+   "type": "find_num",
+   "target": 88,
+   "count": 3,
+   "rows": 10,
+   "cols": 6
+  },
+  {
+   "id": "q9",
+   "type": "odd_char",
+   "base": "鳥",
+   "odd": "烏"
+  },
+  {
+   "id": "q10",
+   "type": "odd_char",
+   "base": "ぬ",
+   "odd": "め"
+  },
+  {
+   "id": "q11",
+   "type": "odd_char",
+   "base": "千",
+   "odd": "干"
+  },
+  {
+   "id": "q12",
+   "type": "find_num",
+   "target": 53,
+   "count": 3,
+   "rows": 10,
+   "cols": 6
+  },
+  {
+   "id": "q13",
+   "type": "odd_char",
+   "base": "人",
+   "odd": "入"
+  },
+  {
+   "id": "q14",
+   "type": "odd_char",
+   "base": "午",
+   "odd": "牛"
+  },
+  {
+   "id": "q15",
+   "type": "odd_char",
+   "base": "わ",
+   "odd": "れ"
   }
  ]
 }
