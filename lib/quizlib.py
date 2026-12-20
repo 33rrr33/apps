@@ -64,8 +64,9 @@ def cell_geom(q):
     x0, y0, x1, y1 = GRID_BOX
     R, C = q["rows"], q["cols"]
     s = min((x1 - x0) / C, (y1 - y0) / R)
-    gx = x0 + ((x1 - x0) - s * C) / 2; gy = y0 + ((y1 - y0) - s * R) / 2
-    return gx, gy, s
+    sx = (x1 - x0) / C if q["type"] == "find_num" else s     # 数字は横長のマスで大きく
+    gx = x0 + ((x1 - x0) - sx * C) / 2; gy = y0 + ((y1 - y0) - s * R) / 2
+    return gx, gy, s, sx
 
 
 def header_lines(q):
@@ -93,22 +94,22 @@ def frame(q, cells, ans, t):
     else:
         txt(c, (540, 480), "正解はここ！", 64, RED, anchor="mm", stroke=6, sf=(255, 255, 255))
     # 盤面
-    gx, gy, s = cell_geom(q)
-    rr(c, (gx - 20, gy - 20, gx + s * q["cols"] + 20, gy + s * q["rows"] + 20), 30, (250, 249, 244))
-    fs = int(s * (0.78 if q["type"] == "odd_char" else 0.56))
+    gx, gy, s, sx = cell_geom(q)
+    rr(c, (gx - 20, gy - 20, gx + sx * q["cols"] + 20, gy + s * q["rows"] + 20), 30, (250, 249, 244))
+    fs = int(s * (0.78 if q["type"] == "odd_char" else 0.66))
     f = font(fs)
     reveal = t >= REVEAL
     hit = set(ans)
     for r, row in enumerate(cells):
         for k, v in enumerate(row):
-            cx, cy = gx + s * (k + 0.5), gy + s * (r + 0.5)
+            cx, cy = gx + sx * (k + 0.5), gy + s * (r + 0.5)
             col = INK
             if reveal and (r, k) not in hit: col = (200, 200, 205)
             d.text((cx, cy), v, font=f, fill=col, anchor="mm")
     if reveal:
         k = min(1.0, (t - REVEAL) / 0.25)
         for r, cc in ans:
-            cx, cy = gx + s * (cc + 0.5), gy + s * (r + 0.5)
+            cx, cy = gx + sx * (cc + 0.5), gy + s * (r + 0.5)
             rad = s * 0.62 * (1.6 - 0.6 * k)
             d.ellipse((cx - rad, cy - rad, cx + rad, cy + rad), outline=RED, width=10)
     # 下のひとこと（ショートのタイトルより上）
