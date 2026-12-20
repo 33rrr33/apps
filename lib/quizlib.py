@@ -24,9 +24,38 @@ NAVY0, NAVY1 = (18, 28, 60), (8, 10, 24)
 GRID_BOX = (70, 570, 950, 1560)   # 右下のショートのボタン・下のタイトルに重ならない範囲
 
 
+# ---------------------------------------------------------------- 都道府県（総務省の47都道府県。読みは「都・道・府・県」を除いた名前）
+PREFS = [("北海道", "ほっかいどう"), ("青森", "あおもり"), ("岩手", "いわて"), ("宮城", "みやぎ"), ("秋田", "あきた"), ("山形", "やまがた"),
+         ("福島", "ふくしま"), ("茨城", "いばらき"), ("栃木", "とちぎ"), ("群馬", "ぐんま"), ("埼玉", "さいたま"), ("千葉", "ちば"),
+         ("東京", "とうきょう"), ("神奈川", "かながわ"), ("新潟", "にいがた"), ("富山", "とやま"), ("石川", "いしかわ"), ("福井", "ふくい"),
+         ("山梨", "やまなし"), ("長野", "ながの"), ("岐阜", "ぎふ"), ("静岡", "しずおか"), ("愛知", "あいち"), ("三重", "みえ"),
+         ("滋賀", "しが"), ("京都", "きょうと"), ("大阪", "おおさか"), ("兵庫", "ひょうご"), ("奈良", "なら"), ("和歌山", "わかやま"),
+         ("鳥取", "とっとり"), ("島根", "しまね"), ("岡山", "おかやま"), ("広島", "ひろしま"), ("山口", "やまぐち"), ("徳島", "とくしま"),
+         ("香川", "かがわ"), ("愛媛", "えひめ"), ("高知", "こうち"), ("福岡", "ふくおか"), ("佐賀", "さが"), ("長崎", "ながさき"),
+         ("熊本", "くまもと"), ("大分", "おおいた"), ("宮崎", "みやざき"), ("鹿児島", "かごしま"), ("沖縄", "おきなわ")]
+assert len(PREFS) == 47 and len({a for a, _ in PREFS}) == 47
+
+
+def pref_matches(q):
+    """mode: kanji（名前の漢字に ch が入る）/ yomi_has（読みに ch が入る）/ yomi_start（読みが ch で始まる）"""
+    m, ch = q["mode"], q["ch"]
+    if m == "kanji": return [a for a, _ in PREFS if ch in a]
+    if m == "yomi_has": return [a for a, y in PREFS if ch in y]
+    if m == "yomi_start": return [a for a, y in PREFS if y.startswith(ch)]
+    raise SystemExit("unknown pref mode " + m)
+
+
 # ---------------------------------------------------------------- 盤面（答えはここで計算して検証）
 def board(q):
     rng = random.Random(q.get("seed", 0))
+    if q["type"] == "pref":
+        ms = pref_matches(q)
+        assert 3 <= len(ms) <= 8, ("pref: 当てはまる数が出題に向かない", ms)
+        if "count" in q: assert q["count"] == len(ms), ("pref: count が実際と違う", q["count"], ms)
+        hide = q.get("hide") or rng.choice(ms)
+        assert hide in ms
+        order = ms[:]; rng.shuffle(order)
+        return order, [hide]
     R, C = q["rows"], q["cols"]
     if q["type"] == "odd_char":
         cells = [[q["base"]] * C for _ in range(R)]
@@ -69,7 +98,22 @@ def cell_geom(q):
     return gx, gy, s, sx
 
 
+def pref_cond(q):
+    m, ch = q["mode"], q["ch"]
+    return {"kanji": f"「{ch}」が入る", "yomi_has": f"読みに「{ch}」が入る", "yomi_start": f"「{ch}」で始まる"}[m]
+
+
+NOT_KEN = {"東京", "北海道", "京都", "大阪"}   # 都・道・府（それ以外は県）
+
+
+def pref_word(q):
+    return "県" if not (set(pref_matches(q)) & NOT_KEN) else "都道府県"
+
+
 def header_lines(q):
+    if q["type"] == "pref":
+        n = len(pref_matches(q))
+        return [(f"{pref_cond(q)}{pref_word(q)}は{n}つ", WHITE), ("あと1つは？", YEL)]
     if q["type"] == "odd_char":
         return [(f"「{q['base']}」の中に", WHITE), (f"1つだけ「{q['odd']}」", YEL)]
     return [(f"「{q['target']}」を", YEL), (f"{q.get('count', 3)}個さがせ！", WHITE)]
@@ -83,7 +127,9 @@ def frame(q, cells, ans, t):
     rr(c, (380, 60, 700, 130), 35, (255, 214, 10))
     txt(c, (540, 95), tag, 44, INK, anchor="mm")
     for i, (s, col) in enumerate(header_lines(q)):
-        txt(c, (540, 215 + i * 125), s, 110, col, anchor="mm", stroke=8, sf=(0, 0, 0))
+        size = 110
+        while font(size).getlength(s) > 960 and size > 60: size -= 4
+        txt(c, (540, 215 + i * 125), s, size, col, anchor="mm", stroke=8, sf=(0, 0, 0))
     # 残り時間のバー
     if t < REVEAL:
         p = 1 - t / REVEAL
@@ -92,7 +138,12 @@ def frame(q, cells, ans, t):
         sec = int(np.ceil(REVEAL - t))
         txt(c, (540, 505), f"あと{sec}秒", 34, (200, 205, 225), anchor="mm")
     else:
-        txt(c, (540, 480), "正解はここ！", 64, RED, anchor="mm", stroke=6, sf=(255, 255, 255))
+        txt(c, (540, 480), "正解は…！" if q["type"] == "pref" else "正解はここ！", 64, RED, anchor="mm", stroke=6, sf=(255, 255, 255))
+    if q["type"] == "pref":
+        draw_pref(c, q, cells, ans, t)
+        txt(c, (540, 1610), q.get("cta", "わかったらコメントで答えて！"), 40, WHITE, anchor="mm", stroke=4, sf=(0, 0, 0))
+        d.rectangle((0, 0, int(W * t / DURATION), 10), fill=YEL)
+        return c.convert("RGB")
     # 盤面
     gx, gy, s, sx = cell_geom(q)
     rr(c, (gx - 20, gy - 20, gx + sx * q["cols"] + 20, gy + s * q["rows"] + 20), 30, (250, 249, 244))
@@ -119,8 +170,33 @@ def frame(q, cells, ans, t):
     return c.convert("RGB")
 
 
+def draw_pref(c, q, order, ans, t):
+    d = ImageDraw.Draw(c)
+    n = len(order); cols = 2 if n > 4 else 1
+    rows = (n + cols - 1) // cols
+    x0, y0, x1, y1 = 90, 580, 990, 1540
+    ch = min(230, (y1 - y0) / rows); cw = (x1 - x0) / cols
+    y0 = y0 + ((y1 - y0) - ch * rows) / 2
+    reveal = t >= REVEAL
+    for i, name in enumerate(order):
+        r, k = divmod(i, cols)
+        bx, by = x0 + k * cw, y0 + r * ch
+        box = (bx + 12, by + 12, bx + cw - 12, by + ch - 12)
+        hidden = name == ans[0]
+        if hidden and not reveal:
+            rr(c, box, 26, (255, 214, 10))
+            txt(c, ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2), "？？？", int(ch * 0.45), INK, anchor="mm")
+        else:
+            rr(c, box, 26, (250, 249, 244), outline=RED if hidden else None, width=10 if hidden else 0)
+            sz = int(min(ch * 0.45, (cw - 60) / max(2, len(name)) * 0.95))
+            txt(c, ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2), name, sz, RED if hidden else INK, anchor="mm")
+
+
 # ---------------------------------------------------------------- 声と音
 def lines(q):
+    if q["type"] == "pref":
+        hide = board(q)[1][0]
+        return {"q": q["spoken"], "a": q.get("answer_spoken", f"正解は、{dict(PREFS)[hide]}！")}
     if q["type"] == "odd_char":
         qs = q.get("spoken", f"{q['base']}の中に、{q['odd']}が1つだけ。見つけられたら天才！")
     else:

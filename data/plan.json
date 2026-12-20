@@ -1,6 +1,6 @@
 {
  "made": "2026-12-13 週次",
- "note": "【12/19 チャンネル転換・ユーザー決定】12/22公開分から脳トレだけを作る（PLAYBOOK「2026-12-19 脳トレに転換」）。AI・iPhone・お金は作らない。下の quiz_ideas を上から使う。",
+ "note": "【12/19 チャンネル転換・ユーザー決定】12/22公開分から脳トレだけを作る（PLAYBOOK「2026-12-19 脳トレに転換」）。AI・iPhone・お金は作らない。下の quiz_ideas を上から使う。 12/20週次：都道府県クイズ（type=pref）が最強（小さいチャンネル44/44が1万回超・中央値約5.3万回）。来週は pref を2日に1本、残りを文字探し・数字探し。",
  "replace": [
   {
    "slot": "2026-11-16T19:00",
@@ -422,13 +422,27 @@
    "used": "2026-12-21T06:00"
   },
   {
+   "id": "p1",
+   "type": "pref",
+   "mode": "kanji",
+   "ch": "山",
+   "file": "episodes/quiz/q007_pref_yama.json",
+   "note": "作成済み（未予約）"
+  },
+  {
    "id": "q7",
    "type": "odd_char",
    "base": "犬",
    "odd": "太"
   },
   {
-   "id": "q8",
+   "id": "p2",
+   "type": "pref",
+   "mode": "yomi_has",
+   "ch": "ふ"
+  },
+  {
+   "id": "q8b",
    "type": "find_num",
    "target": 88,
    "count": 3,
@@ -436,16 +450,52 @@
    "cols": 6
   },
   {
-   "id": "q9",
+   "id": "p3",
+   "type": "pref",
+   "mode": "yomi_start",
+   "ch": "お"
+  },
+  {
+   "id": "q9b",
    "type": "odd_char",
    "base": "鳥",
    "odd": "烏"
   },
   {
-   "id": "q10",
+   "id": "p4",
+   "type": "pref",
+   "mode": "yomi_start",
+   "ch": "と"
+  },
+  {
+   "id": "p5",
+   "type": "pref",
+   "mode": "kanji",
+   "ch": "島"
+  },
+  {
+   "id": "q10b",
    "type": "odd_char",
    "base": "ぬ",
    "odd": "め"
+  },
+  {
+   "id": "p6",
+   "type": "pref",
+   "mode": "yomi_start",
+   "ch": "し"
+  },
+  {
+   "id": "p7",
+   "type": "pref",
+   "mode": "kanji",
+   "ch": "岡"
+  },
+  {
+   "id": "p8",
+   "type": "pref",
+   "mode": "yomi_start",
+   "ch": "か"
   },
   {
    "id": "q11",
