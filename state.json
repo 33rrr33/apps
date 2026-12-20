@@ -1446,24 +1446,6 @@
     "first_frame": "超拡大＋赤丸",
     "moved": "12/19 06:00→12/20 12:00（電池ネタ前倒しのため入れ替え）"
    },
-   "2026-12-21T06:00": {
-    "kind": "short",
-    "series_key": "b20261217_first",
-    "theme": "iPhone爆速神操作",
-    "num": 5,
-    "disp_num": 30,
-    "episode": "episodes/b20261217_first/ep05_weak_signal.py",
-    "id": "3X0GzsUmps4",
-    "title": "電波が弱い場所にいる人、電池が… #Shorts",
-    "made": "2026-12-19",
-    "comment": "電波が弱くなる場所、どこですか？👇（地下鉄・山・建物の奥…）コメントしてね！フォローしておくと電池が長持ちする設定が毎日届きます",
-    "comment_posted": false,
-    "layout": "rec",
-    "publish_at": "2026-12-21T06:00:00+09:00",
-    "hook_type": "疑問型",
-    "format": "13秒1ネタ",
-    "first_frame": "超拡大＋赤丸"
-   },
    "2026-12-19T20:00": {
     "kind": "short",
     "series_key": "quiz",
@@ -1540,6 +1522,44 @@
     "format": "12.5秒クイズ",
     "topic_kind": "脳トレ",
     "quiz_type": "odd_char"
+   },
+   "2026-12-21T06:00": {
+    "kind": "short",
+    "series_key": "quiz",
+    "theme": "脳トレ",
+    "num": 5,
+    "disp_num": 5,
+    "episode": "episodes/quiz/q006_shi_do.json",
+    "id": "J_VN9ApEMMQ",
+    "title": "「士」の中に1つだけ「土」…見つけたら天才 #脳トレ #Shorts",
+    "made": "2026-12-20",
+    "comment": "見つけた人は「見つけた」とコメント👇 何秒で見つけた？フォローすると毎日1問届きます🧠",
+    "comment_posted": false,
+    "layout": "quiz",
+    "publish_at": "2026-12-21T06:00:00+09:00",
+    "hook_type": "挑戦型",
+    "format": "12.5秒クイズ",
+    "topic_kind": "脳トレ",
+    "quiz_type": "odd_char"
+   },
+   "2026-12-25T06:00": {
+    "kind": "short",
+    "series_key": "quiz",
+    "theme": "脳トレ",
+    "num": 6,
+    "disp_num": 6,
+    "episode": "episodes/quiz/q005_num69.json",
+    "id": "lq0X8f5dLiA",
+    "title": "「69」を3個さがせ…10秒で見つけたら天才 #脳トレ #Shorts",
+    "made": "2026-12-20",
+    "comment": "見つけた人は「見つけた」とコメント👇 何秒で見つけた？フォローすると毎日1問届きます🧠",
+    "comment_posted": false,
+    "layout": "quiz",
+    "publish_at": "2026-12-25T06:00:00+09:00",
+    "hook_type": "挑戦型",
+    "format": "12.5秒クイズ",
+    "topic_kind": "脳トレ",
+    "quiz_type": "find_num"
    }
   },
   "parked": [],
@@ -1549,6 +1569,13 @@
     "title": "長いお知らせを全部読んでる人、AIなら3行で… #Shorts",
     "why": "12/19 ユーザー決定でAI→脳トレに転換。予約済みのAI①を削除",
     "date": "2026-12-19"
+   },
+   {
+    "id": "3X0GzsUmps4",
+    "title": "電波が弱い場所にいる人、電池が… #Shorts",
+    "slot": "2026-12-21T06:00",
+    "why": "ユーザー指示「脳トレに全て変更して」で予約済みiPhone回を脳トレに差し替え",
+    "date": "2026-12-20"
    }
   ]
  },

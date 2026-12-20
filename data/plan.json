@@ -411,13 +411,15 @@
    "target": 69,
    "count": 3,
    "rows": 10,
-   "cols": 6
+   "cols": 6,
+   "used": "2026-12-25T06:00"
   },
   {
    "id": "q6",
    "type": "odd_char",
    "base": "士",
-   "odd": "土"
+   "odd": "土",
+   "used": "2026-12-21T06:00"
   },
   {
    "id": "q7",
