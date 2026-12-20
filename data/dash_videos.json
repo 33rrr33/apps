@@ -13,7 +13,7 @@
   "views": 1197,
   "likes": 8,
   "comments": 0,
-  "age_hours": 1544.1,
+  "age_hours": 1557.2,
   "judged": true
  },
  {
@@ -27,10 +27,10 @@
   "seconds": 11,
   "length": "11〜16秒",
   "status": "公開中",
-  "views": 1238,
+  "views": 1239,
   "likes": 5,
   "comments": 0,
-  "age_hours": 1528.5,
+  "age_hours": 1541.5,
   "judged": true
  },
  {
@@ -47,7 +47,7 @@
   "views": 1256,
   "likes": 4,
   "comments": 2,
-  "age_hours": 1506.5,
+  "age_hours": 1519.6,
   "judged": true
  },
  {
@@ -64,7 +64,7 @@
   "views": 642,
   "likes": 1,
   "comments": 1,
-  "age_hours": 1475.8,
+  "age_hours": 1488.8,
   "judged": true
  },
  {
@@ -81,7 +81,7 @@
   "views": 1101,
   "likes": 2,
   "comments": 1,
-  "age_hours": 1452.2,
+  "age_hours": 1465.2,
   "judged": true
  },
  {
@@ -98,7 +98,7 @@
   "views": 28,
   "likes": 0,
   "comments": 0,
-  "age_hours": 1427.9,
+  "age_hours": 1441.0,
   "judged": true
  },
  {
@@ -112,10 +112,10 @@
   "seconds": 16,
   "length": "11〜16秒",
   "status": "公開中",
-  "views": 1341,
+  "views": 1343,
   "likes": 5,
   "comments": 0,
-  "age_hours": 1403.0,
+  "age_hours": 1416.0,
   "judged": true
  },
  {
@@ -129,10 +129,10 @@
   "seconds": 16,
   "length": "11〜16秒",
   "status": "公開中",
-  "views": 1156,
+  "views": 1157,
   "likes": 4,
   "comments": 0,
-  "age_hours": 1381.0,
+  "age_hours": 1394.1,
   "judged": true
  },
  {
@@ -146,10 +146,10 @@
   "seconds": 21,
   "length": "20秒",
   "status": "公開中",
-  "views": 178,
+  "views": 179,
   "likes": 0,
   "comments": 1,
-  "age_hours": 1332.1,
+  "age_hours": 1345.2,
   "judged": true
  },
  {
@@ -166,7 +166,7 @@
   "views": 1042,
   "likes": 3,
   "comments": 1,
-  "age_hours": 1284.5,
+  "age_hours": 1297.6,
   "judged": true
  },
  {
@@ -183,7 +183,7 @@
   "views": 202,
   "likes": 2,
   "comments": 1,
-  "age_hours": 1260.5,
+  "age_hours": 1273.6,
   "judged": true
  },
  {
@@ -200,7 +200,7 @@
   "views": 69,
   "likes": 0,
   "comments": 1,
-  "age_hours": 1236.5,
+  "age_hours": 1249.6,
   "judged": true
  },
  {
@@ -217,7 +217,7 @@
   "views": 30,
   "likes": 0,
   "comments": 1,
-  "age_hours": 1212.5,
+  "age_hours": 1225.6,
   "judged": true
  },
  {
@@ -234,7 +234,7 @@
   "views": 232,
   "likes": 0,
   "comments": 1,
-  "age_hours": 1200.0,
+  "age_hours": 1213.1,
   "judged": true
  },
  {
@@ -251,7 +251,7 @@
   "views": 2,
   "likes": 0,
   "comments": 1,
-  "age_hours": 1164.5,
+  "age_hours": 1177.6,
   "judged": true
  },
  {
@@ -268,7 +268,7 @@
   "views": 1318,
   "likes": 2,
   "comments": 2,
-  "age_hours": 1152.0,
+  "age_hours": 1165.1,
   "judged": true
  },
  {
@@ -285,7 +285,7 @@
   "views": 901,
   "likes": 1,
   "comments": 1,
-  "age_hours": 1140.5,
+  "age_hours": 1153.6,
   "judged": true
  },
  {
@@ -302,7 +302,7 @@
   "views": 982,
   "likes": 2,
   "comments": 1,
-  "age_hours": 1128.0,
+  "age_hours": 1141.1,
   "judged": true
  },
  {
@@ -319,7 +319,24 @@
   "views": 143,
   "likes": 0,
   "comments": 1,
-  "age_hours": 1116.5,
+  "age_hours": 1129.6,
+  "judged": true
+ },
+ {
+  "id": "b7fks6jTL8w",
+  "published": "2026-11-04T06:00",
+  "date": "2026-11-04",
+  "weekday": "水",
+  "slot": "朝6:00",
+  "title": "iPhone爆速神操作⑤",
+  "kind": "ショート",
+  "seconds": 21,
+  "length": "20秒",
+  "status": "公開中",
+  "views": 76,
+  "likes": 0,
+  "comments": 1,
+  "age_hours": 1117.1,
   "judged": true
  },
  {
@@ -336,7 +353,7 @@
   "views": 32,
   "likes": 0,
   "comments": 1,
-  "age_hours": 1092.5,
+  "age_hours": 1105.6,
   "judged": true
  },
  {
@@ -353,7 +370,7 @@
   "views": 190,
   "likes": 0,
   "comments": 1,
-  "age_hours": 1080.0,
+  "age_hours": 1093.1,
   "judged": true
  },
  {
@@ -370,7 +387,7 @@
   "views": 94,
   "likes": 0,
   "comments": 1,
-  "age_hours": 1068.5,
+  "age_hours": 1081.6,
   "judged": true
  },
  {
@@ -387,7 +404,7 @@
   "views": 851,
   "likes": 2,
   "comments": 1,
-  "age_hours": 1056.0,
+  "age_hours": 1069.1,
   "judged": true
  },
  {
@@ -404,7 +421,7 @@
   "views": 6,
   "likes": 0,
   "comments": 1,
-  "age_hours": 1044.5,
+  "age_hours": 1057.6,
   "judged": true
  },
  {
@@ -421,24 +438,7 @@
   "views": 7,
   "likes": 0,
   "comments": 1,
-  "age_hours": 1020.5,
-  "judged": true
- },
- {
-  "id": "znWv4YUhSQQ",
-  "published": "2026-11-07T17:30",
-  "date": "2026-11-07",
-  "weekday": "土",
-  "slot": "夕方17:30",
-  "title": "【保存版】今すぐ使える！iPhone爆速神操作5選まとめ",
-  "kind": "長尺",
-  "seconds": 316,
-  "length": "長尺",
-  "status": "公開中",
-  "views": 7,
-  "likes": 0,
-  "comments": 1,
-  "age_hours": 1020.5,
+  "age_hours": 1033.6,
   "judged": true
  },
  {
@@ -455,7 +455,7 @@
   "views": 2,
   "likes": 0,
   "comments": 1,
-  "age_hours": 996.5,
+  "age_hours": 1009.6,
   "judged": true
  },
  {
@@ -472,7 +472,7 @@
   "views": 196,
   "likes": 0,
   "comments": 1,
-  "age_hours": 984.0,
+  "age_hours": 997.1,
   "judged": true
  },
  {
@@ -489,7 +489,7 @@
   "views": 101,
   "likes": 0,
   "comments": 1,
-  "age_hours": 972.5,
+  "age_hours": 985.6,
   "judged": true
  },
  {
@@ -506,7 +506,7 @@
   "views": 90,
   "likes": 0,
   "comments": 1,
-  "age_hours": 960.0,
+  "age_hours": 973.1,
   "judged": true
  },
  {
@@ -523,7 +523,7 @@
   "views": 237,
   "likes": 0,
   "comments": 1,
-  "age_hours": 948.5,
+  "age_hours": 961.6,
   "judged": true
  },
  {
@@ -537,10 +537,10 @@
   "seconds": 14,
   "length": "短縮版",
   "status": "公開中",
-  "views": 1182,
+  "views": 1183,
   "likes": 2,
   "comments": 1,
-  "age_hours": 936.0,
+  "age_hours": 949.1,
   "judged": true
  },
  {
@@ -557,7 +557,7 @@
   "views": 1093,
   "likes": 1,
   "comments": 1,
-  "age_hours": 906.0,
+  "age_hours": 919.1,
   "judged": true
  },
  {
@@ -574,7 +574,7 @@
   "views": 131,
   "likes": 1,
   "comments": 1,
-  "age_hours": 875.0,
+  "age_hours": 888.1,
   "judged": true
  },
  {
@@ -588,10 +588,10 @@
   "seconds": 14,
   "length": "短縮版",
   "status": "公開中",
-  "views": 1081,
+  "views": 1082,
   "likes": 4,
   "comments": 2,
-  "age_hours": 864.0,
+  "age_hours": 877.1,
   "judged": true
  },
  {
@@ -608,7 +608,7 @@
   "views": 947,
   "likes": 4,
   "comments": 1,
-  "age_hours": 834.0,
+  "age_hours": 847.1,
   "judged": true
  },
  {
@@ -622,10 +622,10 @@
   "seconds": 29,
   "length": "20秒",
   "status": "公開中",
-  "views": 346,
+  "views": 348,
   "likes": 1,
   "comments": 1,
-  "age_hours": 803.0,
+  "age_hours": 816.1,
   "judged": true
  },
  {
@@ -642,7 +642,7 @@
   "views": 760,
   "likes": 2,
   "comments": 1,
-  "age_hours": 792.0,
+  "age_hours": 805.1,
   "judged": true
  },
  {
@@ -659,7 +659,7 @@
   "views": 1043,
   "likes": 4,
   "comments": 1,
-  "age_hours": 762.0,
+  "age_hours": 775.1,
   "judged": true
  },
  {
@@ -676,7 +676,7 @@
   "views": 731,
   "likes": 0,
   "comments": 2,
-  "age_hours": 744.0,
+  "age_hours": 757.1,
   "judged": true
  },
  {
@@ -693,7 +693,7 @@
   "views": 998,
   "likes": 6,
   "comments": 1,
-  "age_hours": 714.0,
+  "age_hours": 727.1,
   "judged": true
  },
  {
@@ -707,10 +707,10 @@
   "seconds": 25,
   "length": "20秒",
   "status": "公開中",
-  "views": 1127,
+  "views": 1130,
   "likes": 3,
   "comments": 1,
-  "age_hours": 696.0,
+  "age_hours": 709.1,
   "judged": true
  },
  {
@@ -727,7 +727,7 @@
   "views": 125,
   "likes": 0,
   "comments": 1,
-  "age_hours": 690.0,
+  "age_hours": 703.1,
   "judged": true
  },
  {
@@ -741,10 +741,10 @@
   "seconds": 15,
   "length": "短縮版",
   "status": "公開中",
-  "views": 1090,
+  "views": 1094,
   "likes": 0,
   "comments": 1,
-  "age_hours": 666.0,
+  "age_hours": 679.1,
   "judged": true
  },
  {
@@ -761,7 +761,7 @@
   "views": 1091,
   "likes": 2,
   "comments": 1,
-  "age_hours": 648.0,
+  "age_hours": 661.1,
   "judged": true
  },
  {
@@ -778,7 +778,7 @@
   "views": 129,
   "likes": 0,
   "comments": 1,
-  "age_hours": 618.0,
+  "age_hours": 631.1,
   "judged": true
  },
  {
@@ -792,10 +792,10 @@
   "seconds": 15,
   "length": "短縮版",
   "status": "公開中",
-  "views": 467,
+  "views": 468,
   "likes": 2,
   "comments": 1,
-  "age_hours": 600.0,
+  "age_hours": 613.1,
   "judged": true
  },
  {
@@ -809,10 +809,10 @@
   "seconds": 15,
   "length": "短縮版",
   "status": "公開中",
-  "views": 1107,
+  "views": 1109,
   "likes": 2,
   "comments": 1,
-  "age_hours": 570.0,
+  "age_hours": 583.1,
   "judged": true
  },
  {
@@ -829,7 +829,7 @@
   "views": 1038,
   "likes": 2,
   "comments": 1,
-  "age_hours": 552.0,
+  "age_hours": 565.1,
   "judged": true
  },
  {
@@ -846,7 +846,7 @@
   "views": 1070,
   "likes": 7,
   "comments": 1,
-  "age_hours": 522.0,
+  "age_hours": 535.1,
   "judged": true
  },
  {
@@ -860,10 +860,10 @@
   "seconds": 15,
   "length": "短縮版",
   "status": "公開中",
-  "views": 1015,
+  "views": 1016,
   "likes": 3,
   "comments": 1,
-  "age_hours": 504.0,
+  "age_hours": 517.1,
   "judged": true
  },
  {
@@ -877,10 +877,10 @@
   "seconds": 15,
   "length": "短縮版",
   "status": "公開中",
-  "views": 83,
+  "views": 85,
   "likes": 1,
   "comments": 1,
-  "age_hours": 474.0,
+  "age_hours": 487.1,
   "judged": true
  },
  {
@@ -897,7 +897,7 @@
   "views": 408,
   "likes": 0,
   "comments": 1,
-  "age_hours": 456.0,
+  "age_hours": 469.1,
   "judged": true
  },
  {
@@ -914,7 +914,7 @@
   "views": 301,
   "likes": 0,
   "comments": 1,
-  "age_hours": 426.0,
+  "age_hours": 439.1,
   "judged": true
  },
  {
@@ -928,10 +928,10 @@
   "seconds": 15,
   "length": "短縮版",
   "status": "公開中",
-  "views": 267,
+  "views": 268,
   "likes": 0,
   "comments": 1,
-  "age_hours": 408.0,
+  "age_hours": 421.1,
   "judged": true
  },
  {
@@ -948,7 +948,7 @@
   "views": 618,
   "likes": 0,
   "comments": 1,
-  "age_hours": 378.0,
+  "age_hours": 391.1,
   "judged": true
  },
  {
@@ -965,7 +965,7 @@
   "views": 1031,
   "likes": 1,
   "comments": 1,
-  "age_hours": 360.0,
+  "age_hours": 373.1,
   "judged": true
  },
  {
@@ -982,7 +982,7 @@
   "views": 336,
   "likes": 0,
   "comments": 1,
-  "age_hours": 330.0,
+  "age_hours": 343.1,
   "judged": true
  },
  {
@@ -999,7 +999,7 @@
   "views": 1131,
   "likes": 2,
   "comments": 1,
-  "age_hours": 312.0,
+  "age_hours": 325.1,
   "judged": true
  },
  {
@@ -1016,7 +1016,7 @@
   "views": 223,
   "likes": 0,
   "comments": 1,
-  "age_hours": 282.0,
+  "age_hours": 295.1,
   "judged": true
  },
  {
@@ -1033,7 +1033,7 @@
   "views": 364,
   "likes": 0,
   "comments": 1,
-  "age_hours": 264.0,
+  "age_hours": 277.1,
   "judged": true
  },
  {
@@ -1047,10 +1047,10 @@
   "seconds": 15,
   "length": "短縮版",
   "status": "公開中",
-  "views": 377,
+  "views": 380,
   "likes": 1,
   "comments": 1,
-  "age_hours": 234.0,
+  "age_hours": 247.1,
   "judged": true
  },
  {
@@ -1067,7 +1067,7 @@
   "views": 1057,
   "likes": 3,
   "comments": 1,
-  "age_hours": 216.0,
+  "age_hours": 229.1,
   "judged": true
  },
  {
@@ -1084,7 +1084,7 @@
   "views": 748,
   "likes": 3,
   "comments": 1,
-  "age_hours": 186.0,
+  "age_hours": 199.1,
   "judged": true
  },
  {
@@ -1098,10 +1098,10 @@
   "seconds": 15,
   "length": "短縮版",
   "status": "公開中",
-  "views": 366,
+  "views": 367,
   "likes": 0,
   "comments": 1,
-  "age_hours": 168.0,
+  "age_hours": 181.1,
   "judged": true
  },
  {
@@ -1118,7 +1118,7 @@
   "views": 350,
   "likes": 0,
   "comments": 1,
-  "age_hours": 138.0,
+  "age_hours": 151.1,
   "judged": true
  },
  {
@@ -1135,7 +1135,7 @@
   "views": 244,
   "likes": 0,
   "comments": 1,
-  "age_hours": 120.0,
+  "age_hours": 133.1,
   "judged": true
  },
  {
@@ -1152,7 +1152,7 @@
   "views": 941,
   "likes": 0,
   "comments": 2,
-  "age_hours": 90.0,
+  "age_hours": 103.1,
   "judged": true
  },
  {
@@ -1169,7 +1169,7 @@
   "views": 212,
   "likes": 0,
   "comments": 2,
-  "age_hours": 72.0,
+  "age_hours": 85.1,
   "judged": true
  },
  {
@@ -1186,8 +1186,8 @@
   "views": 56,
   "likes": 0,
   "comments": 1,
-  "age_hours": 42.0,
-  "judged": false
+  "age_hours": 55.1,
+  "judged": true
  },
  {
   "id": "vasYPCK52Zg",
@@ -1200,10 +1200,10 @@
   "seconds": 13,
   "length": "短縮版",
   "status": "公開中",
-  "views": 744,
+  "views": 745,
   "likes": 1,
   "comments": 1,
-  "age_hours": 24.0,
+  "age_hours": 37.1,
   "judged": false
  },
  {
@@ -1217,10 +1217,10 @@
   "seconds": 13,
   "length": "短縮版",
   "status": "公開中",
-  "views": 969,
+  "views": 978,
   "likes": 6,
   "comments": 1,
-  "age_hours": 10.0,
+  "age_hours": 23.1,
   "judged": false
  },
  {
@@ -1233,6 +1233,23 @@
   "kind": "ショート",
   "seconds": 13,
   "length": "短縮版",
+  "status": "公開中",
+  "views": 152,
+  "likes": 0,
+  "comments": 1,
+  "age_hours": 7.1,
+  "judged": false
+ },
+ {
+  "id": "J_VN9ApEMMQ",
+  "published": "2026-12-21T06:00",
+  "date": "2026-12-21",
+  "weekday": "月",
+  "slot": "朝6:00",
+  "title": "「士」の中に1つだけ「土」…見つけたら天才 #脳トレ",
+  "kind": "ショート",
+  "seconds": 13,
+  "length": "短縮版",
   "status": "予約中",
   "views": 0,
   "likes": 0,
@@ -1241,12 +1258,63 @@
   "judged": false
  },
  {
-  "id": "3X0GzsUmps4",
-  "published": "2026-12-21T06:00",
-  "date": "2026-12-21",
-  "weekday": "月",
+  "id": "uj4uOrmfG8w",
+  "published": "2026-12-22T12:00",
+  "date": "2026-12-22",
+  "weekday": "火",
+  "slot": "その他の時間",
+  "title": "「ソ」の中に1つだけ「ン」…見つけたら天才 #脳トレ",
+  "kind": "ショート",
+  "seconds": 13,
+  "length": "短縮版",
+  "status": "予約中",
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "age_hours": 0.0,
+  "judged": false
+ },
+ {
+  "id": "upLTgUVb-D4",
+  "published": "2026-12-23T06:00",
+  "date": "2026-12-23",
+  "weekday": "水",
   "slot": "朝6:00",
-  "title": "電波が弱い場所にいる人、電池が…",
+  "title": "「16」を3個さがせ…10秒で見つけたら天才 #脳トレ",
+  "kind": "ショート",
+  "seconds": 13,
+  "length": "短縮版",
+  "status": "予約中",
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "age_hours": 0.0,
+  "judged": false
+ },
+ {
+  "id": "cghi2P0tnA4",
+  "published": "2026-12-24T12:00",
+  "date": "2026-12-24",
+  "weekday": "木",
+  "slot": "その他の時間",
+  "title": "「未」の中に1つだけ「末」…見つけたら天才 #脳トレ",
+  "kind": "ショート",
+  "seconds": 13,
+  "length": "短縮版",
+  "status": "予約中",
+  "views": 0,
+  "likes": 0,
+  "comments": 0,
+  "age_hours": 0.0,
+  "judged": false
+ },
+ {
+  "id": "lq0X8f5dLiA",
+  "published": "2026-12-25T06:00",
+  "date": "2026-12-25",
+  "weekday": "金",
+  "slot": "朝6:00",
+  "title": "「69」を3個さがせ…10秒で見つけたら天才 #脳トレ",
   "kind": "ショート",
   "seconds": 13,
   "length": "短縮版",
