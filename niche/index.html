@@ -17,6 +17,7 @@
     --bg:#101214;--panel:#1a1d21;--panel2:#23272c;--ink:#eef0f2;--sub:#9aa3ad;--faint:#5f6872;
     --line:#2c3137;--accent:#f0a24a;--accent-soft:#3a2b1a;--blue:#6fb3ff;--red:#ff7a6b;--green:#5fd39a;--lineg:#06c755;
     --r:clamp(10px,1.4vmin,18px);--gap:clamp(6px,1.2vmin,16px);
+    --rk:#ff6f91;--rk-soft:rgba(255,111,145,.16);
   }
   :root[data-theme="light"]{
     --bg:#eceae5;--panel:#fff;--panel2:#f3f1ec;--ink:#23211e;--sub:#6f6a62;--faint:#a39d93;
@@ -29,8 +30,9 @@
     font-size:clamp(12px,1.9vmin,24px);user-select:none;cursor:default}
   button,input,select,textarea{font:inherit;color:inherit}
   #board{position:absolute;inset:0;padding:var(--gap);display:grid;gap:var(--gap);
-    grid-template-columns:1fr 1.15fr 1fr;grid-template-rows:1fr 1fr auto;
-    grid-template-areas:"clock line cal" "weather line memo" "home home home";transition:transform 1s}
+    grid-template-columns:1.12fr 1fr .95fr;grid-template-rows:auto 1fr;
+    grid-template-areas:"clock line side" "today line side";transition:transform 1s}
+  #side{grid-area:side;display:flex;flex-direction:column;gap:var(--gap);min-height:0;min-width:0}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
     padding:clamp(8px,1.6vmin,20px);overflow:hidden;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
   .ttl{font-size:.8em;color:var(--sub);font-weight:700;letter-spacing:.05em;margin:0 0 .45em;display:flex;align-items:center;gap:.4em;flex:none}
@@ -47,17 +49,18 @@
     display:grid;place-items:center;cursor:pointer;font-size:1em;padding:0;flex:none}
 
   /* 時計 */
-  #clockCard{grid-area:clock}
-  #suggBox{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:.5em}
+  #clockCard{grid-area:clock;padding-bottom:clamp(4px,1vmin,12px)}
+  #pyokoCard{flex:none;height:clamp(120px,24vh,260px);padding-bottom:0}
+  #suggBox{flex:1;min-height:0;display:flex;flex-direction:column}
   #suggBox .ttl button{margin-left:auto;background:none;border:0;color:var(--sub);cursor:pointer;font-size:1.1em;padding:0 .2em}
   /* ぴょこ（うさぎのキャラクター） */
   #pyoko{flex:1;min-height:0;display:flex;align-items:flex-end;gap:.4em;overflow:hidden;padding-top:.2em}
-  #pyoko .rabWrap{width:clamp(70px,13vmin,170px);flex:none;cursor:pointer;align-self:flex-end}
+  #pyoko .rabWrap{width:clamp(80px,15vmin,190px);flex:none;cursor:pointer;align-self:flex-end;margin-bottom:-2px}
   .rab{width:100%;height:auto;display:block;overflow:visible}
   .rab .bob{animation:bob 3.2s ease-in-out infinite;transform-origin:60px 130px}
   .rab .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
-  .rab .earL{transform-origin:48px 42px;animation:earL 7s ease-in-out infinite}
-  .rab .earR{transform-origin:72px 42px;animation:earR 7s ease-in-out infinite}
+  .rab .earL{transform-origin:50px 44px;animation:earL 7s ease-in-out infinite}
+  .rab .earR{transform-origin:78px 44px;animation:earR 7s ease-in-out infinite}
   .rab .mOpen{display:none}
   .rab.talk .mOpen{display:inline;animation:talk .22s infinite alternate;transform-box:fill-box;transform-origin:center}
   .rab.talk .mShut{display:none}
@@ -94,11 +97,12 @@
   .sg .t{flex:1;min-width:0;line-height:1.4;font-size:.95em}
   .sg .go{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:.25em .7em;font-weight:700;cursor:pointer;font-size:.8em;white-space:nowrap;flex:none}
   .sg .x{background:none;border:0;color:var(--faint);cursor:pointer;flex:none;padding:0 .1em}
-  #date{font-size:1.8em;font-weight:700}
+  #dateRow{display:flex;align-items:baseline;gap:.7em;flex-wrap:wrap;padding-right:7.5em}
+  #date{font-size:2.1em;font-weight:700}
   #date .sun{color:var(--red)} #date .sat{color:var(--blue)}
-  #holiday{font-weight:700;font-size:.95em;min-height:1.3em}
-  #time{font-size:clamp(44px,11vmin,200px);font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:.04em 0 .1em}
-  #time .sec{font-size:.3em;color:var(--sub);margin-left:.15em;letter-spacing:0}
+  #holiday{font-weight:700;font-size:1.05em}
+  #time{font-size:clamp(56px,min(20vmin,8.6vw),330px);white-space:nowrap;font-weight:700;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:.02em 0 0}
+  #time .sec{font-size:.25em;color:var(--sub);margin-left:.12em;letter-spacing:0}
   #tools{position:absolute;top:clamp(6px,1.2vmin,14px);right:clamp(6px,1.2vmin,14px);display:flex;gap:.35em;opacity:.45}
   #tools:hover{opacity:1}
   .gRow{display:flex;align-items:center;gap:.4em;margin-top:.3em;flex-wrap:wrap}
@@ -107,18 +111,19 @@
   .chip.none{background:var(--panel2);color:var(--faint);font-weight:400}
 
   /* 天気 */
-  #weatherCard{grid-area:weather}
+  #weatherCard{flex:none}
+  #weatherCard .wTop{display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
   #wNow{display:flex;align-items:center;gap:.5em}
-  #wIcon{font-size:3.3em;line-height:1}
-  #wTemp{font-size:2.6em;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  #wIcon{font-size:2.6em;line-height:1}
+  #wTemp{font-size:2.1em;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
   #wTemp small{font-size:.42em;color:var(--sub)}
   #wHL{color:var(--sub);font-size:.9em}
   #wHL .hi{color:var(--red);font-weight:700} #wHL .lo{color:var(--blue);font-weight:700}
   #umb{margin-top:.4em;padding:.25em .7em;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.9em;align-self:flex-start}
   #umb:empty{display:none}
   #tmr{color:var(--sub);font-size:.85em;margin-top:.3em}
-  #hours{display:grid;grid-template-columns:repeat(6,1fr);gap:.25em;margin-top:auto;padding-top:.4em}
-  .hr{background:var(--panel2);border-radius:calc(var(--r)*.6);text-align:center;padding:.25em .1em;font-size:.8em}
+  #hours{display:grid;grid-template-columns:repeat(6,1fr);gap:.25em;padding-top:.4em}
+  .hr{background:var(--panel2);border-radius:calc(var(--r)*.6);text-align:center;padding:.15em .1em;font-size:.74em}
   .hr .h{color:var(--sub)} .hr .i{font-size:1.4em;line-height:1.25} .hr .p{color:var(--blue);font-size:.85em}
 
   /* LINE */
@@ -138,20 +143,38 @@
   .send .in{flex:1}
 
   /* 予定 */
-  #calCard{grid-area:cal}
-  .evDay{font-size:.78em;color:var(--sub);font-weight:700;margin:.5em 0 .2em}
-  .evDay:first-child{margin-top:0}
-  .ev{display:flex;gap:.5em;align-items:baseline;padding:.25em 0;border-bottom:1px dashed var(--line)}
+  #calCard{grid-area:today}
+  #calCard .ttl{font-size:1em;color:var(--ink)}
+  .calLegend{display:flex;flex-wrap:wrap;gap:.3em;margin:-.1em 0 .45em;flex:none}
+  .cb{display:inline-flex;align-items:center;gap:.3em;font-size:.72em;padding:.08em .55em;border-radius:999px;background:var(--panel2);color:var(--sub);white-space:nowrap;font-weight:700;flex:none}
+  .cb i{width:.65em;height:.65em;border-radius:50%;display:inline-block}
+  .cb.star{background:var(--rk);color:#fff}
+  .tAll{display:flex;flex-wrap:wrap;gap:.35em;margin-bottom:.4em}
+  .tAll .ad{display:inline-flex;align-items:center;gap:.4em;padding:.25em .7em;border-radius:.6em;background:var(--panel2);border-left:.35em solid var(--c,#888);font-size:1.05em}
+  .tAll .ad.star{background:var(--rk-soft);font-weight:700}
+  .tEv{display:flex;gap:.7em;align-items:center;padding:.45em .55em;border-radius:.7em;margin-bottom:.3em;border-left:.35em solid var(--c,#888);background:var(--panel2)}
+  .tEv .t{flex:none;font-size:1.45em;font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2em;line-height:1.1}
+  .tEv .t small{display:block;font-size:.5em;color:var(--sub);font-weight:400}
+  .tEv .n{flex:1;min-width:0;font-size:1.3em;line-height:1.3;word-break:break-word}
+  .tEv .n .wh{display:block;font-size:.62em;color:var(--sub)}
+  .tEv.star{background:var(--rk-soft);border-left-width:.55em;box-shadow:0 0 0 2px var(--rk) inset}
+  .tEv.star .n{font-weight:700;font-size:1.42em}
+  .tEv.now{outline:3px solid var(--accent);outline-offset:-1px}
+  .tEv.past{opacity:.38}
+  .tent{border-left-style:dashed!important;opacity:.8}
+  .tent .n{font-style:italic}
+  .evDay{font-size:.8em;color:var(--sub);font-weight:700;margin:.8em 0 .25em;border-top:1px solid var(--line);padding-top:.45em}
+  .ev{display:flex;gap:.5em;align-items:center;padding:.18em 0}
   .ev .t{flex:none;width:3.4em;color:var(--sub);font-variant-numeric:tabular-nums;font-size:.9em}
   .ev .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ev .c{width:.55em;height:.55em;border-radius:50%;flex:none;align-self:center}
-  .ev.now .n{font-weight:700;color:var(--accent)}
-  .ev.past{opacity:.4}
-  #nextEv{background:var(--accent-soft);color:var(--accent);border-radius:calc(var(--r)*.6);padding:.35em .7em;font-weight:700;margin-bottom:.4em;font-size:.95em;flex:none}
+  .ev .c{width:.55em;height:.55em;border-radius:50%;flex:none}
+  .ev.star .n{font-weight:700;color:var(--rk)}
+  .noEv{color:var(--faint);font-size:1.1em;padding:.4em 0}
+  #nextEv{background:var(--accent-soft);color:var(--accent);border-radius:calc(var(--r)*.6);padding:.4em .8em;font-weight:700;margin-bottom:.5em;font-size:1.1em;flex:none}
   #nextEv:empty{display:none}
 
   /* メモ・アラーム */
-  #memoCard{grid-area:memo}
+  #memoCard{flex:1}
   .tabs{display:flex;gap:.3em;margin-bottom:.45em;flex:none}
   .tab{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:.25em;text-align:center;cursor:pointer;font-size:.85em;font-weight:700;color:var(--sub)}
   .tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -167,10 +190,12 @@
   .addRow input[type=time],.addRow select{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:.35em .6em}
 
   /* 家のボタン */
-  #home{grid-area:home;display:grid;grid-template-columns:2.4fr 1fr 1fr 1fr 1fr;gap:var(--gap)}
+  #home{display:flex;gap:var(--gap);flex:none;flex-wrap:wrap}
+  #home .tile{flex:1 1 0}
+  #home #acTile{flex:100 1 100%;flex-wrap:wrap}
   .tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:clamp(6px,1.2vmin,14px) clamp(8px,1.4vmin,16px);
     display:flex;align-items:center;gap:.6em;min-width:0;cursor:pointer;text-align:left}
-  .tile .ic{font-size:1.9em;line-height:1;flex:none}
+  .tile .ic{font-size:1.6em;line-height:1;flex:none}
   .tile .tx{min-width:0}
   .tile .a{font-weight:700;white-space:nowrap}
   .tile .b{font-size:.75em;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -230,7 +255,10 @@
   #aiLog{min-height:8em;max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:.5em;margin-bottom:.6em}
   .aiQ{align-self:flex-end;background:var(--accent);color:#fff;border-radius:1em;padding:.4em .8em;max-width:85%}
   .aiA{align-self:flex-start;background:var(--panel2);border-radius:1em;padding:.5em .8em;max-width:90%;white-space:pre-wrap;line-height:1.55}
-  #aiMic.on{background:var(--red);color:#fff}
+  #aiMic.on{background:var(--red);color:#fff;animation:micPulse 1s infinite}
+  #aiMic.busy{background:var(--accent);color:#fff}
+  @keyframes micPulse{50%{box-shadow:0 0 0 .4em rgba(255,122,107,.35)}}
+  #micSt{font-size:.85em;color:var(--sub);min-height:1.3em;margin:.2em 0 0}
   #toast{position:fixed;left:50%;bottom:4vmin;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:.5em 1.2em;border-radius:999px;
     font-weight:700;opacity:0;transition:opacity .3s;z-index:95;pointer-events:none;max-width:90vw;text-align:center}
   #toast.on{opacity:1}
@@ -240,45 +268,35 @@
     html,body{overflow:auto;height:auto}
     body{font-size:15px}
     #board{position:static;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 20px)}
-    #clockCard{order:1} #home{order:2} #lineCard{order:3;height:70vh} #calCard{order:4;max-height:60vh} #memoCard{order:5;max-height:70vh} #weatherCard{order:6}
-    #time{font-size:64px}
-    #home{grid-template-columns:1fr 1fr}
-    #acTile{grid-column:1 / -1;flex-wrap:wrap}
+    #clockCard{order:1} #calCard{order:2;max-height:75vh} #side{order:3} #lineCard{order:4;height:70vh}
+    #pyokoCard{height:auto;min-height:150px} #memoCard{max-height:70vh}
+    #time{font-size:84px} #dateRow{padding-right:7em} #date{font-size:1.5em}
     #tools{opacity:1}
   }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="rbFur" cx="45%" cy="38%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#fff6f2"/><stop offset="1" stop-color="#ffe4e6"/></radialGradient>
+  <linearGradient id="rbIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc4d4"/><stop offset="1" stop-color="#ff9db8"/></linearGradient>
+  <linearGradient id="rbEye" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1630"/><stop offset=".55" stop-color="#4b2b5c"/><stop offset="1" stop-color="#9a5fb4"/></linearGradient>
+</defs></svg>
 <div id="board">
   <section class="card" id="clockCard">
     <div id="tools">
-      <button class="iconbtn" id="btnAi" title="AI">✨</button>
+      <button class="iconbtn" id="btnAi" title="ぴょこに聞く">🐰</button>
       <button class="iconbtn" id="btnFull" title="全画面">⛶</button>
       <button class="iconbtn" id="btnSet" title="設定">⚙</button>
     </div>
-    <div id="date"></div>
-    <div id="holiday"></div>
+    <div id="dateRow"><div id="date"></div><div id="holiday"></div></div>
     <div id="time"></div>
-    <div class="gRow"><span class="gLbl">🗑 きょう</span><span id="gToday"></span><span class="gLbl" style="margin-left:.4em">あした</span><span id="gTmr"></span></div>
-    <div id="suggBox"><div id="pyoko">
-      <div class="rabWrap" id="rabMain" title="ぴょこ"></div>
-      <div id="bubble">
-        <div class="nm">ぴょこ<span class="pg" id="bPg"></span><button id="suggX" title="この話はもういい">✕</button><button id="suggRe" title="もう一度考える">↻</button></div>
-        <div id="bTxt"></div>
-        <div id="bBtns"></div>
-      </div>
-    </div><div id="sugg" hidden></div></div>
   </section>
 
-  <section class="card" id="weatherCard">
-    <p class="ttl">🌤 天気 <span id="wPlace"></span><span class="r" id="room"></span></p>
-    <div id="wNow">
-      <div id="wIcon">…</div>
-      <div><div id="wTemp"></div><div id="wDesc"></div><div id="wHL"></div></div>
-    </div>
-    <div id="umb"></div>
-    <div id="tmr"></div>
-    <div id="hours"></div>
+  <section class="card" id="calCard">
+    <p class="ttl">📅 きょうの予定<span class="r muted" id="calAt"></span></p>
+    <div class="calLegend" id="calLegend"></div>
+    <div id="nextEv"></div>
+    <div class="scroll" id="evs"></div>
   </section>
 
   <section class="card" id="lineCard">
@@ -286,51 +304,70 @@
       <label class="r" style="cursor:pointer"><input type="checkbox" id="showHid"> 非表示も見る</label></p>
     <div class="scroll" id="msgScroll"><div id="msgs"></div></div>
     <form class="send" id="sayForm" autocomplete="off">
-      <input class="in" id="sayIn" placeholder="LINEに送る（「AI」で始めるとAIに聞けます）" maxlength="300">
+      <input class="in" id="sayIn" placeholder="LINEに送る（「AI」で始めるとぴょこに聞けます）" maxlength="300">
       <button class="btn line" type="submit">送信</button>
     </form>
   </section>
 
-  <section class="card" id="calCard">
-    <p class="ttl">📅 予定（Googleカレンダー）<span class="r" id="calAt"></span></p>
-    <div id="nextEv"></div>
-    <div class="scroll" id="evs"></div>
-  </section>
+  <div id="side">
+    <section class="card" id="pyokoCard">
+      <div id="suggBox"><div id="pyoko">
+        <div class="rabWrap" id="rabMain" title="ぴょこ"></div>
+        <div id="bubble">
+          <div class="nm">ぴょこ<span class="pg" id="bPg"></span><button id="suggX" title="この話はもういい">✕</button><button id="suggRe" title="もう一度考える">↻</button></div>
+          <div id="bTxt"></div>
+          <div id="bBtns"></div>
+        </div>
+      </div><div id="sugg" hidden></div></div>
+    </section>
 
-  <section class="card" id="memoCard">
-    <div class="tabs"><div class="tab on" data-t="memo">📝 伝言メモ</div><div class="tab" data-t="rem">⏰ アラーム</div></div>
-    <div class="scroll" id="memoPane"></div>
-    <div class="scroll" id="remPane" style="display:none"></div>
-    <form class="addRow" id="memoForm" autocomplete="off">
-      <input class="in" id="memoIn" placeholder="例：牛乳を買ってきて" maxlength="200">
-      <button class="btn" type="submit">追加</button>
-    </form>
-    <form class="addRow" id="remForm" autocomplete="off" style="display:none">
-      <input type="time" id="remTime" required>
-      <select id="remRep"><option value="none">1回</option><option value="daily">毎日</option><option value="weekdays">平日</option></select>
-      <input class="in" id="remIn" placeholder="例：ゴミ出し" maxlength="80" required>
-      <button class="btn" type="submit">追加</button>
-    </form>
-  </section>
+    <section class="card" id="weatherCard">
+      <p class="ttl">🌤 天気 <span id="wPlace"></span><span class="r" id="room"></span></p>
+      <div class="wTop">
+        <div id="wIcon">…</div>
+        <div id="wTemp"></div>
+        <div style="min-width:0;flex:1"><div id="wDesc"></div><div id="wHL"></div></div>
+      </div>
+      <div id="umb"></div>
+      <div id="tmr"></div>
+      <div class="gRow"><span class="gLbl">🗑 きょう</span><span id="gToday"></span><span class="gLbl" style="margin-left:.4em">あした</span><span id="gTmr"></span></div>
+      <div id="hours"></div>
+    </section>
 
-  <div id="home">
-    <div class="tile" id="acTile">
-      <button id="acPow" title="エアコン オン・オフ">⏻</button>
-      <div class="tx" style="flex:none">
-        <div class="a">エアコン</div>
-        <div class="b" id="acSt">未接続</div>
+    <section class="card" id="memoCard">
+      <div class="tabs"><div class="tab on" data-t="memo">📝 伝言メモ</div><div class="tab" data-t="rem">⏰ アラーム</div></div>
+      <div class="scroll" id="memoPane"></div>
+      <div class="scroll" id="remPane" style="display:none"></div>
+      <form class="addRow" id="memoForm" autocomplete="off">
+        <input class="in" id="memoIn" placeholder="例：牛乳を買ってきて" maxlength="200">
+        <button class="btn" type="submit">追加</button>
+      </form>
+      <form class="addRow" id="remForm" autocomplete="off" style="display:none">
+        <input type="time" id="remTime" required>
+        <select id="remRep"><option value="none">1回</option><option value="daily">毎日</option><option value="weekdays">平日</option></select>
+        <input class="in" id="remIn" placeholder="例：ゴミ出し" maxlength="80" required>
+        <button class="btn" type="submit">追加</button>
+      </form>
+    </section>
+
+    <div id="home">
+      <div class="tile" id="acTile">
+        <button id="acPow" title="エアコン オン・オフ">⏻</button>
+        <div class="tx" style="flex:none">
+          <div class="a">エアコン</div>
+          <div class="b" id="acSt">未接続</div>
+        </div>
+        <button class="iconbtn" id="acDn">－</button>
+        <div id="acTemp">--<small>℃</small></div>
+        <button class="iconbtn" id="acUp">＋</button>
+        <div class="modes" id="acModes">
+          <span class="mode" data-m="cool">冷房</span><span class="mode" data-m="heat">暖房</span><span class="mode" data-m="dry">除湿</span><span class="mode" data-m="auto">自動</span>
+        </div>
       </div>
-      <button class="iconbtn" id="acDn">－</button>
-      <div id="acTemp">--<small>℃</small></div>
-      <button class="iconbtn" id="acUp">＋</button>
-      <div class="modes" id="acModes">
-        <span class="mode" data-m="cool">冷房</span><span class="mode" data-m="heat">暖房</span><span class="mode" data-m="dry">除湿</span><span class="mode" data-m="auto">自動</span>
-      </div>
+      <button class="tile" id="bathTile"><span class="ic">🛁</span><span class="tx"><span class="a" style="display:block">お風呂</span><span class="b" style="display:block">お湯はり</span></span></button>
+      <button class="tile" id="solarTile"><span class="ic">☀️</span><span class="tx"><span class="a" style="display:block">太陽光</span><span class="b" style="display:block" id="solarSub">発電を見る</span></span></button>
+      <button class="tile" id="aiTile"><span class="ic">🐰</span><span class="tx"><span class="a" style="display:block">ぴょこに聞く</span><span class="b" style="display:block">声でもOK</span></span></button>
     </div>
-    <button class="tile" id="bathTile"><span class="ic">🛁</span><span class="tx"><span class="a" style="display:block">お風呂</span><span class="b" style="display:block">お湯はり</span></span></button>
-    <button class="tile" id="solarTile"><span class="ic">☀️</span><span class="tx"><span class="a" style="display:block">太陽光</span><span class="b" style="display:block" id="solarSub">発電を見る</span></span></button>
-    <button class="tile" id="videoTile"><span class="ic">📹</span><span class="tx"><span class="a" style="display:block">ビデオ通話</span><span class="b" style="display:block">iPhoneとつなぐ</span></span></button>
-    <button class="tile" id="aiTile"><span class="ic">🐰</span><span class="tx"><span class="a" style="display:block">ぴょこに聞く</span><span class="b" style="display:block">声でもOK</span></span></button>
   </div>
 </div>
 
@@ -357,6 +394,7 @@
     <input class="in" id="aiIn" placeholder="ここに入力、または🎤で話す">
     <button class="btn" type="submit">送る</button>
   </form>
+  <p id="micSt"></p>
   <p class="note"><label><input type="checkbox" id="aiSpeak"> ぴょこの声で読み上げる</label></p>
 </div></div>
 
@@ -366,7 +404,7 @@
   <div class="stabs">
     <span class="stab on" data-p="pBase">基本</span>
     <span class="stab" data-p="pLink">つなぐ（Google・LINE・AI）</span>
-    <span class="stab" data-p="pHome">太陽光・通話・家電</span>
+    <span class="stab" data-p="pHome">太陽光・家電</span>
     <span class="stab" data-p="pWin">Windows・iPhone</span>
   </div>
 
@@ -428,6 +466,7 @@
 
     <h3>④ カレンダー</h3>
     <div class="row"><label class="l">出さないカレンダー</label><input type="text" class="wide" id="cCalEx" placeholder="例：祝日, 誕生日"></div>
+    <div class="row"><label class="l">目立たせるカレンダー</label><input type="text" id="cStar" placeholder="RK" maxlength="30"><span class="note">夫婦2人の予定のカレンダー名（名前の一部でOK）。ピンクで大きく出ます</span></div>
     <p class="note">Googleカレンダーで表示中のカレンダーが出ます。奥さんのカレンダーは、Googleカレンダーで「共有」してもらうと出せます。</p>
 
     <div class="row" style="margin-top:1em"><button class="btn" type="button" id="cfgSave">💾 ②〜④を保存</button><span class="st" id="cfgSt"></span></div>
@@ -439,10 +478,6 @@
     <p class="note">メーカーがわかったら、そのメーカーの見守りページにつなげられます。今は「太陽光」ボタンで、下のページを開きます（メーカーのアプリの中にあるWeb版のURLなど）。</p>
     <div class="row"><label class="l">太陽光のページ</label><input type="url" class="wide" id="cSolar" placeholder="https://…"></div>
 
-    <h3>ビデオ通話</h3>
-    <p class="note">ボタンを押すと、ボードで通話が開き、同じURLが夫婦のLINEに届きます。iPhoneはそのURLをタップするだけ（初回は無料アプリ「Jitsi Meet」を入れるとスムーズ）。
-      Google Meet の「いつでも使える会議URL」を入れてもOKです。</p>
-    <div class="row"><label class="l">通話のURL</label><input type="url" class="wide" id="cVideo"><button class="btn sub" type="button" id="videoNew">新しく作る</button></div>
     <div class="row"><button class="btn" type="button" id="homeSave">💾 保存</button><span class="st" id="homeSt"></span></div>
     <h3>エアコン・お風呂（SwitchBotを使う場合だけ）<span class="badge" id="bSb">未設定</span></h3>
     <p class="note"><b>SwitchBotを使わない場合は、ここは何もしなくて大丈夫です。</b>ボードにエアコン・お風呂のボタンは出ません。<br>エアコンのメーカーアプリは外からつなげないので、<b>SwitchBot ハブ</b>（ハブ2なら室温も出ます）でエアコンを動かします。
@@ -474,7 +509,11 @@
       <li><b>電源を入れたら自動で全画面：</b>下のボタンでファイルを保存 → <code>Windowsキー＋R</code> で <code>shell:startup</code> → 開いたフォルダーに入れる。
         アラームの音が自動で鳴るように設定してあります。<br>
         <button class="btn" id="batBtn" type="button" style="margin-top:.4em">⬇ 起動用ファイルを保存（niche-board.bat）</button>
-        <span class="note">全画面を終わるときは <code>Alt＋F4</code>。</span></li>
+        <span class="note">全画面を終わるときは <code>Alt＋F4</code>。<b>前にこのファイルを入れた人は、もう一度保存して入れかえてください</b>（前の版はマイクの許可や設定が毎回消える開き方でした）。</span></li>
+      <li><b>マイクを使う（ぴょこに声で話す）：</b>
+        ① ボードで🎤を押して、出てきた「マイクの使用を許可しますか？」で <b>許可</b>。<br>
+        ② 出てこない・断ってしまったとき：Edgeのアドレスバー左の 🔒（または「アプリ」画面の右上「…」→「アプリの権限」）→ <b>マイク</b> を「許可」。<br>
+        ③ それでもだめなら Windowsの「設定」→「プライバシーとセキュリティ」→「マイク」で、<b>マイクへのアクセス</b> と <b>デスクトップアプリがマイクにアクセスできるようにする</b> をオン。</li>
       <li><b>サインインを省く（家族だけの場所なら）：</b>「設定」→「アカウント」→「サインイン オプション」→ 復帰時のサインインを「しない」。</li>
       <li><b>音：</b>Surfaceの音量を上げておきます。ボードを開いたら一度画面をさわると、確実に音が出るようになります。</li>
     </ol>
@@ -515,7 +554,7 @@ var DEF={
   ],
   memo:[],rems:[],
   night:{on:true,start:"23:00",end:"06:00"},
-  theme:"dark",devName:"",alarmSound:true,video:"",solar:"",aiSpeak:false
+  theme:"dark",devName:"",alarmSound:true,solar:"",aiSpeak:false,calStar:"RK"
 };
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -543,7 +582,7 @@ applyTheme();
   var m=/[#&]c=([^&]+)/.exec(location.hash);if(!m)return;
   try{
     var o=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
-    if(o.g&&o.k){lsSet(LS_GAS,o.g);lsSet(LS_KEY,o.k);if(o.p)S.place=o.p;if(o.v)S.video=o.v;if(o.s)S.solar=o.s;S.garbage=o.gb||S.garbage;save();setTimeout(function(){toast("つなぐ設定を入れました")},500)}
+    if(o.g&&o.k){lsSet(LS_GAS,o.g);lsSet(LS_KEY,o.k);if(o.p)S.place=o.p;if(o.cs)S.calStar=o.cs;if(o.s)S.solar=o.s;S.garbage=o.gb||S.garbage;save();setTimeout(function(){toast("つなぐ設定を入れました")},500)}
   }catch(e){}
   history.replaceState(null,"",location.pathname);
 })();
@@ -714,20 +753,43 @@ $("sayForm").addEventListener("submit",function(e){
 });
 
 /* ---------- 予定 ---------- */
+function calLabel(n){n=n||"";if(/@/.test(n))return "メイン";return n.length>8?n.slice(0,8)+"…":n}
+function isStar(e){var k=(S.calStar||"").trim();return !!k&&(e.cal||"").toUpperCase().indexOf(k.toUpperCase())>=0}
+function isTent(e){return /候補|仮/.test(e.cal||"")}
+function isTask(e){return /タスク|task/i.test(e.cal||"")}
+function calBadge(e){return'<span class="cb'+(isStar(e)?" star":"")+'"><i style="background:'+esc(e.color||"#888")+'"></i>'+esc(calLabel(e.cal))+"</span>"}
 function renderCal(){
   var box=$("evs");
-  if(!gasOn()){box.innerHTML='<div class="muted" style="line-height:1.7">Googleカレンダーの予定をここに出せます。<br>⚙ 設定 →「つなぐ」の①をしてください。</div>';$("nextEv").textContent="";return}
-  var now=Date.now(),html="",lastD="",today=ymd(new Date()),tmr=ymd(new Date(now+864e5)),next=null;
-  calEvents.forEach(function(e){
-    if(e.end<now&&ymd(new Date(e.start))!==today)return;
-    var d=new Date(e.start),dk=ymd(d);
-    if(dk!==lastD){lastD=dk;html+='<div class="evDay">'+(dk===today?"きょう":dk===tmr?"あした":(d.getMonth()+1)+"/"+d.getDate())+"（"+DOW[d.getDay()]+"）</div>"}
-    var cls=e.allDay?"":(e.end<now?" past":(e.start<=now?" now":""));
-    if(!e.allDay&&e.start>now&&!next)next=e;
-    html+='<div class="ev'+cls+'"><span class="c" style="background:'+esc(e.color||"#888")+'"></span><span class="t">'+(e.allDay?"終日":hm(d))+'</span><span class="n">'+esc(e.title)+(e.where?' <span class="muted">📍'+esc(e.where)+"</span>":"")+"</span></div>";
+  if(!gasOn()){box.innerHTML='<div class="muted" style="line-height:1.7;font-size:1.05em">Googleカレンダーの予定をここに大きく出せます。<br>⚙ 設定 →「つなぐ」の①をしてください。</div>';$("nextEv").textContent="";$("calLegend").innerHTML="";return}
+  var now=Date.now(),today=ymd(new Date()),tmr=ymd(new Date(now+864e5)),next=null;
+  // カレンダーの見分け（いま出ているもの）
+  var seenCal={},leg=[];calEvents.forEach(function(e){if(!seenCal[e.cal]){seenCal[e.cal]=1;leg.push(e)}});
+  leg.sort(function(a,b){return(isStar(b)?1:0)-(isStar(a)?1:0)});
+  $("calLegend").innerHTML=leg.map(calBadge).join("");
+  var todays=calEvents.filter(function(e){return ymd(new Date(e.start))===today||(e.start<now&&e.end>now)});
+  var later=calEvents.filter(function(e){return e.start>=new Date(new Date().setHours(24,0,0,0)).getTime()});
+  var sortStar=function(a,b){return(isStar(b)?1:0)-(isStar(a)?1:0)};
+  var html="",all=todays.filter(function(e){return e.allDay}).sort(sortStar),timed=todays.filter(function(e){return !e.allDay});
+  if(all.length)html+='<div class="tAll">'+all.map(function(e){
+    return'<span class="ad'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'" style="--c:'+esc(e.color||"#888")+'">'+(isTask(e)?"☐ ":"")+esc(e.title)+" "+calBadge(e)+"</span>"}).join("")+"</div>";
+  timed.forEach(function(e){
+    var cls=e.end<now?" past":(e.start<=now?" now":"");
+    if(e.start>now&&!next)next=e;
+    html+='<div class="tEv'+cls+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'" style="--c:'+esc(e.color||"#888")+'">'+
+      '<span class="t">'+hm(new Date(e.start))+'<small>〜'+hm(new Date(e.end))+'</small></span>'+
+      '<span class="n">'+(isTask(e)?"☐ ":"")+(isTent(e)?"（候補）":"")+esc(e.title)+(e.where?'<span class="wh">📍'+esc(e.where)+"</span>":"")+"</span>"+calBadge(e)+"</div>";
   });
-  box.innerHTML=html||'<div class="muted">7日間の予定はありません</div>';
-  if(next&&next.start-now<6*36e5){var mm=Math.round((next.start-now)/6e4);$("nextEv").textContent="次は "+hm(new Date(next.start))+" "+next.title+"（あと"+(mm<60?mm+"分":Math.floor(mm/60)+"時間"+(mm%60)+"分")+"）"}
+  if(!todays.length)html+='<div class="noEv">きょうの予定はありません 🌿</div>';
+  var lastD="",cnt=0;
+  later.forEach(function(e){
+    if(cnt>=14)return;cnt++;
+    var d=new Date(e.start),dk=ymd(d);
+    if(!next&&!e.allDay)next=e;
+    if(dk!==lastD){lastD=dk;html+='<div class="evDay">'+(dk===tmr?"あした":(d.getMonth()+1)+"/"+d.getDate())+"（"+DOW[d.getDay()]+"）</div>"}
+    html+='<div class="ev'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'"><span class="c" style="background:'+esc(e.color||"#888")+'"></span><span class="t">'+(e.allDay?"終日":hm(d))+'</span><span class="n">'+(isTask(e)?"☐ ":"")+esc(e.title)+"</span>"+calBadge(e)+"</div>";
+  });
+  box.innerHTML=html;
+  if(next&&next.start-now<6*36e5&&next.start>now){var mm=Math.round((next.start-now)/6e4);$("nextEv").textContent="次は "+hm(new Date(next.start))+" "+next.title+"（あと"+(mm<60?mm+"分":Math.floor(mm/60)+"時間"+(mm%60)+"分")+"）"}
   else $("nextEv").textContent="";
 }
 
@@ -851,9 +913,6 @@ function renderHomeSubs(){
   // SwitchBot をつないだときだけ、エアコン・お風呂のボタンを出す
   var ac=!!(gasOn()&&cfg("sb")&&cfg("ac_id")),bath=!!(gasOn()&&cfg("sb")&&cfg("bot_id"));
   $("acTile").style.display=ac?"":"none";$("bathTile").style.display=bath?"":"none";
-  if(window.innerWidth>760&&!matchMedia("(orientation:portrait)").matches)
-    $("home").style.gridTemplateColumns=(ac?"2.4fr ":"")+(bath?"1fr ":"")+"1fr 1fr 1fr";
-  else $("home").style.gridTemplateColumns="";
 }
 window.addEventListener("resize",function(){renderHomeSubs()});
 $("bathTile").addEventListener("click",function(){
@@ -865,12 +924,6 @@ $("solarTile").addEventListener("click",function(){
   var u=cfg("solar_url")||S.solar;if(!u){toast("⚙ 設定 →「家電・太陽光」で太陽光のページを入れてください");return}
   window.open(u,"_blank");
 });
-$("videoTile").addEventListener("click",function(){
-  var u=cfg("video_url")||S.video;if(!u){toast("⚙ 設定 →「家電・太陽光・通話」で通話のURLを作ってください");return}
-  if(gasOn()&&cfg("line")&&!isPhone())gas("video").then(function(){toast("LINEに通話のURLを送りました")},function(e){toast("⚠ "+e.message)});
-  window.open(u,"_blank");
-});
-
 /* ---------- AI ---------- */
 function openAi(){$("aiBox").classList.add("on");$("aiSpeak").checked=!!S.aiSpeak;setTimeout(function(){$("aiIn").focus()},100)}
 $("btnAi").addEventListener("click",openAi);$("aiTile").addEventListener("click",openAi);
@@ -894,18 +947,113 @@ function aiAsk(t,hideQ){
   },function(e){w.textContent="⚠ "+e.message});
 }
 $("aiForm").addEventListener("submit",function(e){e.preventDefault();var v=$("aiIn").value.trim();if(!v)return;$("aiIn").value="";aiAsk(v)});
-var rec=null;
+/* ---------- 声で話す（マイク） ----------
+   1) まずマイクの許可をはっきり聞く（getUserMedia）
+   2) ブラウザーの音声認識（Edge/Chrome/Safari）で文字にする
+   3) 使えないときは、録音してAI（Gemini）に文字にしてもらう */
+var rec=null,recorder=null,srBroken=false;
+function micSt(t){$("micSt").textContent=t||""}
+function micBtn(state){$("aiMic").classList.toggle("on",state==="on");$("aiMic").classList.toggle("busy",state==="busy")}
+function micHelp(kind){
+  var msg={
+    denied:"マイクが「ブロック」になってるみたいやで。\n① アドレスバーの左の🔒（アプリの画面なら右上「…」→「アプリの権限」）→ マイクを「許可」\n② Windowsの「設定」→「プライバシーとセキュリティ」→「マイク」で、マイクへのアクセスと「デスクトップアプリ」をオン\nそのあと、もう一回🎤を押してな",
+    none:"マイクが見つからへんかったで。Surfaceのマイクがオフになってないか、Windowsの「設定」→「システム」→「サウンド」→「入力」を見てな",
+    busy:"ほかのアプリがマイクを使ってるみたい。Teamsなどを閉じてから、もう一回押してな",
+    insecure:"このページの開き方やとマイクが使えへんねん。https://33rrr33.github.io/apps/niche/ から開いてな",
+    nogas:"このブラウザーの音声認識が使えへんから、AIに文字にしてもらう方法を使うで。⚙「つなぐ」の①③をしてくれたら使えるようになるで"
+  }[kind];
+  openAi();aiLog("aiA",msg);micSt("");
+}
+function micErr(err){
+  var n=err&&err.name;
+  if(n==="NotAllowedError"||n==="SecurityError"||n==="PermissionDeniedError")micHelp("denied");
+  else if(n==="NotFoundError"||n==="DevicesNotFoundError"||n==="OverconstrainedError")micHelp("none");
+  else if(n==="NotReadableError"||n==="TrackStartError")micHelp("busy");
+  else{toast("マイクを使えませんでした（"+(n||err)+"）");micSt("")}
+  micBtn("");
+}
+function stopVoice(){if(rec){try{rec.stop()}catch(e){}}if(recorder)recorder.stop()}
 $("aiMic").addEventListener("click",function(){
+  if(rec||recorder){stopVoice();return}
+  if(!window.isSecureContext){micHelp("insecure");return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    var R0=window.SpeechRecognition||window.webkitSpeechRecognition;if(R0)return startSR(R0);
+    toast("このブラウザーではマイクが使えません");return}
   var R=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!R){toast("このブラウザーでは声の入力が使えません");return}
-  if(rec){rec.stop();return}
-  rec=new R();rec.lang="ja-JP";rec.interimResults=true;
-  rec.onresult=function(ev){var s="";for(var i=0;i<ev.results.length;i++)s+=ev.results[i][0].transcript;$("aiIn").value=s;
-    if(ev.results[ev.results.length-1].isFinal){rec.stop();setTimeout(function(){if($("aiIn").value.trim())$("aiForm").requestSubmit()},300)}};
-  rec.onend=function(){rec=null;$("aiMic").classList.remove("on")};
-  rec.onerror=function(){toast("声を聞き取れませんでした（マイクの許可を確認）")};
-  rec.start();$("aiMic").classList.add("on");
+  // 一度許可できていれば、押した瞬間に聞き始める（iPhoneのSafariはこの方が確実）
+  if(R&&!srBroken&&lsGet("niche_mic_ok","")==="1"){startSR(R);return}
+  micSt("マイクの許可を確認中…（「許可」を押してな）");micBtn("busy");
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(function(stream){
+    lsSet("niche_mic_ok","1");
+    if(R&&!srBroken){stream.getTracks().forEach(function(t){t.stop()});startSR(R)}
+    else startRecorder(stream);
+  },function(e){lsSet("niche_mic_ok","");micErr(e)});
 });
+function startSR(R){
+  var got=false,errName="";
+  rec=new R();rec.lang="ja-JP";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  var started=false,me=rec;
+  rec.onstart=function(){started=true;micBtn("on");micSt("🎤 聞いてるで… 話してな（もう一回押すと止まる）")};
+  // 3秒たっても聞き始めないときは、録音してAIで文字にする方法に切りかえる
+  setTimeout(function(){
+    if(started||rec!==me)return;
+    srBroken=true;try{me.onend=null;me.abort()}catch(e){}rec=null;
+    micSt("べつの方法で聞き取るで…");navigator.mediaDevices.getUserMedia({audio:true}).then(startRecorder,micErr);
+  },3000);
+  rec.onresult=function(ev){var t="";for(var i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript;$("aiIn").value=t;got=true;
+    if(ev.results[ev.results.length-1].isFinal){try{rec.stop()}catch(e){}}};
+  rec.onerror=function(ev){errName=ev.error||""};
+  rec.onend=function(){
+    rec=null;micBtn("");micSt("");
+    if(errName==="not-allowed"){lsSet("niche_mic_ok","");micHelp("denied");return}
+    if(errName==="audio-capture"){micHelp("none");return}
+    if(errName==="network"||errName==="service-not-allowed"||errName==="language-not-supported"){
+      // ブラウザーの音声認識が使えない → 録音してAIで文字にする
+      srBroken=true;micSt("べつの方法で聞き取るで…");
+      navigator.mediaDevices.getUserMedia({audio:true}).then(startRecorder,micErr);return}
+    if(errName==="no-speech"&&!got){micSt("聞こえへんかったで。もう一回🎤を押してな");return}
+    if($("aiIn").value.trim())setTimeout(function(){$("aiForm").requestSubmit()},250);
+  };
+  try{rec.start()}catch(e){rec=null;micBtn("");srBroken=true;navigator.mediaDevices.getUserMedia({audio:true}).then(startRecorder,micErr)}
+}
+// 録音（WAV・16kHz）→ AIで文字に
+function startRecorder(stream){
+  if(!gasOn()||!cfg("ai")){stream.getTracks().forEach(function(t){t.stop()});micHelp("nogas");micBtn("");return}
+  var A=window.AudioContext||window.webkitAudioContext,ctx=new A(),src=ctx.createMediaStreamSource(stream);
+  var proc=ctx.createScriptProcessor(4096,1,1),bufs=[],t0=Date.now(),lastLoud=0,spoke=false,done=false;
+  proc.onaudioprocess=function(e){
+    if(done)return;var d=e.inputBuffer.getChannelData(0),sum=0;bufs.push(new Float32Array(d));
+    for(var i=0;i<d.length;i+=8)sum+=d[i]*d[i];var rms=Math.sqrt(sum/(d.length/8)),now=Date.now();
+    if(rms>0.02){lastLoud=now;spoke=true}
+    if(now-t0>15000||(spoke&&now-lastLoud>1500)||(!spoke&&now-t0>7000))recorder.stop();
+  };
+  src.connect(proc);proc.connect(ctx.destination);
+  recorder={stop:function(){
+    if(done)return;done=true;recorder=null;
+    try{proc.disconnect();src.disconnect()}catch(e){}
+    stream.getTracks().forEach(function(t){t.stop()});
+    var rate=ctx.sampleRate;ctx.close();micBtn("busy");
+    if(!spoke){micBtn("");micSt("聞こえへんかったで。もう一回🎤を押してな");return}
+    micSt("文字にしてるで…");
+    gas("transcribe",{mime:"audio/wav",data:wavBase64(bufs,rate)},60000).then(function(j){
+      micBtn("");micSt("");$("aiIn").value=j.text||"";if((j.text||"").trim())$("aiForm").requestSubmit();else micSt("うまく聞き取れへんかったで。もう一回な");
+    },function(e){micBtn("");micSt("");toast("⚠ "+e.message)});
+  }};
+  micBtn("on");micSt("🎤 聞いてるで… 話してな（話し終わると自動で止まる）");
+}
+function wavBase64(bufs,rate){
+  var len=0;bufs.forEach(function(b){len+=b.length});
+  var ratio=rate/16000,outLen=Math.floor(len/ratio),pcm=new Int16Array(outLen),all=new Float32Array(len),o=0;
+  bufs.forEach(function(b){all.set(b,o);o+=b.length});
+  for(var i=0;i<outLen;i++){var v=all[Math.floor(i*ratio)];v=Math.max(-1,Math.min(1,v));pcm[i]=v<0?v*0x8000:v*0x7fff}
+  var buf=new ArrayBuffer(44+pcm.length*2),dv=new DataView(buf),w=function(off,str){for(var k=0;k<str.length;k++)dv.setUint8(off+k,str.charCodeAt(k))};
+  w(0,"RIFF");dv.setUint32(4,36+pcm.length*2,true);w(8,"WAVE");w(12,"fmt ");dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+  dv.setUint32(24,16000,true);dv.setUint32(28,32000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,"data");dv.setUint32(40,pcm.length*2,true);
+  new Int16Array(buf,44).set(pcm);
+  var bytes=new Uint8Array(buf),bin="",CH=0x8000;for(var p=0;p<bytes.length;p+=CH)bin+=String.fromCharCode.apply(null,bytes.subarray(p,p+CH));
+  return btoa(bin);
+}
+$("aiClose").addEventListener("click",stopVoice);
 
 /* ---------- 夜モード・焼き付き防止・画面を消さない ---------- */
 var wakeUntil=0;
@@ -959,7 +1107,7 @@ function fillSet(){
   $("cLine").placeholder=c.line?"（設定済み・変えるときだけ入力）":"";$("cAi").placeholder=c.ai?"（設定済み・変えるときだけ入力）":"";
   $("cSbT").placeholder=$("cSbS").placeholder=c.sb?"（設定済み・変えるときだけ入力）":"";
   $("cModel").value=c.gemini_model||"";$("cMorningOn").checked=!!c.morning;if(c.morning)$("cMorning").value=c.morning;$("cCalEx").value=c.cal_exclude||(gasOn()?"":"祝日, 誕生日");
-  $("cSolar").value=c.solar_url||S.solar||"";$("cVideo").value=c.video_url||S.video||"";
+  $("cSolar").value=c.solar_url||S.solar||"";$("cStar").value=S.calStar;
   if(gasOn())st("gasSt","ok","つながっています");
 }
 function openSet(){fillSet();$("set").classList.add("on");checkNight(new Date());if(gasOn())gas("ping").then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));fillSet()},function(){})}
@@ -1036,6 +1184,7 @@ function saveCfg(c,stId){
   return gas("setConfig",{cfg:c}).then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));st(stId,"ok","保存しました");fillSet();renderAll();return j},
     function(e){st(stId,"err","保存できません："+e.message);throw e});
 }
+$("cStar").addEventListener("change",function(){S.calStar=$("cStar").value.trim();save();renderCal()});
 $("cfgSave").addEventListener("click",function(){
   var c={gemini_model:$("cModel").value.trim(),cal_exclude:$("cCalEx").value.trim(),morning:$("cMorningOn").checked?($("cMorning").value||"07:00"):""};
   if($("cLine").value.trim())c.line_token=$("cLine").value.trim();
@@ -1061,13 +1210,12 @@ $("sbSave").addEventListener("click",function(){
   saveCfg(c,"sbSt").then(loadDevices,function(){});
 });
 [["selAc","ac_id"],["selBot","bot_id"],["selHub","hub_id"]].forEach(function(p){$(p[0]).addEventListener("change",function(){var c={};c[p[1]]=$(p[0]).value;saveCfg(c,"sbSt").then(function(){pullRoom()},function(){})})});
-$("videoNew").addEventListener("click",function(){$("cVideo").value="https://meet.jit.si/niche-"+rnd(14)});
 $("homeSave").addEventListener("click",function(){
-  S.solar=$("cSolar").value.trim();S.video=$("cVideo").value.trim();save();renderHomeSubs();
-  if(gasOn())saveCfg({solar_url:S.solar,video_url:S.video},"homeSt").catch(function(){});else st("homeSt","ok","この端末に保存しました");
+  S.solar=$("cSolar").value.trim();save();renderHomeSubs();
+  if(gasOn())saveCfg({solar_url:S.solar},"homeSt").catch(function(){});else st("homeSt","ok","この端末に保存しました");
 });
 function phoneLink(){
-  var o={g:gasUrl(),k:gasKey(),p:S.place,v:cfg("video_url")||S.video,s:cfg("solar_url")||S.solar,gb:S.garbage};
+  var o={g:gasUrl(),k:gasKey(),p:S.place,s:cfg("solar_url")||S.solar,gb:S.garbage,cs:S.calStar};
   return location.origin+location.pathname+"#c="+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(o)))));
 }
 $("phoneCopy").addEventListener("click",function(){if(!gasOn()){toast("先に「つなぐ」の①をしてください");return}copyText(phoneLink()).then(function(){toast("コピーしました")})});
@@ -1078,7 +1226,7 @@ $("phoneLine").addEventListener("click",function(){
 $("batBtn").addEventListener("click",function(){
   var url=location.origin+location.pathname;
   var bat="@echo off\r\nrem Niche Board - fullscreen (close: Alt+F4)\r\ntimeout /t 10 /nobreak >nul\r\n"+
-    'start "" msedge --kiosk "'+url+'" --edge-kiosk-type=fullscreen --no-first-run --autoplay-policy=no-user-gesture-required\r\n';
+    'start "" msedge --app="'+url+'" --start-fullscreen --no-first-run --autoplay-policy=no-user-gesture-required\r\n';
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bat],{type:"application/octet-stream"}));
   a.download="niche-board.bat";document.body.appendChild(a);a.click();a.remove();
   toast("保存しました。shell:startup のフォルダーに入れてください");
@@ -1092,24 +1240,43 @@ try{skip=JSON.parse(lsGet(LS_SKIP,"[]"))}catch(e){}
 var GO={memo:"📝 メモする",reminder:"⏰ アラーム",event:"📅 予定に入れる",line:"💬 LINEで送る"};
 /* うさぎの「ぴょこ」（オリジナルのキャラクター） */
 function rabbitSVG(){
+  var L='stroke="#ecc9c2" stroke-width="2.4" stroke-linejoin="round"';
   return '<svg class="rab" viewBox="0 0 120 140" aria-hidden="true"><g class="bob">'+
-   '<ellipse cx="60" cy="134" rx="30" ry="4" fill="#000" opacity=".18"/>'+
-   '<g class="earL"><path d="M44 46 C30 30 30 4 40 2 C50 0 54 26 52 44 Z" fill="#fffaf4" stroke="#e9d6c8" stroke-width="2"/><path d="M45 40 C37 28 37 10 41 8 C46 7 48 26 48 38 Z" fill="#ffb7c8"/></g>'+
-   '<g class="earR"><path d="M76 46 C90 30 90 4 80 2 C70 0 66 26 68 44 Z" fill="#fffaf4" stroke="#e9d6c8" stroke-width="2"/><path d="M75 40 C83 28 83 10 79 8 C74 7 72 26 72 38 Z" fill="#ffb7c8"/></g>'+
-   '<ellipse cx="60" cy="116" rx="27" ry="19" fill="#fffaf4" stroke="#e9d6c8" stroke-width="2"/>'+
-   '<ellipse cx="47" cy="124" rx="8" ry="6" fill="#fffaf4" stroke="#e9d6c8" stroke-width="2"/><ellipse cx="73" cy="124" rx="8" ry="6" fill="#fffaf4" stroke="#e9d6c8" stroke-width="2"/>'+
-   '<ellipse cx="60" cy="72" rx="40" ry="34" fill="#fffaf4" stroke="#e9d6c8" stroke-width="2"/>'+
-   '<path d="M38 44 Q60 34 82 44" fill="none" stroke="#f0a24a" stroke-width="3" stroke-linecap="round" opacity=".0"/>'+
+   '<ellipse cx="60" cy="135" rx="30" ry="4" fill="#000" opacity=".16"/>'+
+   // しっぽ
+   '<circle cx="86" cy="118" r="8" fill="url(#rbFur)" '+L+'/>'+
+   // 耳（右はちょっと折れ耳）
+   '<g class="earL"><path d="M45 44 C33 30 31 6 41 3 C51 0 56 24 54 42 Z" fill="url(#rbFur)" '+L+'/><path d="M46 38 C39 27 38 11 42 9 C47 8 50 24 50 36 Z" fill="url(#rbIn)"/></g>'+
+   '<g class="earR"><path d="M75 44 C83 32 90 16 96 14 C104 12 104 22 98 28 C92 34 84 40 80 46 Z" fill="url(#rbFur)" '+L+'/><path d="M78 40 C84 31 90 21 95 19 C99 18 99 23 95 27 C90 32 84 37 81 41 Z" fill="url(#rbIn)"/></g>'+
+   // リボン
+   '<g transform="translate(40 40) rotate(-18)"><path d="M0 0 L-9 -6 Q-11 0 -9 6 Z M0 0 L9 -6 Q11 0 9 6 Z" fill="#ff7aa2" stroke="#e85c88" stroke-width="1.2"/><circle r="2.6" fill="#ff9fbd" stroke="#e85c88" stroke-width="1.2"/><circle cx="-6" cy="-1" r=".9" fill="#fff"/><circle cx="6" cy="1" r=".9" fill="#fff"/></g>'+
+   // からだ
+   '<path d="M36 114 C36 98 46 92 60 92 C74 92 84 98 84 114 C84 128 74 132 60 132 C46 132 36 128 36 114 Z" fill="url(#rbFur)" '+L+'/>'+
+   '<ellipse cx="60" cy="116" rx="13" ry="11" fill="#fff" opacity=".9"/>'+
+   // 足
+   '<ellipse cx="47" cy="130" rx="9" ry="5.5" fill="url(#rbFur)" '+L+'/><ellipse cx="73" cy="130" rx="9" ry="5.5" fill="url(#rbFur)" '+L+'/>'+
+   '<circle cx="47" cy="130" r="2.2" fill="#ffb3c6"/><circle cx="73" cy="130" r="2.2" fill="#ffb3c6"/>'+
+   // おてて（胸の前でそろえる）
+   '<ellipse cx="53" cy="106" rx="5.5" ry="4.5" fill="url(#rbFur)" '+L+'/><ellipse cx="67" cy="106" rx="5.5" ry="4.5" fill="url(#rbFur)" '+L+'/>'+
+   // あたま（おもち形）
+   '<path d="M18 72 C18 50 36 38 60 38 C84 38 102 50 102 72 C102 92 84 102 60 102 C36 102 18 92 18 72 Z" fill="url(#rbFur)" '+L+'/>'+
+   '<path d="M56 40 Q60 33 64 40" fill="none" stroke="#ecc9c2" stroke-width="2.2" stroke-linecap="round"/>'+
+   // おめめ（キラキラ）
    '<g class="eyesOpen">'+
-    '<g class="eye"><ellipse cx="45" cy="72" rx="7.5" ry="9.5" fill="#3b2740"/><ellipse cx="45" cy="76" rx="5" ry="4" fill="#7a4f8a" opacity=".7"/><circle cx="42.5" cy="68" r="3" fill="#fff"/><circle cx="47.5" cy="77" r="1.4" fill="#fff"/></g>'+
-    '<g class="eye"><ellipse cx="75" cy="72" rx="7.5" ry="9.5" fill="#3b2740"/><ellipse cx="75" cy="76" rx="5" ry="4" fill="#7a4f8a" opacity=".7"/><circle cx="72.5" cy="68" r="3" fill="#fff"/><circle cx="77.5" cy="77" r="1.4" fill="#fff"/></g>'+
+    '<g class="eye"><ellipse cx="42" cy="72" rx="9" ry="11" fill="url(#rbEye)"/><circle cx="38.5" cy="67" r="3.8" fill="#fff"/><circle cx="45.5" cy="77.5" r="1.8" fill="#fff"/><path d="M44 63 l.8 1.8 1.8 .8 -1.8 .8 -.8 1.8 -.8 -1.8 -1.8 -.8 1.8 -.8z" fill="#fff"/></g>'+
+    '<g class="eye"><ellipse cx="78" cy="72" rx="9" ry="11" fill="url(#rbEye)"/><circle cx="74.5" cy="67" r="3.8" fill="#fff"/><circle cx="81.5" cy="77.5" r="1.8" fill="#fff"/><path d="M80 63 l.8 1.8 1.8 .8 -1.8 .8 -.8 1.8 -.8 -1.8 -1.8 -.8 1.8 -.8z" fill="#fff"/></g>'+
+    '<path d="M32 64 L28.5 61.5 M33.5 61.5 L31 58.5" stroke="#3a2340" stroke-width="1.8" stroke-linecap="round"/>'+
+    '<path d="M88 64 L91.5 61.5 M86.5 61.5 L89 58.5" stroke="#3a2340" stroke-width="1.8" stroke-linecap="round"/>'+
    '</g>'+
-   '<g class="eyesShut" fill="none" stroke="#3b2740" stroke-width="2.6" stroke-linecap="round"><path d="M38 73 Q45 79 52 73"/><path d="M68 73 Q75 79 82 73"/></g>'+
-   '<ellipse cx="33" cy="85" rx="7" ry="4.2" fill="#ff9fb5" opacity=".55"/><ellipse cx="87" cy="85" rx="7" ry="4.2" fill="#ff9fb5" opacity=".55"/>'+
-   '<path d="M57 82 Q60 80 63 82 Q60 86 57 82 Z" fill="#ff8fa8"/>'+
-   '<path class="mShut" d="M54 88 Q57 91 60 88 Q63 91 66 88" fill="none" stroke="#3b2740" stroke-width="2" stroke-linecap="round"/>'+
-   '<ellipse class="mOpen" cx="60" cy="90" rx="4" ry="3.6" fill="#a8455e"/>'+
-   '<text class="zz" x="88" y="40" font-size="14" font-weight="700" fill="#9aa3ad">Z</text>'+
+   '<g class="eyesShut" fill="none" stroke="#3a2340" stroke-width="2.6" stroke-linecap="round"><path d="M34 73 Q42 80 50 73"/><path d="M70 73 Q78 80 86 73"/></g>'+
+   // ほっぺ（アニメ風の斜線つき）
+   '<ellipse cx="29" cy="86" rx="8" ry="4.6" fill="#ff9fb8" opacity=".6"/><ellipse cx="91" cy="86" rx="8" ry="4.6" fill="#ff9fb8" opacity=".6"/>'+
+   '<path d="M25 87 l2 -3 M29 87 l2 -3 M33 87 l2 -3 M87 87 l2 -3 M91 87 l2 -3 M95 87 l2 -3" stroke="#ff7fa0" stroke-width="1.1" stroke-linecap="round" opacity=".8"/>'+
+   // はな・くち（ω）
+   '<path d="M57.5 82.5 Q60 80.5 62.5 82.5 Q60 86 57.5 82.5 Z" fill="#ff8aa6"/>'+
+   '<path class="mShut" d="M53.5 88 Q56.8 91.5 60 88 Q63.2 91.5 66.5 88" fill="none" stroke="#3a2340" stroke-width="2" stroke-linecap="round"/>'+
+   '<path class="mOpen" d="M55 88 Q60 87 65 88 Q64 95 60 95 Q56 95 55 88 Z" fill="#c4466a"/>'+
+   '<text class="zz" x="92" y="44" font-size="14" font-weight="700" fill="#9aa3ad">Z</text>'+
   '</g></svg>';
 }
 function makeRab(id,cls){var w=$(id);w.innerHTML=rabbitSVG();var r=w.firstChild;if(cls)r.classList.add(cls);return r}

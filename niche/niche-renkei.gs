@@ -13,7 +13,7 @@
  * Googleの中（スクリプト プロパティ）にしまいます。
  */
 const KEY = '__KEY__';
-const VERSION = 2;
+const VERSION = 3;
 const MAX_MSGS = 80;
 
 /* ===================== 入口 ===================== */
@@ -73,6 +73,7 @@ function route(req) {
       return { url: url };
     }
     case 'suggest': return suggest(req.context || '', req.skip || [], !!req.force);
+    case 'transcribe': return { text: transcribe(String(req.mime || 'audio/wav'), String(req.data || '')) };
     case 'eventAdd': addEvent(String(req.title || ''), req.date, req.time || '', 60); return {};
     case 'ai': return aiRun(String(req.text || ''), req.context || '', req.by || 'ボード');
     default: throw new Error('unknown action');
@@ -458,9 +459,19 @@ function aiRun(text, context, by) {
   });
   return { reply: o.reply + (done.length ? '\n（' + done.join('・') + '）' : ''), done: done };
 }
-function gemini(key, model, sys, promptText, schema) {
+function transcribe(mime, data) {
+  const key = prop('gemini_key'); if (!key) throw new Error('AIの鍵（Gemini APIキー）が設定されていません');
+  if (!data) throw new Error('音声がありません');
+  const o = gemini(key, prop('gemini_model') || 'gemini-3.6-flash',
+    '音声を日本語でそのまま文字起こしします。話した言葉だけを、句読点を付けて text に入れます。聞き取れないときは空文字。',
+    'この音声を文字にしてください。',
+    { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] },
+    [{ inline_data: { mime_type: mime, data: data } }]);
+  return String(o.text || '').trim();
+}
+function gemini(key, model, sys, promptText, schema, extraParts) {
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
-  const body = { systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: promptText }] }],
+  const body = { systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: (extraParts || []).concat([{ text: promptText }]) }],
     generationConfig: { temperature: 0.3, responseMimeType: 'application/json', responseSchema: schema } };
   let res;
   for (let i = 0; i < 3; i++) {
