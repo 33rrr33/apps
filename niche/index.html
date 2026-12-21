@@ -48,8 +48,47 @@
 
   /* 時計 */
   #clockCard{grid-area:clock}
-  #suggBox{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:.7em;border-top:1px solid var(--line);padding-top:.55em}
+  #suggBox{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:.5em}
   #suggBox .ttl button{margin-left:auto;background:none;border:0;color:var(--sub);cursor:pointer;font-size:1.1em;padding:0 .2em}
+  /* ぴょこ（うさぎのキャラクター） */
+  #pyoko{flex:1;min-height:0;display:flex;align-items:flex-end;gap:.4em;overflow:hidden;padding-top:.2em}
+  #pyoko .rabWrap{width:clamp(70px,13vmin,170px);flex:none;cursor:pointer;align-self:flex-end}
+  .rab{width:100%;height:auto;display:block;overflow:visible}
+  .rab .bob{animation:bob 3.2s ease-in-out infinite;transform-origin:60px 130px}
+  .rab .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+  .rab .earL{transform-origin:48px 42px;animation:earL 7s ease-in-out infinite}
+  .rab .earR{transform-origin:72px 42px;animation:earR 7s ease-in-out infinite}
+  .rab .mOpen{display:none}
+  .rab.talk .mOpen{display:inline;animation:talk .22s infinite alternate;transform-box:fill-box;transform-origin:center}
+  .rab.talk .mShut{display:none}
+  .rab .zz{display:none}
+  .rab.sleep .eyesOpen{display:none} .rab:not(.sleep) .eyesShut{display:none}
+  .rab.sleep .bob{animation:breathe 4s ease-in-out infinite}
+  .rab.sleep .zz{display:inline;animation:zz 3s ease-in-out infinite}
+  .rab.jump .bob{animation:jump .55s ease-out infinite}
+  .rab.hop .bob{animation:jump .55s ease-out 2}
+  @keyframes bob{50%{transform:translateY(-3px) rotate(-1deg)}}
+  @keyframes breathe{50%{transform:scale(1.02,.98)}}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+  @keyframes earL{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-12deg)}90%{transform:rotate(4deg)}}
+  @keyframes earR{0%,40%,100%{transform:rotate(0)}45%{transform:rotate(12deg)}50%{transform:rotate(-4deg)}}
+  @keyframes talk{from{transform:scaleY(.4)}to{transform:scaleY(1.1)}}
+  @keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px) scale(1.03,.97)}}
+  @keyframes zz{0%{opacity:0;transform:translate(0,4px)}50%{opacity:1}100%{opacity:0;transform:translate(6px,-8px)}}
+  #bubble{flex:1;min-width:0;position:relative;background:var(--accent-soft);border:2px solid var(--accent);border-radius:1.1em;padding:.55em .75em;margin-bottom:clamp(16px,3vmin,40px);
+    max-height:calc(100% - clamp(16px,3vmin,40px));overflow:auto;scrollbar-width:none}
+  #bubble:before{content:"";position:absolute;left:-.62em;bottom:.9em;border:.55em solid transparent;border-right-color:var(--accent);border-left:0}
+  #bubble .nm{font-size:.72em;color:var(--accent);font-weight:700;display:flex;align-items:center;gap:.4em}
+  #bubble .nm .pg{margin-left:auto;color:var(--sub);font-weight:400}
+  #bubble .nm button{background:none;border:0;color:var(--sub);cursor:pointer;padding:0 .15em;font-size:1em}
+  #bTxt{font-size:1.05em;line-height:1.5;margin:.15em 0 .1em;min-height:1.5em;font-family:"M PLUS Rounded 1c","Yu Gothic UI",sans-serif;font-weight:700}
+  #bBtns{display:flex;gap:.3em;flex-wrap:wrap;margin-top:.3em}
+  #bBtns:empty{display:none}
+  .aiA.rab-say{display:flex;gap:.5em;align-items:flex-start;background:none;padding:0}
+  .aiA.rab-say .av{width:2.6em;flex:none}
+  .aiA.rab-say .tx{background:var(--panel2);border-radius:1em;border-top-left-radius:.3em;padding:.5em .8em;white-space:pre-wrap;line-height:1.55}
+  #nRab{width:clamp(80px,16vmin,200px);opacity:.45;margin-bottom:1vmin}
+  #alRab{width:clamp(90px,20vmin,260px)}
   .sg{display:flex;align-items:center;gap:.5em;background:var(--accent-soft);border-radius:calc(var(--r)*.6);padding:.4em .55em;margin-bottom:.35em}
   .sg .i{font-size:1.3em;flex:none}
   .sg .t{flex:1;min-width:0;line-height:1.4;font-size:.95em}
@@ -221,7 +260,14 @@
     <div id="holiday"></div>
     <div id="time"></div>
     <div class="gRow"><span class="gLbl">🗑 きょう</span><span id="gToday"></span><span class="gLbl" style="margin-left:.4em">あした</span><span id="gTmr"></span></div>
-    <div id="suggBox"><p class="ttl">💡 AIからの提案<button id="suggRe" title="もう一度考える">↻</button></p><div class="scroll" id="sugg"></div></div>
+    <div id="suggBox"><div id="pyoko">
+      <div class="rabWrap" id="rabMain" title="ぴょこ"></div>
+      <div id="bubble">
+        <div class="nm">ぴょこ<span class="pg" id="bPg"></span><button id="suggX" title="この話はもういい">✕</button><button id="suggRe" title="もう一度考える">↻</button></div>
+        <div id="bTxt"></div>
+        <div id="bBtns"></div>
+      </div>
+    </div><div id="sugg" hidden></div></div>
   </section>
 
   <section class="card" id="weatherCard">
@@ -284,12 +330,12 @@
     <button class="tile" id="bathTile"><span class="ic">🛁</span><span class="tx"><span class="a" style="display:block">お風呂</span><span class="b" style="display:block">お湯はり</span></span></button>
     <button class="tile" id="solarTile"><span class="ic">☀️</span><span class="tx"><span class="a" style="display:block">太陽光</span><span class="b" style="display:block" id="solarSub">発電を見る</span></span></button>
     <button class="tile" id="videoTile"><span class="ic">📹</span><span class="tx"><span class="a" style="display:block">ビデオ通話</span><span class="b" style="display:block">iPhoneとつなぐ</span></span></button>
-    <button class="tile" id="aiTile"><span class="ic">✨</span><span class="tx"><span class="a" style="display:block">AIに聞く</span><span class="b" style="display:block">声でもOK</span></span></button>
+    <button class="tile" id="aiTile"><span class="ic">🐰</span><span class="tx"><span class="a" style="display:block">ぴょこに聞く</span><span class="b" style="display:block">声でもOK</span></span></button>
   </div>
 </div>
 
-<div id="night"><div id="nTime"></div><div id="nSub">夜モード　画面をさわると5分だけ明るくなります</div></div>
-<div id="alarm"><div id="alTime"></div><div id="alTitle"></div><button id="alStop">とめる</button></div>
+<div id="night"><div id="nRab"></div><div id="nTime"></div><div id="nSub">夜モード　画面をさわると5分だけ明るくなります</div></div>
+<div id="alarm"><div id="alRab"></div><div id="alTime"></div><div id="alTitle"></div><button id="alStop">とめる</button></div>
 
 <!-- LINEメッセージをタップしたとき -->
 <div class="modal" id="sheet"><div class="box">
@@ -304,15 +350,14 @@
 
 <!-- AI -->
 <div class="modal" id="aiBox"><div class="box">
-  <h2>✨ AIに聞く <button class="btn sub" id="aiClose">とじる</button></h2>
-  <div id="aiLog"><div class="aiA">なんでも聞いてください。
-例）「今日の予定と天気をまとめて」「夜9時にゴミ出しのアラーム」「土曜10時に歯医者を予定に入れて」「牛乳をメモして」</div></div>
+  <h2>🐰 ぴょこに聞く <button class="btn sub" id="aiClose">とじる</button></h2>
+  <div id="aiLog"></div>
   <form class="send" id="aiForm" autocomplete="off">
     <button class="iconbtn" type="button" id="aiMic" title="声で話す">🎤</button>
     <input class="in" id="aiIn" placeholder="ここに入力、または🎤で話す">
     <button class="btn" type="submit">送る</button>
   </form>
-  <p class="note"><label><input type="checkbox" id="aiSpeak"> 答えを読み上げる</label></p>
+  <p class="note"><label><input type="checkbox" id="aiSpeak"> ぴょこの声で読み上げる</label></p>
 </div></div>
 
 <!-- 設定 -->
@@ -608,6 +653,7 @@ function renderWeather(j,stale){
   for(var m=start;m<Math.min(start+12,h.time.length);m++)maxP=Math.max(maxP,h.precipitation_probability[m]||0);
   $("hours").innerHTML=html;
   $("umb").textContent=maxP>=50?"☂ かさを持っていこう（"+maxP+"%）":maxP>=30?"🌂 おりたたみ傘があると安心（"+maxP+"%）":"";
+  setTimeout(renderSugg,100);
   $("tmr").textContent="あした："+wc(dl.weather_code[1])[0]+" "+wc(dl.weather_code[1])[1]+"　"+Math.round(dl.temperature_2m_max[1])+"℃ / "+Math.round(dl.temperature_2m_min[1])+"℃　降水 "+pmax(1)+"%";
   weatherSummary=S.place.name+" いま"+w[1]+" "+Math.round(c.temperature_2m)+"℃、きょう最高"+Math.round(dl.temperature_2m_max[0])+"℃ 最低"+Math.round(dl.temperature_2m_min[0])+"℃ 降水"+pmax(0)+"%、この先12時間の最大降水確率"+maxP+"%";
 }
@@ -830,15 +876,21 @@ function openAi(){$("aiBox").classList.add("on");$("aiSpeak").checked=!!S.aiSpea
 $("btnAi").addEventListener("click",openAi);$("aiTile").addEventListener("click",openAi);
 $("aiClose").addEventListener("click",function(){$("aiBox").classList.remove("on")});
 $("aiSpeak").addEventListener("change",function(){S.aiSpeak=$("aiSpeak").checked;save()});
-function aiLog(cls,t){var e=document.createElement("div");e.className=cls;e.textContent=t;$("aiLog").appendChild(e);$("aiLog").scrollTop=1e9;return e}
+function aiLog(cls,t){
+  var e=document.createElement("div");e.className=cls;
+  if(cls==="aiA"){e.className="aiA rab-say";e.innerHTML='<div class="av">'+rabbitSVG()+'</div><div class="tx"></div>';e.querySelector(".tx").textContent=t;
+    Object.defineProperty(e,"textContent",{set:function(v){e.querySelector(".tx").textContent=v},get:function(){return e.querySelector(".tx").textContent}})}
+  else e.textContent=t;
+  $("aiLog").appendChild(e);$("aiLog").scrollTop=1e9;return e}
+aiLog("aiA","ぴょこやで🐰 なんでも聞いてな！\n例）「きょうの予定と天気まとめて」「夜9時にゴミ出しのアラーム」「土曜10時に歯医者を予定に入れて」「牛乳メモして」");
 function aiAsk(t,hideQ){
-  if(!gasOn()||!cfg("ai")){aiLog("aiA","AIを使うには、⚙ 設定 →「つなぐ」の①③をしてください。");return}
+  if(!gasOn()||!cfg("ai")){aiLog("aiA","ぴょこと話すには、⚙ 設定 →「つなぐ」の①③をしてな！");return}
   if(!hideQ)aiLog("aiQ",t);else aiLog("aiQ","（LINEメッセージを予定・アラームに）");
-  var w=aiLog("aiA","考えています…");
+  var w=aiLog("aiA","うーん、ちょっとまってな…🤔");
   var ctx="ボードの天気："+weatherSummary;
   gas("ai",{text:t,context:ctx,by:me()},90000).then(function(j){
     w.textContent=j.reply;pullState(true);if((j.done||[]).some(function(x){return/カレンダー/.test(x)}))setTimeout(pullCal,1500);
-    if(S.aiSpeak&&window.speechSynthesis){var u=new SpeechSynthesisUtterance(j.reply.replace(/[（(][^）)]*[）)]/g,""));u.lang="ja-JP";speechSynthesis.cancel();speechSynthesis.speak(u)}
+    if(S.aiSpeak&&window.speechSynthesis){var u=new SpeechSynthesisUtterance(j.reply.replace(/[（(][^）)]*[）)]/g,""));u.lang="ja-JP";u.pitch=1.7;u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}
   },function(e){w.textContent="⚠ "+e.message});
 }
 $("aiForm").addEventListener("submit",function(e){e.preventDefault();var v=$("aiIn").value.trim();if(!v)return;$("aiIn").value="";aiAsk(v)});
@@ -1038,19 +1090,71 @@ var sugg=[],suggAt=0,suggBusy=false,skip=[];
 try{var sc0=JSON.parse(lsGet(LS_SUGG,"null"));if(sc0){sugg=sc0.list||[];suggAt=sc0.at||0}}catch(e){}
 try{skip=JSON.parse(lsGet(LS_SKIP,"[]"))}catch(e){}
 var GO={memo:"📝 メモする",reminder:"⏰ アラーム",event:"📅 予定に入れる",line:"💬 LINEで送る"};
-function renderSugg(){
-  var box=$("sugg");
-  if(!gasOn()||!cfg("ai")){box.innerHTML='<div class="muted" style="line-height:1.6">AIをつなぐと、予定・天気・LINE・ごみの日を見て、AIが気づいたことを提案します。</div>';return}
-  var L=sugg.filter(function(x){return skip.indexOf(x.text)<0});
-  if(suggBusy&&!L.length){box.innerHTML='<div class="muted">考えています…</div>';return}
-  if(!L.length){box.innerHTML='<div class="muted">いまは特に提案はありません'+(suggAt?"（"+hm(new Date(suggAt))+" 確認）":"")+"</div>";return}
-  box.innerHTML=L.map(function(x,i){
-    var a=x.action||{},go=GO[a.type];
-    return'<div class="sg"><span class="i">'+esc(x.icon||"💡")+'</span><span class="t">'+esc(x.text)+"</span>"+
-      (go?'<button class="go" data-go="'+i+'">'+go+"</button>":"")+'<button class="x" data-x="'+i+'" title="けす">✕</button></div>';
-  }).join("");
-  box._list=L;
+/* うさぎの「ぴょこ」（オリジナルのキャラクター） */
+function rabbitSVG(){
+  return '<svg class="rab" viewBox="0 0 120 140" aria-hidden="true"><g class="bob">'+
+   '<ellipse cx="60" cy="134" rx="30" ry="4" fill="#000" opacity=".18"/>'+
+   '<g class="earL"><path d="M44 46 C30 30 30 4 40 2 C50 0 54 26 52 44 Z" fill="#fffaf4" stroke="#e9d6c8" stroke-width="2"/><path d="M45 40 C37 28 37 10 41 8 C46 7 48 26 48 38 Z" fill="#ffb7c8"/></g>'+
+   '<g class="earR"><path d="M76 46 C90 30 90 4 80 2 C70 0 66 26 68 44 Z" fill="#fffaf4" stroke="#e9d6c8" stroke-width="2"/><path d="M75 40 C83 28 83 10 79 8 C74 7 72 26 72 38 Z" fill="#ffb7c8"/></g>'+
+   '<ellipse cx="60" cy="116" rx="27" ry="19" fill="#fffaf4" stroke="#e9d6c8" stroke-width="2"/>'+
+   '<ellipse cx="47" cy="124" rx="8" ry="6" fill="#fffaf4" stroke="#e9d6c8" stroke-width="2"/><ellipse cx="73" cy="124" rx="8" ry="6" fill="#fffaf4" stroke="#e9d6c8" stroke-width="2"/>'+
+   '<ellipse cx="60" cy="72" rx="40" ry="34" fill="#fffaf4" stroke="#e9d6c8" stroke-width="2"/>'+
+   '<path d="M38 44 Q60 34 82 44" fill="none" stroke="#f0a24a" stroke-width="3" stroke-linecap="round" opacity=".0"/>'+
+   '<g class="eyesOpen">'+
+    '<g class="eye"><ellipse cx="45" cy="72" rx="7.5" ry="9.5" fill="#3b2740"/><ellipse cx="45" cy="76" rx="5" ry="4" fill="#7a4f8a" opacity=".7"/><circle cx="42.5" cy="68" r="3" fill="#fff"/><circle cx="47.5" cy="77" r="1.4" fill="#fff"/></g>'+
+    '<g class="eye"><ellipse cx="75" cy="72" rx="7.5" ry="9.5" fill="#3b2740"/><ellipse cx="75" cy="76" rx="5" ry="4" fill="#7a4f8a" opacity=".7"/><circle cx="72.5" cy="68" r="3" fill="#fff"/><circle cx="77.5" cy="77" r="1.4" fill="#fff"/></g>'+
+   '</g>'+
+   '<g class="eyesShut" fill="none" stroke="#3b2740" stroke-width="2.6" stroke-linecap="round"><path d="M38 73 Q45 79 52 73"/><path d="M68 73 Q75 79 82 73"/></g>'+
+   '<ellipse cx="33" cy="85" rx="7" ry="4.2" fill="#ff9fb5" opacity=".55"/><ellipse cx="87" cy="85" rx="7" ry="4.2" fill="#ff9fb5" opacity=".55"/>'+
+   '<path d="M57 82 Q60 80 63 82 Q60 86 57 82 Z" fill="#ff8fa8"/>'+
+   '<path class="mShut" d="M54 88 Q57 91 60 88 Q63 91 66 88" fill="none" stroke="#3b2740" stroke-width="2" stroke-linecap="round"/>'+
+   '<ellipse class="mOpen" cx="60" cy="90" rx="4" ry="3.6" fill="#a8455e"/>'+
+   '<text class="zz" x="88" y="40" font-size="14" font-weight="700" fill="#9aa3ad">Z</text>'+
+  '</g></svg>';
 }
+function makeRab(id,cls){var w=$(id);w.innerHTML=rabbitSVG();var r=w.firstChild;if(cls)r.classList.add(cls);return r}
+var rabMain=makeRab("rabMain");makeRab("nRab","sleep");makeRab("alRab","jump");
+var sayTimer=null,talkTimer=null;
+function rabSay(text){
+  var el=$("bTxt");clearInterval(sayTimer);clearTimeout(talkTimer);
+  if(el._full===text){return}
+  el._full=text;el.textContent="";rabMain.classList.add("talk");
+  var i=0,chars=Array.from(text);
+  sayTimer=setInterval(function(){i++;el.textContent=chars.slice(0,i).join("");if(i>=chars.length){clearInterval(sayTimer);talkTimer=setTimeout(function(){rabMain.classList.remove("talk")},250)}},55);
+}
+function rabHop(){rabMain.classList.remove("hop");void rabMain.getBBox();rabMain.classList.add("hop");setTimeout(function(){rabMain.classList.remove("hop")},1200)}
+// AIの提案がないときの、ぴょこのひとこと（ボードの中の情報から）
+function idleLine(){
+  var d=new Date(),h=d.getHours(),t=new Date(d.getTime()+864e5),gT=garbageOn(d),gM=garbageOn(t),lines=[];
+  var nx=null,now=Date.now();calEvents.forEach(function(e){if(!e.allDay&&e.start>now&&!nx)nx=e});
+  if(gT.length&&h<10)lines.push("きょうは「"+gT.map(function(g){return g.name}).join("・")+"」の日やで！出しわすれんといてな🗑");
+  if(gM.length&&h>=18)lines.push("あしたは「"+gM.map(function(g){return g.name}).join("・")+"」の日やで。今夜のうちにまとめとこ🗑");
+  if(nx&&nx.start-now<3*36e5)lines.push(hm(new Date(nx.start))+"から「"+nx.title+"」やで。じゅんびはOK？");
+  if($("umb").textContent)lines.push("かさ、わすれんといてな☂");
+  if(h>=5&&h<10)lines.push("おはよう！きょうもいっしょにがんばろな🐰");
+  else if(h>=10&&h<17)lines.push("ぴょこはここで見守ってるで。なんでも聞いてな");
+  else if(h>=17&&h<22)lines.push("おかえり〜！きょうもおつかれさま🍵");
+  else lines.push("そろそろおやすみの時間やで。あったかくして寝てな🌙");
+  if(!gasOn())lines.push("⚙ の「つなぐ」をしてくれたら、LINEや予定を見て、ぴょこがいろいろ提案するで！");
+  return lines;
+}
+var bIdx=0,bList=[];
+function renderSugg(){
+  var L=sugg.filter(function(x){return skip.indexOf(x.text)<0});
+  bList=L.length?L.map(function(x){return{ai:x}}):idleLine().map(function(t){return{text:t}});
+  if(suggBusy&&!L.length)bList=[{text:"ちょっとまってな、いま考えてるで…🤔"}];
+  if(bIdx>=bList.length)bIdx=0;
+  showBubble();
+}
+function showBubble(){
+  var it=bList[bIdx]||{text:""},a=it.ai&&it.ai.action||{},go=it.ai&&GO[a.type];
+  $("bPg").textContent=bList.length>1?(bIdx+1)+"/"+bList.length:"";
+  $("suggX").style.display=it.ai?"":"none";
+  $("bBtns").innerHTML=go?'<button class="btn" data-go="1" style="padding:.25em .9em;font-size:.85em">'+go+"</button>":"";
+  rabSay(it.ai?(it.ai.icon?it.ai.icon+" ":"")+it.ai.text:it.text);
+}
+setInterval(function(){if(bList.length>1&&!document.querySelector(".modal.on")){bIdx=(bIdx+1)%bList.length;showBubble()}},15000);
+$("rabMain").addEventListener("click",function(){rabHop();if(bList.length>1){bIdx=(bIdx+1)%bList.length;showBubble()}else{$("bTxt")._full="";showBubble()}});
 function boardCtx(){return "ボードの天気："+weatherSummary}
 function loadSugg(force){
   if(!gasOn()||!cfg("ai")||suggBusy){renderSugg();return}
@@ -1060,11 +1164,11 @@ function loadSugg(force){
   },function(e){if(force)toast("⚠ 提案："+e.message)}).then(function(){suggBusy=false;renderSugg()});
 }
 function skipIt(t){skip.push(t);skip=skip.slice(-40);lsSet(LS_SKIP,JSON.stringify(skip));renderSugg()}
-$("sugg").addEventListener("click",function(e){
-  var L=$("sugg")._list||[],t=e.target;
-  if(t.dataset.x!==undefined){skipIt(L[+t.dataset.x].text);return}
-  if(t.dataset.go===undefined)return;
-  var x=L[+t.dataset.go],a=x.action||{},p;
+$("suggX").addEventListener("click",function(){var it=bList[bIdx];if(it&&it.ai)skipIt(it.ai.text)});
+$("bBtns").addEventListener("click",function(e){
+  var t=e.target;if(t.dataset.go===undefined)return;
+  var it=bList[bIdx];if(!it||!it.ai)return;
+  var x=it.ai,a=x.action||{},p;
   if(a.type==="memo")p=act("memoAdd",{text:a.text||x.text,by:"AIの提案"},"メモしました");
   else if(a.type==="line")p=act("say",{text:a.text||x.text},"LINEに送りました");
   else if(a.type==="reminder"){
@@ -1073,7 +1177,7 @@ $("sugg").addEventListener("click",function(e){
     p=act("remAdd",{title:a.text||x.text,at:at,repeat:"none",line:true,by:"AIの提案"},"アラームを入れました（"+hm(new Date(at))+"）");
   }
   else if(a.type==="event")p=gas("eventAdd",{title:a.text||x.text,date:a.date,time:a.time}).then(function(){toast("カレンダーに入れました");pullCal()},function(e){toast("⚠ "+e.message);throw e});
-  if(p)p.then(function(){skipIt(x.text)},function(){});
+  if(p)p.then(function(){rabHop();skipIt(x.text)},function(){});
 });
 $("suggRe").addEventListener("click",function(){loadSugg(true)});
 // 新しいLINEが来たら（20分に1回まで）考え直す
@@ -1087,7 +1191,7 @@ setInterval(tick,1000);
 loadWeather();setInterval(loadWeather,30*60000);
 pullState(true);pullCal();pullRoom();
 setInterval(function(){if(document.visibilityState==="visible")pullState(false)},15000);
-setInterval(pullCal,5*60000);setInterval(pullRoom,10*60000);
+setInterval(pullCal,5*60000);setInterval(pullRoom,10*60000);setInterval(renderSugg,10*60000);
 setTimeout(function(){loadSugg(Date.now()-suggAt>60*60000)},4000); // 起動して少ししてから
 setInterval(function(){if(!inNight(new Date()))loadSugg(true)},2*3600000); // 2時間ごと（夜はお休み）
 wake();
