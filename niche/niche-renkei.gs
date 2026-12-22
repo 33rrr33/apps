@@ -13,7 +13,7 @@
  * Googleの中（スクリプト プロパティ）にしまいます。
  */
 const KEY = '__KEY__';
-const VERSION = 6;
+const VERSION = 7;
 const MAX_MSGS = 80;
 
 /* ===================== 入口 ===================== */
@@ -523,6 +523,16 @@ function suggest(context, skip, force) {
 /* ===== 朝のまとめ（毎朝 6:50 にLINEへ） ===== */
 // 何も設定していなければ 6:50。⚙で時刻を変えたり、オフにしたりできる
 function morningTime() { const t = prop('morning'); return t === 'off' ? '' : (t || '06:50'); }
+// 項目（絵文字で始まる行）の前に1行あける
+function spaced(t) {
+  const lines = String(t).replace(/\r/g, '').split('\n').filter(function (x) { return x.trim() !== ''; });
+  const out = [];
+  lines.forEach(function (x, i) {
+    if (i > 0 && !/^\s*[・\-•]/.test(x)) out.push('');
+    out.push(x);
+  });
+  return out.join('\n');
+}
 function morningCheck() {
   const t = morningTime(); if (!t || !prop('line_token')) return;
   const now = new Date(), hm = fmt(now, 'HH:mm'), day = fmt(now, 'yyyy-MM-dd');
@@ -538,7 +548,7 @@ function morningText() {
   const todays = evs.map(function (e) { return (isStar(e) ? '★' : '') + (e.allDay ? '終日' : fmt(new Date(e.start), 'H:mm')) + ' ' + e.title + (e.where ? '＠' + e.where : '') + '［' + e.cal + '］'; });
   const memos = d.memos.filter(function (m) { return !m.done; }).map(function (m) { return m.text; });
   const rems = d.rems.filter(function (r) { return r.at - Date.now() < 864e5; }).map(function (r) { return fmt(new Date(r.at), 'H:mm') + ' ' + r.title; });
-  const head = '☀️ おはようございます　' + fmt(new Date(), 'M/d(E)') + '\n';
+  const head = '☀️ おはようございます　' + fmt(new Date(), 'M/d(E)') + '\n\n';
   const data = [
     'きょうの予定（★は夫婦2人のカレンダー）：' + (todays.join(' / ') || 'なし'),
     'まだ済んでいないメモ：' + (memos.join(' / ') || 'なし'),
@@ -555,11 +565,11 @@ function morningText() {
         '🛒 買うもの（メモのうち買い物。「・」でつなぐ）',
         '⏰ アラーム',
         '🌤 天気とごみ（1行。傘がいるなら書く）',
-        '最後に短いひとこと（1行）。データにないことは書かない。'
+        '最後に短いひとこと（1行）。データにないことは書かない。項目と項目のあいだは1行あける。'
       ].join('\n');
       const o = gemini(prop('gemini_key'), prop('gemini_model') || 'gemini-3.6-flash', sys, data,
         { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] });
-      if (o.text) return head + o.text;
+      if (o.text) return head + spaced(o.text);
     } catch (e) { console.error(e); }
   }
   // AIが使えないときは、そのまま並べる
@@ -568,7 +578,7 @@ function morningText() {
     memos.length ? '📝 メモ\n' + memos.map(function (x) { return '・' + x; }).join('\n') : '',
     rems.length ? '⏰ ' + rems.join(' / ') : '',
     garbageText()
-  ].filter(String).join('\n');
+  ].filter(String).join('\n\n');
 }
 function addMin(hm, m) { const p = hm.split(':'); const x = (+p[0]) * 60 + (+p[1]) + m; return ('0' + Math.floor(x / 60) % 24).slice(-2) + ':' + ('0' + x % 60).slice(-2); }
 
