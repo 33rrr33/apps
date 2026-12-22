@@ -52,7 +52,7 @@
   #clockCard{grid-area:clock;flex-direction:row;align-items:center;gap:.6em;padding-top:clamp(4px,.8vmin,10px);padding-bottom:clamp(4px,.8vmin,10px)}
   #clockLine{flex:1;min-width:0;display:flex;align-items:center;gap:.22em;white-space:nowrap;font-size:100px;line-height:1;overflow:hidden}
   #dateBox{display:flex;flex-direction:column;justify-content:center;flex:none}
-  #pyokoCard{flex:none;flex-shrink:0;overflow:visible}
+  #pyokoCard{display:none}
   #suggBox{flex:1;min-height:0;display:flex;flex-direction:column}
   #suggBox .ttl button{margin-left:auto;background:none;border:0;color:var(--sub);cursor:pointer;font-size:1.1em;padding:0 .2em}
   #bubble{flex:1;min-width:0;position:relative;background:var(--accent-soft);border:2px solid var(--accent);border-radius:1.1em;padding:.55em .75em;cursor:pointer;
@@ -76,7 +76,14 @@
   #tools{display:flex;flex-direction:column;gap:.35em;opacity:.45;flex:none}
   #tools:hover{opacity:1}
   .gRow{display:flex;align-items:center;gap:.4em;margin-top:.3em;flex-wrap:wrap}
-  .gLbl{color:var(--sub);font-size:.85em;white-space:nowrap}
+  #garbageCard{flex:none}
+  .gGrid{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+  .gDay{background:var(--panel2);border-radius:.8em;padding:.4em .6em .55em;min-width:0}
+  .gDay.first{outline:2px solid var(--accent)}
+  .gLbl{color:var(--sub);font-size:.85em;white-space:nowrap;font-weight:700;margin-bottom:.25em}
+  .gChips{display:flex;flex-wrap:wrap;gap:.3em}
+  .gChips .chip{font-size:1.45em;padding:.1em .6em;line-height:1.3}
+  .gChips .chip.none{font-size:1.2em}
   .chip{padding:.12em .65em;border-radius:999px;font-weight:700;font-size:.92em;color:#fff}
   .chip.none{background:var(--panel2);color:var(--faint);font-weight:400}
 
@@ -296,8 +303,15 @@
       </div>
       <div id="umb"></div>
       <div id="tmr"></div>
-      <div class="gRow"><span class="gLbl">🗑 きょう</span><span id="gToday"></span><span class="gLbl" style="margin-left:.4em">あした</span><span id="gTmr"></span></div>
       <div id="hours"></div>
+    </section>
+
+    <section class="card" id="garbageCard">
+      <p class="ttl">🗑 ゴミ出し</p>
+      <div class="gGrid">
+        <div class="gDay"><div class="gLbl" id="gLbl0"></div><div class="gChips" id="gToday"></div></div>
+        <div class="gDay"><div class="gLbl" id="gLbl1"></div><div class="gChips" id="gTmr"></div></div>
+      </div>
     </section>
 
     <section class="card" id="memoCard">
@@ -629,7 +643,7 @@ function tick(){
     $("holiday").style.color=HOL[key]?"var(--red)":"var(--sub)";
     renderGarbage();fitClock();
   }
-  if(d.getSeconds()===0){renderCal();renderRems();fitClock()}
+  if(d.getSeconds()===0){renderCal();renderRems();fitClock();renderGarbage()}
   checkNight(d);checkAlarms(d);
 }
 
@@ -686,7 +700,16 @@ function chips(list){
   if(!list.length)return'<span class="chip none">なし</span>';
   return list.map(function(g){return'<span class="chip" style="background:'+g.color+'">'+esc(g.name)+"</span>"}).join(" ");
 }
-function renderGarbage(){var d=new Date(),t=new Date(d);t.setDate(d.getDate()+1);$("gToday").innerHTML=chips(garbageOn(d));$("gTmr").innerHTML=chips(garbageOn(t))}
+// ゴミ出し：朝9時を過ぎたら、次の日の分からを表示
+function renderGarbage(){
+  var now=new Date(),d=new Date(now),shift=now.getHours()>=9?1:0;d.setDate(d.getDate()+shift);
+  var t=new Date(d);t.setDate(d.getDate()+1);
+  var nm=["きょう","あした","あさって"];
+  function lbl(x,i){return nm[shift+i]+"　"+(x.getMonth()+1)+"/"+x.getDate()+"（"+DOW[x.getDay()]+"）"}
+  $("gLbl0").textContent=lbl(d,0);$("gLbl1").textContent=lbl(t,1);
+  $("gToday").innerHTML=chips(garbageOn(d));$("gTmr").innerHTML=chips(garbageOn(t));
+  $("gToday").parentNode.classList.toggle("first",garbageOn(d).length>0);
+}
 
 /* ---------- LINE ---------- */
 var seen=+lsGet(LS_SEEN,"0"),curMsg=null;
@@ -1261,6 +1284,7 @@ setInterval(function(){if(bList.length>1&&!document.querySelector(".modal.on")){
 $("bubble").addEventListener("click",function(ev){if(ev.target.closest("button"))return;if(bList.length>1){bIdx=(bIdx+1)%bList.length;showBubble()}else{$("bTxt")._full="";showBubble()}});
 function boardCtx(){return "ボードの天気："+weatherSummary}
 function loadSugg(force){
+  return; // 「AIのひとこと」は使わない
   if(!gasOn()||!cfg("ai")||suggBusy){renderSugg();return}
   suggBusy=true;renderSugg();
   gas("suggest",{context:boardCtx(),skip:skip,force:!!force},90000).then(function(j){
