@@ -31,7 +31,7 @@
   button,input,select,textarea{font:inherit;color:inherit}
   #board{position:absolute;inset:0;padding:var(--gap);display:grid;gap:var(--gap);
     grid-template-columns:1.12fr 1fr .95fr;grid-template-rows:auto 1fr;
-    grid-template-areas:"clock line side" "today line side";transition:transform 1s}
+    grid-template-areas:"clock clock clock" "today line side";transition:transform 1s}
   #side{grid-area:side;display:flex;flex-direction:column;gap:var(--gap);min-height:0;min-width:0}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
     padding:clamp(8px,1.6vmin,20px);overflow:hidden;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
@@ -49,8 +49,10 @@
     display:grid;place-items:center;cursor:pointer;font-size:1em;padding:0;flex:none}
 
   /* 時計 */
-  #clockCard{grid-area:clock;padding-bottom:clamp(4px,1vmin,12px)}
-  #pyokoCard{flex:none;height:clamp(120px,24vh,260px);padding-bottom:0}
+  #clockCard{grid-area:clock;flex-direction:row;align-items:center;gap:.6em;padding-top:clamp(4px,.8vmin,10px);padding-bottom:clamp(4px,.8vmin,10px)}
+  #clockLine{flex:1;min-width:0;display:flex;align-items:center;gap:.22em;white-space:nowrap;font-size:100px;line-height:1;overflow:hidden}
+  #dateBox{display:flex;flex-direction:column;justify-content:center;flex:none}
+  #pyokoCard{flex:none;height:clamp(120px,22vh,250px);padding-bottom:0}
   #suggBox{flex:1;min-height:0;display:flex;flex-direction:column}
   #suggBox .ttl button{margin-left:auto;background:none;border:0;color:var(--sub);cursor:pointer;font-size:1.1em;padding:0 .2em}
   /* ぴょこ（うさぎのキャラクター） */
@@ -97,13 +99,12 @@
   .sg .t{flex:1;min-width:0;line-height:1.4;font-size:.95em}
   .sg .go{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:.25em .7em;font-weight:700;cursor:pointer;font-size:.8em;white-space:nowrap;flex:none}
   .sg .x{background:none;border:0;color:var(--faint);cursor:pointer;flex:none;padding:0 .1em}
-  #dateRow{display:flex;align-items:baseline;gap:.7em;flex-wrap:wrap;padding-right:7.5em}
-  #date{font-size:2.1em;font-weight:700}
+  #date{font-size:.4em;font-weight:700;letter-spacing:-.01em}
   #date .sun{color:var(--red)} #date .sat{color:var(--blue)}
-  #holiday{font-weight:700;font-size:1.05em}
-  #time{font-size:clamp(56px,min(20vmin,8.6vw),330px);white-space:nowrap;font-weight:700;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:.02em 0 0}
+  #holiday{font-weight:700;font-size:.17em;margin-bottom:.15em;min-height:1.2em}
+  #time{flex:none;white-space:nowrap;font-weight:700;line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-left:auto}
   #time .sec{font-size:.25em;color:var(--sub);margin-left:.12em;letter-spacing:0}
-  #tools{position:absolute;top:clamp(6px,1.2vmin,14px);right:clamp(6px,1.2vmin,14px);display:flex;gap:.35em;opacity:.45}
+  #tools{display:flex;flex-direction:column;gap:.35em;opacity:.45;flex:none}
   #tools:hover{opacity:1}
   .gRow{display:flex;align-items:center;gap:.4em;margin-top:.3em;flex-wrap:wrap}
   .gLbl{color:var(--sub);font-size:.85em;white-space:nowrap}
@@ -174,7 +175,7 @@
   #nextEv:empty{display:none}
 
   /* メモ・アラーム */
-  #memoCard{flex:1}
+  #memoCard{flex:1;min-height:7.5em}
   .tabs{display:flex;gap:.3em;margin-bottom:.45em;flex:none}
   .tab{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:.25em;text-align:center;cursor:pointer;font-size:.85em;font-weight:700;color:var(--sub)}
   .tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -270,7 +271,7 @@
     #board{position:static;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 20px)}
     #clockCard{order:1} #calCard{order:2;max-height:75vh} #side{order:3} #lineCard{order:4;height:70vh}
     #pyokoCard{height:auto;min-height:150px} #memoCard{max-height:70vh}
-    #time{font-size:84px} #dateRow{padding-right:7em} #date{font-size:1.5em}
+    #clockLine{flex-direction:column;align-items:flex-start;gap:0} #time{margin-left:0} #date{font-size:.32em} #holiday{font-size:.14em}
     #tools{opacity:1}
   }
 </style>
@@ -278,13 +279,15 @@
 <body>
 <div id="board">
   <section class="card" id="clockCard">
+    <div id="clockLine">
+      <div id="dateBox"><div id="holiday"></div><div id="date"></div></div>
+      <div id="time"></div>
+    </div>
     <div id="tools">
       <button class="iconbtn" id="btnAi" title="ぴょこに聞く">🐰</button>
       <button class="iconbtn" id="btnFull" title="全画面">⛶</button>
       <button class="iconbtn" id="btnSet" title="設定">⚙</button>
     </div>
-    <div id="dateRow"><div id="date"></div><div id="holiday"></div></div>
-    <div id="time"></div>
   </section>
 
   <section class="card" id="calCard">
@@ -631,6 +634,20 @@ function act(action,data,okMsg){
 
 /* ---------- 時計 ---------- */
 var lastDay="";
+/* 年月日と時刻が横幅いっぱいになるよう文字の大きさを合わせる */
+function fitClock(){
+  var el=$("clockLine");if(!el)return;
+  var portrait=matchMedia("(max-width:760px),(orientation:portrait)").matches;
+  el.style.fontSize="100px";
+  var t=$("time"),need;
+  if(portrait){need=Math.max(t.scrollWidth,$("dateBox").scrollWidth)}
+  else{need=$("dateBox").scrollWidth+t.scrollWidth+el.clientWidth*0+parseFloat(getComputedStyle(el).columnGap||0)+40}
+  var fs=100*el.clientWidth/need;
+  var cap=portrait?150:Math.min(innerHeight*0.22,380);
+  el.style.fontSize=Math.max(30,Math.min(fs,cap))+"px";
+}
+addEventListener("resize",function(){clearTimeout(fitClock.t);fitClock.t=setTimeout(fitClock,150)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitClock);
 function tick(){
   var d=new Date();
   $("time").innerHTML=d.getHours()+":"+pad(d.getMinutes())+'<span class="sec">'+pad(d.getSeconds())+"</span>";
@@ -639,12 +656,12 @@ function tick(){
   if(key!==lastDay){
     lastDay=key;
     var w=d.getDay(),cls=w===0||HOL[key]?"sun":(w===6?"sat":"");
-    $("date").innerHTML=(d.getMonth()+1)+"月"+d.getDate()+'日<span class="'+cls+'">（'+DOW[w]+"）</span>";
+    $("date").innerHTML=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+'日<span class="'+cls+'">（'+DOW[w]+"）</span>";
     $("holiday").textContent=HOL[key]||("令和"+(d.getFullYear()-2018)+"年");
     $("holiday").style.color=HOL[key]?"var(--red)":"var(--sub)";
-    renderGarbage();
+    renderGarbage();fitClock();
   }
-  if(d.getSeconds()===0){renderCal();renderRems()}
+  if(d.getSeconds()===0){renderCal();renderRems();fitClock()}
   checkNight(d);checkAlarms(d);
 }
 
