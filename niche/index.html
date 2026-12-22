@@ -94,14 +94,12 @@
   #wIcon{font-size:2.6em;line-height:1}
   #wTemp{font-size:2.1em;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
   #wTemp small{font-size:.42em;color:var(--sub)}
-  #wHL{color:var(--sub);font-size:.9em}
-  #wHL .hi{color:var(--red);font-weight:700} #wHL .lo{color:var(--blue);font-weight:700}
   #umb{margin-top:.4em;padding:.25em .7em;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.9em;align-self:flex-start}
   #umb:empty{display:none}
-  #tmr{color:var(--sub);font-size:.85em;margin-top:.3em}
-  #hours{display:grid;grid-template-columns:repeat(6,1fr);gap:.25em;padding-top:.4em}
-  .hr{background:var(--panel2);border-radius:calc(var(--r)*.6);text-align:center;padding:.15em .1em;font-size:.74em}
-  .hr .h{color:var(--sub)} .hr .i{font-size:1.4em;line-height:1.25} .hr .p{color:var(--blue);font-size:.85em}
+  #week{display:grid;grid-template-columns:repeat(7,1fr);gap:.25em;padding-top:.4em}
+  .wd{background:var(--panel2);border-radius:calc(var(--r)*.6);text-align:center;padding:.25em .05em;font-size:.8em;line-height:1.35}
+  .wd .d{color:var(--sub);font-weight:700} .wd .d.sun{color:var(--red)} .wd .d.sat{color:var(--blue)}
+  .wd .i{font-size:1.4em} .wd .hi{color:var(--red)} .wd .lo{color:var(--blue)} .wd .p{color:var(--blue);font-size:.85em}
 
   /* LINE */
   #lineCard{grid-area:line}
@@ -299,11 +297,10 @@
       <div class="wTop">
         <div id="wIcon">…</div>
         <div id="wTemp"></div>
-        <div style="min-width:0;flex:1"><div id="wDesc"></div><div id="wHL"></div></div>
+        <div style="min-width:0;flex:1"><div id="wDesc"></div></div>
       </div>
       <div id="umb"></div>
-      <div id="tmr"></div>
-      <div id="hours"></div>
+      <div id="week"></div>
     </section>
 
     <section class="card" id="garbageCard">
@@ -659,7 +656,7 @@ function loadWeather(){
   var p=S.place;
   var url="https://api.open-meteo.com/v1/forecast?latitude="+p.lat+"&longitude="+p.lon+
     "&current=temperature_2m,apparent_temperature,weather_code&hourly=temperature_2m,precipitation_probability,weather_code"+
-    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=2";
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=7";
   fetch(url).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
     j._at=Date.now();j._place=p.name;lsSet(WKEY,JSON.stringify(j));renderWeather(j,false);
   }).catch(function(){
@@ -672,22 +669,20 @@ function renderWeather(j,stale){
   var c=j.current,w=wc(c.weather_code),dl=j.daily;
   $("wIcon").textContent=w[0];
   $("wTemp").innerHTML=Math.round(c.temperature_2m)+"<small>℃</small>";
-  $("wDesc").textContent=w[1]+"　体感 "+Math.round(c.apparent_temperature)+"℃"+(stale?"（前の情報）":"");
+  $("wDesc").textContent=w[1]+(stale?"（前の情報）":"");
   var pmax=function(i){return dl.precipitation_probability_max[i]==null?"-":dl.precipitation_probability_max[i]};
-  $("wHL").innerHTML='最高 <span class="hi">'+Math.round(dl.temperature_2m_max[0])+'℃</span>　最低 <span class="lo">'+Math.round(dl.temperature_2m_min[0])+"℃</span>　降水 "+pmax(0)+"%";
   var now=new Date(),h=j.hourly,start=0,cut=new Date(now.getFullYear(),now.getMonth(),now.getDate(),now.getHours());
   for(var i=0;i<h.time.length;i++){if(new Date(h.time[i])>=cut){start=i;break}}
-  var html="",maxP=0;
-  for(var n=1;n<=6;n++){
-    var idx=start+n*2;if(idx>=h.time.length)break;
-    var pp=h.precipitation_probability[idx];
-    html+='<div class="hr"><div class="h">'+new Date(h.time[idx]).getHours()+'時</div><div class="i">'+wc(h.weather_code[idx])[0]+'</div><div>'+Math.round(h.temperature_2m[idx])+'°</div><div class="p">'+(pp==null?"":pp+"%")+"</div></div>";
-  }
+  var maxP=0;
   for(var m=start;m<Math.min(start+12,h.time.length);m++)maxP=Math.max(maxP,h.precipitation_probability[m]||0);
-  $("hours").innerHTML=html;
   $("umb").textContent=maxP>=50?"☂ かさを持っていこう（"+maxP+"%）":maxP>=30?"🌂 おりたたみ傘があると安心（"+maxP+"%）":"";
   setTimeout(renderSugg,100);
-  $("tmr").textContent="あした："+wc(dl.weather_code[1])[0]+" "+wc(dl.weather_code[1])[1]+"　"+Math.round(dl.temperature_2m_max[1])+"℃ / "+Math.round(dl.temperature_2m_min[1])+"℃　降水 "+pmax(1)+"%";
+  var wk="";
+  for(var k=0;k<Math.min(7,dl.time.length);k++){
+    var dd=new Date(dl.time[k]+"T00:00"),ww=dd.getDay(),cl=ww===0||HOL[ymd(dd)]?"sun":ww===6?"sat":"";
+    wk+='<div class="wd"><div class="d '+cl+'">'+(k===0?"きょう":k===1?"あした":DOW[ww])+'</div><div class="i">'+wc(dl.weather_code[k])[0]+'</div><div><span class="hi">'+Math.round(dl.temperature_2m_max[k])+'</span>/<span class="lo">'+Math.round(dl.temperature_2m_min[k])+'</span></div><div class="p">'+pmax(k)+'%</div></div>';
+  }
+  $("week").innerHTML=wk;
   weatherSummary=S.place.name+" いま"+w[1]+" "+Math.round(c.temperature_2m)+"℃、きょう最高"+Math.round(dl.temperature_2m_max[0])+"℃ 最低"+Math.round(dl.temperature_2m_min[0])+"℃ 降水"+pmax(0)+"%、この先12時間の最大降水確率"+maxP+"%";
 }
 
