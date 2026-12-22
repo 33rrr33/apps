@@ -13,11 +13,17 @@
  * Googleの中（スクリプト プロパティ）にしまいます。
  */
 const KEY = '__KEY__';
-const VERSION = 7;
+const VERSION = 8;
 const MAX_MSGS = 80;
 
 /* ===================== 入口 ===================== */
 function doGet(e) {
+  const p = (e && e.parameter) || {};
+  // iPhoneのショートカットが、自分あてのアラームを取りにくる
+  if (p.a === 'alarms') {
+    if (p.k !== KEY) return ContentService.createTextOutput('');
+    return ContentService.createTextOutput(iphoneAlarms(String(p.who || '')));
+  }
   return out({ ok: true, app: 'niche', version: VERSION, msg: 'ニッチボードの連携は動いています' });
 }
 
@@ -58,8 +64,8 @@ function route(req) {
     case 'memoAdd': { const r = edit(function (d) { addMemo(d, req.text, req.by); }); syncLine('📝 メモ：' + String(req.text || '').trim() + byTag(req.by)); return r; }
     case 'memoDel': return edit(function (d) { d.memos = d.memos.filter(function (m) { return m.id !== req.id; }); });
     case 'memoDone': return edit(function (d) { d.memos.forEach(function (m) { if (m.id === req.id) m.done = !!req.done; }); });
-    case 'remAdd': { const r = edit(function (d) { addRem(d, req.title, +req.at, req.repeat, req.line !== false, req.by); });
-      syncLine('⏰ アラーム：' + fmt(new Date(+req.at), 'M/d(E) H:mm') + ' ' + String(req.title || '').trim() + byTag(req.by)); return r; }
+    case 'remAdd': { const r = edit(function (d) { addRem(d, req.title, +req.at, req.repeat, false, req.by, req.who); });
+      syncLine('⏰ アラーム：' + fmt(new Date(+req.at), 'M/d(E) H:mm') + ' ' + String(req.title || '').trim() + whoTag(req.who) + byTag(req.by)); return r; }
     case 'remDel': return edit(function (d) { d.rems = d.rems.filter(function (r) { return r.id !== req.id; }); });
     case 'say': {
       const t = String(req.text || '').trim(); if (!t) throw new Error('ことばが空です');
@@ -92,7 +98,7 @@ function tz() { return Session.getScriptTimeZone() || 'Asia/Tokyo'; }
 function fmt(d, f) { return Utilities.formatDate(d, 'Asia/Tokyo', f); }
 
 const CFG_KEYS = ['line_token', 'sb_token', 'sb_secret', 'gemini_key', 'gemini_model', 'ac_id', 'bot_id', 'hub_id',
-  'cal_exclude', 'video_url', 'lat', 'lon', 'place', 'solar_url', 'garbage', 'morning', 'line_auto', 'line_sync', 'cal_star'];
+  'cal_exclude', 'video_url', 'lat', 'lon', 'place', 'solar_url', 'garbage', 'morning', 'line_auto', 'line_sync', 'cal_star', 'members'];
 function setConfig(c) {
   const pr = props();
   CFG_KEYS.forEach(function (k) {
@@ -107,7 +113,7 @@ function cfgFlags() {
     ai: !!prop('gemini_key'), ac_id: prop('ac_id'), bot_id: prop('bot_id'), hub_id: prop('hub_id'),
     video_url: prop('video_url'), solar_url: prop('solar_url'), cal_exclude: prop('cal_exclude'),
     gemini_model: prop('gemini_model'), morning: morningTime(),
-    line_auto: prop('line_auto') !== 'off', line_sync: prop('line_sync') === 'on'
+    line_auto: prop('line_auto') !== 'off', line_sync: prop('line_sync') === 'on', members: members()
   };
 }
 
@@ -154,10 +160,10 @@ function addMemo(d, text, by) {
   d.memos.unshift({ id: uid(), text: t.slice(0, 200), ts: Date.now(), by: by || '', done: false });
   d.memos = d.memos.slice(0, 40);
 }
-function addRem(d, title, at, repeat, line, by) {
+function addRem(d, title, at, repeat, line, by, who) {
   const t = String(title || '').trim(); if (!t) throw new Error('名前が空です');
   if (!at || isNaN(at)) throw new Error('時刻がわかりません');
-  d.rems.push({ id: uid(), title: t.slice(0, 80), at: at, repeat: repeat || 'none', line: line !== false, by: by || '' });
+  d.rems.push({ id: uid(), title: t.slice(0, 80), at: at, repeat: repeat || 'none', line: !!line, by: by || '', who: who || 'ふたり', sent: {} });
   d.rems.sort(function (a, b) { return a.at - b.at; });
 }
 
@@ -181,13 +187,14 @@ function minuteTick() {
       if (r.repeat === 'daily' || r.repeat === 'weekdays') {
         let t = new Date(r.at);
         do { t = new Date(t.getTime() + 864e5); } while (t.getTime() <= now || (r.repeat === 'weekdays' && (t.getDay() === 0 || t.getDay() === 6)));
-        r.at = t.getTime();
+        r.at = t.getTime(); r.sent = {};
         return true;
       }
       return false;
     });
     d.rems.sort(function (a, b) { return a.at - b.at; });
   });
+  // アラームはそれぞれのiPhoneで鳴らすので、LINEには送らない（r.line が true のものだけ送る）
   fired.forEach(function (r) {
     if (r.line) { try { linePush('⏰ ' + fmt(new Date(r.at), 'H:mm') + '　' + r.title); } catch (e) { console.error(e); } }
   });
@@ -236,13 +243,15 @@ function refList(d) {
   evs.sort(function (a, b) { return a.ev.getStartTime() - b.ev.getStartTime(); });
   evs = evs.slice(0, 40);
   const memos = d.memos.filter(function (m) { return !m.done; }).slice(0, 20), rems = d.rems.slice(0, 20);
+  const pend = d.pending && Date.now() - d.pending.ts < 30 * 60000 ? d.pending : null;
   const text = [
     '予定（番号つき・45日分）：' + (evs.map(function (x, i) { const ev = x.ev;
       return 'E' + (i + 1) + ' ' + fmt(ev.getStartTime(), ev.isAllDayEvent() ? 'M/d(E) 終日' : 'M/d(E) H:mm') + ' ' + ev.getTitle() + '［' + x.cal + '］'; }).join(' / ') || 'なし'),
     'メモ（番号つき）：' + (memos.map(function (m, i) { return 'M' + (i + 1) + ' ' + m.text; }).join(' / ') || 'なし'),
-    'アラーム（番号つき）：' + (rems.map(function (r, i) { return 'R' + (i + 1) + ' ' + fmt(new Date(r.at), 'M/d(E) H:mm') + ' ' + r.title; }).join(' / ') || 'なし')
-  ].join('\n');
-  return { text: text, E: evs.map(function (x) { return x.ev; }), M: memos.map(function (m) { return m.id; }), R: rems.map(function (r) { return r.id; }) };
+    'アラーム（番号つき）：' + (rems.map(function (r, i) { return 'R' + (i + 1) + ' ' + fmt(new Date(r.at), 'M/d(E) H:mm') + ' ' + r.title + '［' + (r.who || 'ふたり') + '］'; }).join(' / ') || 'なし'),
+    pend ? '誰のiPhoneにかけるか聞き返し中のアラーム：P1 ' + pend.date + ' ' + pend.time + '「' + pend.text + '」（答えが来たら reminder の ref に P1、who に答えの名前を入れる）' : ''
+  ].filter(String).join('\n');
+  return { text: text, E: evs.map(function (x) { return x.ev; }), M: memos.map(function (m) { return m.id; }), R: rems.map(function (r) { return r.id; }), P: pend };
 }
 function pick(arr, ref, letter) { const m = String(ref || '').toUpperCase().match(new RegExp(letter + '(\\d+)')); return m ? arr[+m[1] - 1] : null; }
 // AIが決めた操作を実行して、したことを1行ずつ返す
@@ -261,7 +270,22 @@ function runActions(actions, refs, by, canAc, canBath) {
         });
         done.push((a.type === 'memo_done' ? '✅ メモ済み「' : '🗑 メモを消去「') + t + '」');
       }
-      else if (a.type === 'reminder') { const t0 = at(); edit(function (dd) { addRem(dd, a.text, t0, a.repeat, true, by); }); done.push('⏰ アラーム ' + fmt(new Date(t0), 'M/d(E) H:mm') + '「' + a.text + '」'); }
+      else if (a.type === 'reminder') {
+        const pend = refs.P && /P1/i.test(a.ref || '') ? refs.P : null;
+        if (pend) { a.text = a.text || pend.text; a.date = a.date || pend.date; a.time = a.time || pend.time; a.repeat = (a.repeat && a.repeat !== 'none') ? a.repeat : (pend.repeat || 'none'); }
+        const mem = members();
+        if (!mem.length) a.who = 'ふたり';
+        if (!okWho(a.who)) {
+          // どっちのiPhoneにかけるか、聞き返す
+          edit(function (dd) { dd.pending = { text: a.text, date: a.date, time: a.time, repeat: a.repeat || 'none', ts: Date.now() }; });
+          refs.asks = refs.asks || [];
+          refs.asks.push('⏰ ' + when() + '「' + a.text + '」のアラーム、どっちのiPhoneにかけますか？（' + mem.concat(['ふたり']).join('／') + '）');
+        } else {
+          const t0 = at();
+          edit(function (dd) { addRem(dd, a.text, t0, a.repeat, false, by, a.who); dd.pending = null; });
+          done.push('⏰ アラーム ' + fmt(new Date(t0), 'M/d(E) H:mm') + '「' + a.text + '」［' + a.who + 'のiPhone］');
+        }
+      }
       else if (a.type === 'reminder_del') {
         const id = pick(refs.R, a.ref, 'R'); if (!id) throw new Error('どのアラームかわかりません');
         let t = ''; edit(function (dd) { dd.rems = dd.rems.filter(function (r) { if (r.id === id) { t = r.title; return false; } return true; }); });
@@ -295,15 +319,17 @@ const ACT_GUIDE = [
   'event（Googleカレンダーに予定を追加）, event_move（予定の日時や名前を変える）, event_del（予定を消す）, aircon（エアコン）, bath（お風呂のお湯はり）。',
   '既存のものを変える・消すときは ref に一覧の番号（E3, M1, R2 など）を入れる。追加のときは ref は空。',
   'date は YYYY-MM-DD、time は HH:MM（24時間）。「明日」「来週月曜」などは、いまの日時から計算。終日の予定は time を空に。minutes は予定の長さ（分。わからなければ0）。',
+  'reminder（アラーム）は、夫婦それぞれのiPhoneのアラームにかかる。who に「' + members().concat(['ふたり']).join('」「') + '」のどれかを入れる。' +
+    '「私」「自分」は話した人。誰にかけるかはっきりしないとき（「アラームかけて」だけ等）は who を空にする（こちらで聞き返す。reply では聞き返しの言葉は書かなくてよい）。',
   'repeat は none / daily / weekdays。aircon は power（on/off）, temp（16〜30）, mode（cool/heat/dry/auto/fan）。使わない項目は空文字か0。'
 ].join('\n');
 const ACT_SCHEMA = { type: 'array', items: { type: 'object', properties: {
-  type: { type: 'string', enum: ACT_TYPES }, ref: { type: 'string' },
+  type: { type: 'string', enum: ACT_TYPES }, ref: { type: 'string' }, who: { type: 'string' },
   text: { type: 'string' }, date: { type: 'string' }, time: { type: 'string' }, minutes: { type: 'integer' },
   repeat: { type: 'string', enum: ['none', 'daily', 'weekdays'] },
   power: { type: 'string', enum: ['', 'on', 'off'] }, temp: { type: 'integer' },
   mode: { type: 'string', enum: ['', 'cool', 'heat', 'dry', 'auto', 'fan'] }
-}, required: ['type', 'ref', 'text', 'date', 'time', 'minutes', 'repeat', 'power', 'temp', 'mode'] } };
+}, required: ['type', 'ref', 'who', 'text', 'date', 'time', 'minutes', 'repeat', 'power', 'temp', 'mode'] } };
 
 /* ===== LINEのやりとりを見て、自動でカレンダー・アラーム・メモに反映 ===== */
 function lineWatch(text, name, replyToken) {
@@ -314,6 +340,7 @@ function lineWatch(text, name, replyToken) {
     'あなたは夫婦の家の表示板「ニッチボード」のAIアシスタントです。夫婦のLINEグループの新しいメッセージを読んで、',
     'Googleカレンダー・アラーム・伝言メモに反映すべきことがあれば actions に入れます。',
     '反映するもの：決まった予定・約束（日時がわかるもの）、予定の変更・中止、頼みごとや買い物（→メモ）、「◯時に教えて」「忘れないように」（→アラーム）、「牛乳買った」など済んだこと（→メモを済みに）。',
+    '「誰のiPhoneにかけるか聞き返し中のアラーム」があり、新しいメッセージがその答え（「私」「両方」「ゆきに」など）なら、reminder を ref=P1 で作る。',
     'しないもの：雑談、質問、まだ決まっていない相談（「〜どう？」「〜かな」）、すでに一覧に入っているもの（重複しない）、自信がないもの。迷ったら何もしない。',
     '予定は前後のやりとりから決まったと判断できるときだけ（例：「土曜10時に歯医者でいい？」→「OK」で決定）。',
     'ほとんどのメッセージでは actions は空です。',
@@ -324,9 +351,11 @@ function lineWatch(text, name, replyToken) {
     { type: 'object', properties: { actions: ACT_SCHEMA }, required: ['actions'] });
   const acts = (o.actions || []).filter(function (a) { return a.type !== 'aircon' && a.type !== 'bath'; });
   if (!acts.length) return;
-  const done = runActions(acts, refs, name + '（LINE）', false, false);
-  if (!done.length) return;
-  try { lineReply(replyToken, '🏠 ボードに反映しました\n' + done.join('\n') + '\n（ちがっていたら「AI ◯◯を消して」で直せます）'); } catch (e) { console.error(e); }
+  const done = runActions(acts, refs, name, false, false);
+  const asks = refs.asks || [];
+  if (!done.length && !asks.length) return;
+  const msg = (done.length ? '🏠 ボードに反映しました\n' + done.join('\n') + '\n（ちがっていたら「AI ◯◯を消して」で直せます）' : '') + (asks.length ? (done.length ? '\n\n' : '') + asks.join('\n') : '');
+  try { lineReply(replyToken, msg); } catch (e) { console.error(e); }
 }
 
 function addEvent(title, date, time, minutes) {
@@ -357,6 +386,26 @@ function notify(t) { try { linePush(t); } catch (e) {} }
 // ふだんは送らない（朝のまとめで知らせる）。⚙で「オン」にしたときだけ、その場で知らせる
 function syncLine(t) { if (prop('line_sync') !== 'on' || !prop('line_token')) return; notify('🏠 ' + t); }
 function byTag(by) { return by ? '（' + by + '）' : ''; }
+function whoTag(w) { return w ? '［' + w + '］' : ''; }
+// 夫婦の名前（⚙で入れた名前。なければLINEの名前）
+function members() {
+  const m = prop('members').split(/[,、\s]+/).filter(String);
+  if (m.length) return m.slice(0, 2);
+  const n = []; const names = load().names || {};
+  for (const k in names) if (names[k] && n.indexOf(names[k]) < 0) n.push(names[k]);
+  return n.slice(0, 2);
+}
+function okWho(w) { return w === 'ふたり' || members().indexOf(w) >= 0; }
+// iPhoneのショートカット用：24時間以内の、まだ渡していない自分あてのアラームを「HH:mm|名前」で1行ずつ
+function iphoneAlarms(who) {
+  if (!who) return '';
+  const now = Date.now();
+  const want = function (r) { const w = r.who || 'ふたり'; return r.at > now && r.at - now <= 864e5 && (w === 'ふたり' || w === who) && !(r.sent && r.sent[who]); };
+  if (!load().rems.some(want)) return '';
+  const lines = [];
+  edit(function (d) { d.rems.forEach(function (r) { if (!want(r)) return; r.sent = r.sent || {}; r.sent[who] = 1; lines.push(fmt(new Date(r.at), 'HH:mm') + '|' + r.title); }); });
+  return lines.join('\n');
+}
 function nameOf(d, src) {
   const u = src.userId; if (!u) return '家族';
   if (d.names[u]) return d.names[u];
@@ -523,16 +572,6 @@ function suggest(context, skip, force) {
 /* ===== 朝のまとめ（毎朝 6:50 にLINEへ） ===== */
 // 何も設定していなければ 6:50。⚙で時刻を変えたり、オフにしたりできる
 function morningTime() { const t = prop('morning'); return t === 'off' ? '' : (t || '06:50'); }
-// 項目（絵文字で始まる行）の前に1行あける
-function spaced(t) {
-  const lines = String(t).replace(/\r/g, '').split('\n').filter(function (x) { return x.trim() !== ''; });
-  const out = [];
-  lines.forEach(function (x, i) {
-    if (i > 0 && !/^\s*[・\-•]/.test(x)) out.push('');
-    out.push(x);
-  });
-  return out.join('\n');
-}
 function morningCheck() {
   const t = morningTime(); if (!t || !prop('line_token')) return;
   const now = new Date(), hm = fmt(now, 'HH:mm'), day = fmt(now, 'yyyy-MM-dd');
@@ -555,30 +594,35 @@ function morningText() {
     'きょうのアラーム：' + (rems.join(' / ') || 'なし'),
     weatherText(), garbageText()
   ].filter(String).join('\n');
+  // 見出しと「・」の箇条書きで、項目ごとに1行あけて並べる
+  const sec = function (icon, name, items) { items = (items || []).map(String).filter(function (x) { return x.trim(); }); return items.length ? icon + ' 【' + name + '】\n' + items.map(function (x) { return '・' + x.replace(/^[・\-•\s]+/, ''); }).join('\n') : ''; };
+  const build = function (o) {
+    return head + [
+      sec('📅', 'きょうの予定', o.events), sec('✅', 'やること', o.todos), sec('🛒', '買うもの', o.buy),
+      sec('⏰', 'アラーム', o.alarms), sec('🌤', '天気・ごみ', o.weather), o.note ? '💬 ' + o.note : ''
+    ].filter(String).join('\n\n');
+  };
+  const gb = garbageText().replace(/^ごみの日：/, 'ごみ：');
   if (prop('gemini_key')) {
     try {
       const sys = [
-        'あなたは夫婦の家の表示板「ニッチボード」のAIアシスタントです。毎朝、夫婦のLINEグループに送る「朝のまとめ」を書きます。',
-        '次の形で、見やすく短く。項目がないところは行ごと省く。前置きやあいさつは不要（こちらで付けます）。',
-        '📅 きょうの予定（★の夫婦の予定を中心に、大きな予定だけ。時刻つき）',
-        '✅ やること（タスクの予定・メモのうち頼まれごとや用事）',
-        '🛒 買うもの（メモのうち買い物。「・」でつなぐ）',
-        '⏰ アラーム',
-        '🌤 天気とごみ（1行。傘がいるなら書く）',
-        '最後に短いひとこと（1行）。データにないことは書かない。項目と項目のあいだは1行あける。'
+        'あなたは夫婦の家の表示板「ニッチボード」のAIアシスタントです。毎朝、夫婦のLINEグループに送る「朝のまとめ」の中身を仕分けます。',
+        'events：きょうの大きな予定（★の夫婦の予定を中心に）。「10:00 大掃除」のように時刻＋名前で短く。場所があれば「＠場所」。',
+        'todos：やること（タスクの予定、メモのうち用事・頼まれごと）。短く。',
+        'buy：買うもの（メモのうち買い物）。品物の名前だけ。',
+        'alarms：きょうのアラーム（「7:00 ゴミ出し」）。',
+        'weather：天気とごみを1〜2個（「くもりのち雨（傘を持ってね）」「ごみ：プラ」）。',
+        'note：最後のひとこと（15字くらい）。',
+        'データにないことは入れない。ないものは空の配列。'
       ].join('\n');
+      const arr = { type: 'array', items: { type: 'string' } };
       const o = gemini(prop('gemini_key'), prop('gemini_model') || 'gemini-3.6-flash', sys, data,
-        { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] });
-      if (o.text) return head + spaced(o.text);
+        { type: 'object', properties: { events: arr, todos: arr, buy: arr, alarms: arr, weather: arr, note: { type: 'string' } }, required: ['events', 'todos', 'buy', 'alarms', 'weather', 'note'] });
+      return build(o);
     } catch (e) { console.error(e); }
   }
   // AIが使えないときは、そのまま並べる
-  return head + [
-    todays.length ? '📅 きょうの予定\n' + todays.map(function (x) { return '・' + x.replace(/［.*?］/, ''); }).join('\n') : '',
-    memos.length ? '📝 メモ\n' + memos.map(function (x) { return '・' + x; }).join('\n') : '',
-    rems.length ? '⏰ ' + rems.join(' / ') : '',
-    garbageText()
-  ].filter(String).join('\n\n');
+  return build({ events: todays.map(function (x) { return x.replace(/［.*?］/, '').replace(/^★/, ''); }), todos: memos, buy: [], alarms: rems, weather: gb ? [gb] : [], note: '' });
 }
 function addMin(hm, m) { const p = hm.split(':'); const x = (+p[0]) * 60 + (+p[1]) + m; return ('0' + Math.floor(x / 60) % 24).slice(-2) + ':' + ('0' + x % 60).slice(-2); }
 
@@ -600,7 +644,8 @@ function aiRun(text, context, by, fromLine) {
   ].filter(String).join('\n');
   const schema = { type: 'object', properties: { reply: { type: 'string' }, actions: ACT_SCHEMA }, required: ['reply', 'actions'] };
   const o = gemini(key, prop('gemini_model') || 'gemini-3.6-flash', sys, ctx + '\n\n# ' + by + 'の言葉\n' + text, schema);
-  const done = runActions(o.actions, refs, by + '（AI）', canAc, canBath);
+  const done = runActions(o.actions, refs, by, canAc, canBath);
+  if (refs.asks && refs.asks.length) o.reply = (o.reply ? o.reply + '\n' : '') + refs.asks.join('\n');
   // ボードや声で頼んだことは、LINEのグループにも知らせる
   if (!fromLine && done.length) syncLine(by + 'から：\n' + done.join('\n'));
   return { reply: o.reply + (done.length ? '\n（' + done.join('・') + '）' : ''), done: done };

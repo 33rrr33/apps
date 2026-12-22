@@ -336,6 +336,7 @@
       <form class="addRow" id="remForm" autocomplete="off" style="display:none">
         <input type="time" id="remTime" required>
         <select id="remRep"><option value="none">1回</option><option value="daily">毎日</option><option value="weekdays">平日</option></select>
+        <select id="remWho" title="どのiPhoneにかけるか"></select>
         <input class="in" id="remIn" placeholder="例：ゴミ出し" maxlength="80" required>
         <button class="btn" type="submit">追加</button>
       </form>
@@ -498,6 +499,25 @@
     <p class="note">下のリンクをiPhoneで開くと、つなぐ設定が入った状態でボードが開きます。Safariの共有ボタン →「ホーム画面に追加」でアプリのように使えます。</p>
     <div class="row"><button class="btn line" type="button" id="phoneLine">LINEに送る</button><button class="btn sub" type="button" id="phoneCopy">リンクをコピー</button></div>
     <p class="note">※ リンクには合言葉が入っています。夫婦以外には送らないでください。</p>
+
+    <h3>それぞれのiPhoneのアラームにかける（ショートカット）</h3>
+    <p class="note">ボード・LINE・声で入れたアラームを、夫婦それぞれのiPhoneの「時計」アプリのアラームに入れます。アラームを入れるときに「どっちのiPhoneにかけますか？」と聞きます。</p>
+    <div class="row"><label class="l">夫婦の名前</label><input type="text" id="cMemA" placeholder="例：りょうき" maxlength="10" style="width:9em"><input type="text" id="cMemB" placeholder="例：ゆき" maxlength="10" style="width:9em">
+      <button class="btn sub" type="button" id="memSave">保存</button><span class="st" id="memSt"></span></div>
+    <div id="alUrls" class="note">（①でつなぎ、名前を保存すると、ここにそれぞれのiPhone用のURLが出ます）</div>
+    <ol class="guide">
+      <li>iPhoneで「<b>ショートカット</b>」アプリを開く →「＋」で新しいショートカット。名前は「ボードのアラーム」。</li>
+      <li>「<b>URLの内容を取得</b>」を追加 → URLに、上の<b>自分の名前のURL</b>を貼る。</li>
+      <li>「<b>テキストを分割</b>」を追加 → 区切りは「改行」。</li>
+      <li>「<b>各項目を繰り返す</b>」を追加。その中に次の4つを入れる：<br>
+        ①「<b>もし</b>」→「繰り返し項目」が「<b>次を含む</b>」→「<b>|</b>」（縦線）<br>
+        ②「<b>テキストを分割</b>」→「繰り返し項目」を、区切り「カスタム」の「<b>|</b>」で分割<br>
+        ③「<b>リストから項目を取得</b>」→「最初の項目」と、もう1つ「最後の項目」<br>
+        ④「<b>アラームを作成</b>」→ 時刻に「最初の項目」、ラベルに「最後の項目」</li>
+      <li>右下の「オートメーション」→「＋」→「<b>App</b>」→ <b>LINE</b> を「開いたとき」→「すぐに実行」→ このショートカット。<br>
+        もう1つ「<b>充電器</b>」→「接続されたとき」→「すぐに実行」も作ると、寝る前に翌朝のアラームが入ります。</li>
+    </ol>
+    <p class="note">※ 取り込むのは24時間以内のアラームです（それより先のものは、近くなってから入ります）。ボードでアラームを消しても、iPhoneにすでに入ったアラームは消えないので、iPhoneの時計アプリで消してください。<br>※ アラームの時刻にLINEへのお知らせは送りません（200通を使いません）。</p>
 
     <h3>Windows（Surface）で「置きっぱなし表示」にする</h3>
     <ol class="guide">
@@ -843,12 +863,14 @@ $("memoPane").addEventListener("click",function(e){
 });
 function rems(){return gasOn()?D.rems:S.rems}
 var REP={none:"",daily:"毎日",weekdays:"平日"};
+function memberList(){var m=(D.cfg&&D.cfg.members)||[];return m.length?m:[]}
+function fillWho(){var cur=$("remWho").value,m=memberList();$("remWho").innerHTML=m.concat(["ふたり"]).map(function(n){return'<option'+(n===cur?" selected":"")+">"+esc(n)+"</option>"}).join("");if(!cur)$("remWho").value="ふたり"}
 function renderRems(){
-  var L=rems(),now=new Date();
-  if(!L.length){$("remPane").innerHTML='<div class="muted">時刻になると'+(gasOn()?"夫婦のLINEに通知が届き、":"")+"この端末でアラームが鳴ります。</div>";return}
+  var L=rems(),now=new Date();fillWho();
+  if(!L.length){$("remPane").innerHTML='<div class="muted">時刻になるとこの端末で鳴ります。'+(gasOn()?"iPhoneのショートカットを入れると、それぞれのiPhoneのアラームにもかかります（⚙ → Windows・iPhone）。":"")+"</div>";return}
   $("remPane").innerHTML=L.map(function(r){
     var d=new Date(r.at),day=ymd(d)===ymd(now)?"きょう":ymd(d)===ymd(new Date(now.getTime()+864e5))?"あした":(d.getMonth()+1)+"/"+d.getDate();
-    return'<div class="item"><div class="t"><span class="remAt">'+day+" "+hm(d)+"</span> "+esc(r.title)+'<span class="w">'+(REP[r.repeat]||"")+(r.line?(REP[r.repeat]?"・":"")+"LINE通知":"")+(r.by?"・"+esc(r.by):"")+'</span></div><button data-del="'+esc(r.id)+'" title="けす">✕</button></div>';
+    return'<div class="item"><div class="t"><span class="remAt">'+day+" "+hm(d)+"</span> "+esc(r.title)+'<span class="w">'+(REP[r.repeat]||"")+(r.who?(REP[r.repeat]?"・":"")+"📱"+esc(r.who):"")+(r.by?"・"+esc(r.by):"")+'</span></div><button data-del="'+esc(r.id)+'" title="けす">✕</button></div>';
   }).join("");
 }
 $("remForm").addEventListener("submit",function(e){
@@ -857,7 +879,7 @@ $("remForm").addEventListener("submit",function(e){
   var rep=$("remRep").value;
   if(rep==="weekdays")while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);
   $("remIn").value="";$("remIn").blur();
-  if(gasOn())act("remAdd",{title:t,at:d.getTime(),repeat:rep,line:true,by:me()},"アラームを入れました（"+(d.getMonth()+1)+"/"+d.getDate()+" "+hm(d)+"）");
+  if(gasOn())act("remAdd",{title:t,at:d.getTime(),repeat:rep,line:false,who:$("remWho").value||"ふたり",by:me()},"アラームを入れました（"+(d.getMonth()+1)+"/"+d.getDate()+" "+hm(d)+"）");
   else{S.rems.push({id:rnd(8),title:t,at:d.getTime(),repeat:rep,line:false,by:me()});S.rems.sort(function(a,b){return a.at-b.at});save();renderRems();toast("アラームを入れました")}
 });
 $("remPane").addEventListener("click",function(e){
@@ -1228,13 +1250,15 @@ function fillSet(){
   ["cLine","cAi","cSbT","cSbS"].forEach(function(id){$(id).value="";});
   $("cLine").placeholder=c.line?"（設定済み・変えるときだけ入力）":"";$("cAi").placeholder=c.ai?"（設定済み・変えるときだけ入力）":"";
   $("cSbT").placeholder=$("cSbS").placeholder=c.sb?"（設定済み・変えるときだけ入力）":"";
+  var mm=c.members||[];$("cMemA").value=mm[0]||"";$("cMemB").value=mm[1]||"";
+  $("alUrls").innerHTML=gasOn()&&mm.length?mm.map(function(n,i){return'<div class="row"><b style="min-width:5em">'+esc(n)+'用</b><code style="word-break:break-all">'+esc(gasUrl()+"?k="+gasKey()+"&a=alarms&who="+encodeURIComponent(n))+'</code><button class="btn sub" type="button" data-alurl="'+i+'">コピー</button></div>'}).join(""):"（①でつなぎ、名前を保存すると、ここにそれぞれのiPhone用のURLが出ます）";
   $("cLineAuto").checked=c.line_auto!==false;$("cLineSync").checked=c.line_sync===true;$("cModel").value=c.gemini_model||"";$("cMorningOn").checked=gasOn()?!!c.morning:true;if(c.morning)$("cMorning").value=c.morning;$("cCalEx").value=c.cal_exclude||(gasOn()?"":"祝日, 誕生日");
   $("cSolar").value=c.solar_url||S.solar||"";$("cStar").value=S.calStar;
   if(gasOn())st("gasSt","ok","つながっています");
 }
 function openSet(){fillSet();$("set").classList.add("on");checkNight(new Date());if(gasOn())gas("ping").then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));fillSet();
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
-var GAS_VER=7;
+var GAS_VER=8;
 function closeSet(){$("set").classList.remove("on");lastDay="";tick();renderAll()}
 $("btnSet").addEventListener("click",openSet);
 $("setClose").addEventListener("click",closeSet);
@@ -1309,6 +1333,12 @@ function saveCfg(c,stId){
   return gas("setConfig",{cfg:c}).then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));st(stId,"ok","保存しました");fillSet();renderAll();return j},
     function(e){st(stId,"err","保存できません："+e.message);throw e});
 }
+$("memSave").addEventListener("click",function(){
+  var m=[$("cMemA").value.trim(),$("cMemB").value.trim()].filter(String).join(",");
+  saveCfg({members:m},"memSt").then(function(){renderRems()},function(){});
+});
+$("alUrls").addEventListener("click",function(e){var i=e.target.dataset.alurl;if(i===undefined)return;var n=(D.cfg.members||[])[+i];
+  var u=gasUrl()+"?k="+gasKey()+"&a=alarms&who="+encodeURIComponent(n);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast(n+"用のURLをコピーしました")},function(){prompt("コピーしてください",u)})});
 $("cStar").addEventListener("change",function(){S.calStar=$("cStar").value.trim();save();renderCal();sendPlace()});
 $("cfgSave").addEventListener("click",function(){
   var c={line_auto:$("cLineAuto").checked?"on":"off",line_sync:$("cLineSync").checked?"on":"off",gemini_model:$("cModel").value.trim(),cal_exclude:$("cCalEx").value.trim(),morning:$("cMorningOn").checked?($("cMorning").value||"06:50"):"off"};
@@ -1424,7 +1454,7 @@ $("bBtns").addEventListener("click",function(e){
   else if(a.type==="reminder"){
     var at=new Date((a.date||ymd(new Date()))+"T"+(a.time||"09:00")+":00").getTime();
     if(isNaN(at)||at<Date.now()){toast("時刻がはっきりしないので、アラームのタブから入れてください");return}
-    p=act("remAdd",{title:a.text||x.text,at:at,repeat:"none",line:true,by:"AIの提案"},"アラームを入れました（"+hm(new Date(at))+"）");
+    p=act("remAdd",{title:a.text||x.text,at:at,repeat:"none",line:false,who:"ふたり",by:"AIの提案"},"アラームを入れました（"+hm(new Date(at))+"）");
   }
   else if(a.type==="event")p=gas("eventAdd",{title:a.text||x.text,date:a.date,time:a.time}).then(function(){toast("カレンダーに入れました");pullCal()},function(e){toast("⚠ "+e.message);throw e});
   if(p)p.then(function(){skipIt(x.text)},function(){});
