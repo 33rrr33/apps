@@ -13,7 +13,7 @@
  * Googleの中（スクリプト プロパティ）にしまいます。
  */
 const KEY = '__KEY__';
-const VERSION = 9;
+const VERSION = 10;
 const MAX_MSGS = 80;
 
 /* ===================== 入口 ===================== */
@@ -314,7 +314,7 @@ function runActions(actions, refs, by, canAc, canBath) {
   return done;
 }
 const ACT_TYPES = ['memo', 'memo_done', 'memo_del', 'reminder', 'reminder_del', 'event', 'event_move', 'event_del', 'aircon', 'bath'];
-const ACT_GUIDE = [
+function actGuide() { return [
   'actions の type：memo（伝言メモを追加）, memo_done（メモを済みに）, memo_del（メモを消す）, reminder（指定時刻にLINE通知とボードのアラーム）, reminder_del（アラームを消す）,',
   'event（Googleカレンダーに予定を追加）, event_move（予定の日時や名前を変える）, event_del（予定を消す）, aircon（エアコン）, bath（お風呂のお湯はり）。',
   '既存のものを変える・消すときは ref に一覧の番号（E3, M1, R2 など）を入れる。追加のときは ref は空。',
@@ -322,7 +322,7 @@ const ACT_GUIDE = [
   'reminder（アラーム）は、夫婦それぞれのiPhoneのアラームにかかる。who に「' + members().concat(['ふたり']).join('」「') + '」のどれかを入れる。' +
     '「私」「自分」は話した人。誰にかけるかはっきりしないとき（「アラームかけて」だけ等）は who を空にする（こちらで聞き返す。reply では聞き返しの言葉は書かなくてよい）。',
   'repeat は none / daily / weekdays。aircon は power（on/off）, temp（16〜30）, mode（cool/heat/dry/auto/fan）。使わない項目は空文字か0。'
-].join('\n');
+].join('\n'); }
 const ACT_SCHEMA = { type: 'array', items: { type: 'object', properties: {
   type: { type: 'string', enum: ACT_TYPES }, ref: { type: 'string' }, who: { type: 'string' },
   text: { type: 'string' }, date: { type: 'string' }, time: { type: 'string' }, minutes: { type: 'integer' },
@@ -344,7 +344,7 @@ function lineWatch(text, name, replyToken) {
     'しないもの：雑談、質問、まだ決まっていない相談（「〜どう？」「〜かな」）、すでに一覧に入っているもの（重複しない）、自信がないもの。迷ったら何もしない。',
     '予定は前後のやりとりから決まったと判断できるときだけ（例：「土曜10時に歯医者でいい？」→「OK」で決定）。',
     'ほとんどのメッセージでは actions は空です。',
-    ACT_GUIDE
+    actGuide()
   ].join('\n');
   const o = gemini(key, prop('gemini_model') || 'gemini-3.6-flash', sys,
     'いま：' + fmt(new Date(), 'yyyy-MM-dd(E) HH:mm') + '\n' + refs.text + '\n\n# 最近のやりとり\n' + recent + '\n\n# 新しいメッセージ（' + name + '）\n' + text,
@@ -511,14 +511,19 @@ function weatherText() {
 function garbageText() {
   let g = []; try { g = JSON.parse(prop('garbage') || '[]'); } catch (e) {}
   const on = function (dt) {
-    const w = dt.getDay(), nth = Math.ceil(dt.getDate() / 7);
+    const w = (+fmt(dt, 'u')) % 7, nth = Math.ceil((+fmt(dt, 'd')) / 7); // 日本時間で曜日・日にちを見る
     const bi = function (x) {
       if (x.every2 === undefined) return true; if (!x.every2) return false;
       const b = new Date(x.every2 + 'T00:00:00+09:00'), d0 = new Date(fmt(dt, 'yyyy-MM-dd') + 'T00:00:00+09:00');
       const wk = function (z) { return Math.floor((Math.round(z.getTime() / 864e5) + 4) / 7); }; // 日曜はじまりの週番号
       return ((wk(d0) - wk(b)) % 2 + 2) % 2 === 0;
     };
-    return g.filter(function (x) { return x.name && x.days.indexOf(w) >= 0 && (!x.weeks.length || x.weeks.indexOf(nth) >= 0) && bi(x); }).map(function (x) { return x.name; }).join('・') || 'なし';
+    const key = fmt(dt, 'yyyy-MM-dd'), seen = {};
+    return g.filter(function (x) {
+      if (!x.name) return false;
+      const on = x.dates ? x.dates.indexOf(key) >= 0 : (x.days.indexOf(w) >= 0 && (!x.weeks.length || x.weeks.indexOf(nth) >= 0) && bi(x) && !(x.skip && x.skip.indexOf(key) >= 0) && !(x.from && key < x.from));
+      if (!on || seen[x.name]) return false; seen[x.name] = 1; return true;
+    }).map(function (x) { return x.name; }).join('・') || 'なし';
   };
   if (!g.length) return '';
   const t = new Date(), m = new Date(t.getTime() + 864e5);
@@ -645,7 +650,7 @@ function aiRun(text, context, by, fromLine) {
     '短く（LINEで読みやすい3〜5行以内）答えます。',
     '頼まれたときだけ actions に操作を入れます。頼まれていない操作はしません。お風呂（bath）は、はっきり頼まれたときだけ。',
     (canAc && canBath) ? '' : 'この家では' + (canAc ? '' : 'エアコン') + (!canAc && !canBath ? '・' : '') + (canBath ? '' : 'お風呂') + 'をこのボードから操作できません。頼まれたら、できないことをやさしく伝えます。',
-    ACT_GUIDE,
+    actGuide(),
     'reply には、したことと答えを書きます。'
   ].filter(String).join('\n');
   const schema = { type: 'object', properties: { reply: { type: 'string' }, actions: ACT_SCHEMA }, required: ['reply', 'actions'] };
