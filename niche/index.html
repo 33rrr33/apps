@@ -73,6 +73,18 @@
   #holiday{font-weight:700;font-size:.17em;margin-bottom:.15em;min-height:1.2em}
   #time{flex:none;white-space:nowrap;font-weight:700;line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-left:auto}
   #time .sec{font-size:.25em;color:var(--sub);margin-left:.12em;letter-spacing:0}
+  #btnWake.on{background:var(--lineg);color:#fff;border-color:transparent}
+  #btnWake.off{opacity:.5;text-decoration:line-through}
+  #btnWake.err{background:var(--red);color:#fff}
+  #vbar{position:fixed;left:50%;bottom:4vh;transform:translate(-50%,30px);opacity:0;pointer-events:none;transition:.25s;z-index:60;
+    width:min(92vw,900px);background:var(--panel);border:3px solid var(--accent);border-radius:1.4em;padding:.8em 1.1em;display:flex;gap:.8em;align-items:center;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+  #vbar.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  #vbar .vi{font-size:2.6em;flex:none}
+  #vbar.listen .vi{animation:vpulse 1s ease-in-out infinite}
+  @keyframes vpulse{50%{transform:scale(1.15)}}
+  #vbar .vt{flex:1;min-width:0}
+  #vbar .vq{font-size:1.5em;font-weight:700;line-height:1.35}
+  #vbar .va{font-size:1.25em;color:var(--sub);margin-top:.2em;white-space:pre-wrap;line-height:1.45;max-height:30vh;overflow:auto}
   #tools{display:flex;flex-direction:column;gap:.35em;opacity:.45;flex:none}
   #tools:hover{opacity:1}
   .gRow{display:flex;align-items:center;gap:.4em;margin-top:.3em;flex-wrap:wrap}
@@ -259,6 +271,7 @@
       <div id="time"></div>
     </div>
     <div id="tools">
+      <button class="iconbtn" id="btnWake" title="声で呼びかけ（ねえボード）">🎙</button>
       <button class="iconbtn" id="btnAi" title="AIに聞く">💬</button>
       <button class="iconbtn" id="btnFull" title="全画面">⛶</button>
       <button class="iconbtn" id="btnSet" title="設定">⚙</button>
@@ -404,6 +417,8 @@
     <div class="row"><label class="l">この端末の名前</label><input type="text" id="devName" placeholder="ボード" maxlength="12"><span class="note">メモやAIに「だれが」として付きます</span></div>
     <div class="row"><label class="ck2"><input type="checkbox" id="alarmSound" checked> アラームの時刻にこの端末で音を鳴らす</label>
       <button class="btn sub" type="button" id="alarmTest">🔔 音のテスト</button></div>
+    <div class="row"><label class="ck2"><input type="checkbox" id="wakeOn"> 声で呼びかけて使う（「ねえボード」）</label>
+      <span class="note">「ねえボード、牛乳をメモして」「ねえボード、7時にアラーム」のように話しかけると、手を使わずにメモ・アラーム・予定を入れられます（AIの設定③が必要）。</span></div>
   </div>
 
   <div class="spane" id="pLink">
@@ -498,6 +513,7 @@
   </div>
 </div></div>
 <div id="toast"></div>
+<div id="vbar"><div class="vi" id="vbIc">🎙</div><div class="vt"><div class="vq" id="vbQ"></div><div class="va" id="vbA"></div></div></div>
 
 <script>
 (function(){
@@ -532,7 +548,7 @@ var DEF={
   ],
   memo:[],rems:[],
   night:{on:true,start:"23:00",end:"06:00"},
-  theme:"dark",devName:"",alarmSound:true,solar:"",aiSpeak:false,calStar:"RK"
+  theme:"dark",devName:"",alarmSound:true,solar:"",aiSpeak:false,calStar:"RK",wake:true
 };
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -975,6 +991,7 @@ function micErr(err){
 function stopVoice(){if(rec){try{rec.stop()}catch(e){}}if(recorder)recorder.stop()}
 $("aiMic").addEventListener("click",function(){
   if(rec||recorder){stopVoice();return}
+  wakeStop(true);
   if(!window.isSecureContext){micHelp("insecure");return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     var R0=window.SpeechRecognition||window.webkitSpeechRecognition;if(R0)return startSR(R0);
@@ -1055,6 +1072,105 @@ function wavBase64(bufs,rate){
 }
 $("aiClose").addEventListener("click",stopVoice);
 
+/* ---------- 声で呼びかけ（「ねえボード」）----------
+   ブラウザーの音声認識でずっと聞いていて、「ねえボード」と聞こえたら
+   そのあとの言葉をAIに渡して、メモ・アラーム・予定などを入れる */
+var WK={rec:null,paused:false,blocked:false,fails:0,timer:null,armed:false,armIdx:-1,armT:null,busy:false};
+var WAKE_RE=/(ね[えぇー〜]*|ネ[エェー〜]*|ヘイ|へい|hey|ok|オーケー|おーけー)[\s、,。]*(ボード|ぼーど|board)/i;
+var WakeR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function wakeInd(){
+  var b=$("btnWake");if(!b)return;
+  b.classList.toggle("off",S.wake===false||!WakeR);b.classList.toggle("on",!!WK.rec&&!WK.blocked);b.classList.toggle("err",WK.blocked);
+  b.title=!WakeR?"この端末のブラウザーは声の呼びかけに対応していません":WK.blocked?"マイクが使えません（押すと、もう一度ためす）":S.wake===false?"声の呼びかけ：オフ（押すとオン）":WK.rec?"「ねえボード」で話しかけられます（押すとオフ）":"声の呼びかけ：準備中";
+}
+function vbar(state,q,a){
+  var v=$("vbar");clearTimeout(vbar.t);
+  if(!state){v.classList.remove("on","listen");return}
+  v.classList.add("on");v.classList.toggle("listen",state==="listen");
+  $("vbIc").textContent=state==="listen"?"🎙":state==="think"?"🤔":state==="err"?"⚠":"💬";
+  if(q!=null)$("vbQ").textContent=q;if(a!=null)$("vbA").textContent=a;
+  if(state==="done"||state==="err")vbar.t=setTimeout(function(){vbar(null)},state==="err"?5000:12000);
+}
+function chime(){var a=audio();if(!a)return;[0,.12].forEach(function(o,i){var os=a.createOscillator(),g=a.createGain();os.type="sine";os.frequency.value=i?1320:880;
+  g.gain.setValueAtTime(0,a.currentTime+o);g.gain.linearRampToValueAtTime(.18,a.currentTime+o+.02);g.gain.linearRampToValueAtTime(0,a.currentTime+o+.16);
+  os.connect(g);g.connect(a.destination);os.start(a.currentTime+o);os.stop(a.currentTime+o+.18)})}
+function wakeSchedule(ms){clearTimeout(WK.timer);WK.timer=setTimeout(wakeStart,ms)}
+function wakeStart(){
+  clearTimeout(WK.timer);wakeInd();
+  if(!WakeR||S.wake===false||WK.blocked||WK.rec)return;
+  if(isPhone()&&!WK.userOn)return; // スマホは自動では聞かない（🎙を押したときだけ）
+  if(!window.isSecureContext)return;
+  // ほかでマイクを使っている・話している・考え中のときは、少しあとで
+  if(rec||recorder||WK.busy||(window.speechSynthesis&&speechSynthesis.speaking)){wakeSchedule(1500);return}
+  WK.paused=false;
+  var r=new WakeR();r.lang="ja-JP";r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+  WK.rec=r;var errName="",heard=false;
+  r.onstart=function(){wakeInd()};
+  r.onresult=function(ev){
+    heard=true;WK.fails=0;
+    for(var i=ev.resultIndex;i<ev.results.length;i++){
+      var res=ev.results[i],t=res[0].transcript,m=t.match(WAKE_RE);
+      if(!WK.armed&&m){WK.armed=true;WK.armIdx=i;chime();wakeUntil=Math.max(wakeUntil,Date.now()+5*60000);checkNight(new Date());vbar("listen","どうぞ…","");clearTimeout(WK.armT);WK.armT=setTimeout(wakeCancel,8000)}
+      if(!WK.armed)continue;
+      var text=m?t.slice(m.index+m[0].length):(i>=WK.armIdx||WK.armIdx<0?t:"");
+      text=text.replace(/^[\s、,。]+/,"");
+      if(text){$("vbQ").textContent=text;clearTimeout(WK.armT);WK.armT=setTimeout(wakeCancel,8000)}
+      if(res.isFinal){
+        if(text.trim())wakeDo(text.trim());
+        else WK.armIdx=-1; // 「ねえボード」だけ → 次の言葉を待つ
+      }
+    }
+  };
+  r.onerror=function(ev){errName=ev.error||""};
+  r.onend=function(){
+    WK.rec=null;wakeInd();
+    if(errName==="not-allowed"||errName==="service-not-allowed"||errName==="audio-capture"){
+      WK.blocked=true;wakeInd();return}
+    if(WK.paused||S.wake===false)return;
+    if(errName==="network"){WK.fails++;wakeSchedule(Math.min(60000,3000*WK.fails));return}
+    wakeSchedule(errName==="aborted"?1500:300);
+  };
+  try{r.start()}catch(e){WK.rec=null;wakeSchedule(3000)}
+}
+function wakeStop(pause){WK.paused=true;clearTimeout(WK.timer);if(WK.rec){try{WK.rec.abort()}catch(e){}}WK.rec=null;wakeInd();if(pause)wakeSchedule(4000)}
+function wakeCancel(){if(!WK.armed)return;WK.armed=false;WK.armIdx=-1;vbar("err","聞き取れませんでした","もう一度「ねえボード」と話しかけてください")}
+function speak(t,done){
+  if(!window.speechSynthesis){if(done)done();return}
+  var u=new SpeechSynthesisUtterance(t.replace(/[（(][^）)]*[）)]/g,"").replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,""));
+  u.lang="ja-JP";u.rate=1.05;u.onend=u.onerror=function(){if(done)done()};speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+function wakeDo(text){
+  WK.armed=false;WK.armIdx=-1;clearTimeout(WK.armT);
+  WK.busy=true;wakeStop();WK.paused=false;
+  var finish=function(state,ans){
+    vbar(state,null,ans);
+    speak(ans,function(){WK.busy=false;wakeSchedule(500)});
+    setTimeout(function(){if(WK.busy&&!(window.speechSynthesis&&speechSynthesis.speaking)){WK.busy=false;wakeSchedule(500)}},20000);
+  };
+  vbar("think",text,"考えています…");
+  if(gasOn()&&cfg("ai")){
+    gas("ai",{text:text,context:"ボードの天気："+weatherSummary+"（声で話しかけられました。返事は短く、読み上げやすく）",by:me()},90000).then(function(j){
+      pullState(true);if((j.done||[]).some(function(x){return/カレンダー/.test(x)}))setTimeout(pullCal,1500);
+      finish("done",j.reply||"わかりました");
+    },function(e){finish("err","うまくいきませんでした（"+e.message+"）")});
+    return;
+  }
+  // AIの設定がないとき：「〜をメモ」だけはその場でメモにする
+  var m=text.match(/^(.+?)(を|って)?(メモ|伝言)(して|しといて|しておいて)?$/);
+  if(m){addMemo(m[1]);finish("done","「"+m[1]+"」をメモしました");return}
+  finish("err","AIの設定（⚙ →「つなぐ」③）をすると、声でアラームや予定も入れられます");
+}
+$("btnWake").addEventListener("click",function(){
+  if(!WakeR){toast("このブラウザーは声の呼びかけに対応していません（Edge か Chrome で使えます）");return}
+  if(WK.blocked){WK.blocked=false;navigator.mediaDevices&&navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){st.getTracks().forEach(function(t){t.stop()});wakeStart();toast("「ねえボード」で話しかけてください")},function(e){WK.blocked=true;wakeInd();micErr(e)});return}
+  if(isPhone()&&!WK.userOn&&S.wake!==false){WK.userOn=true;wakeStart();toast("「ねえボード」で話しかけてください");return}
+  S.wake=S.wake===false;save();WK.userOn=S.wake;
+  if(S.wake){wakeStart();toast("声の呼びかけをオンにしました。「ねえボード」で話しかけてください")}else{wakeStop();toast("声の呼びかけをオフにしました")}
+});
+$("vbar").addEventListener("click",function(){vbar(null)});
+document.addEventListener("visibilitychange",function(){if(!document.hidden)wakeSchedule(500)});
+setTimeout(wakeStart,2500);
+
 /* ---------- 夜モード・焼き付き防止・画面を消さない ---------- */
 var wakeUntil=0;
 function inNight(d){
@@ -1099,7 +1215,7 @@ function fillSet(){
   renderGEdit();
   $("nOn").checked=S.night.on;$("nStart").value=S.night.start;$("nEnd").value=S.night.end;
   document.querySelectorAll("input[name=theme]").forEach(function(r){r.checked=r.value===S.theme});
-  $("devName").value=S.devName;$("alarmSound").checked=S.alarmSound;
+  $("devName").value=S.devName;$("wakeOn").checked=S.wake!==false;$("alarmSound").checked=S.alarmSound;
   $("gasUrl").value=gasUrl();$("hookUrl").textContent=hookUrl()||"（①でつなぐと出ます）";
   var c=D.cfg||{};
   badge("bLine",c.line);badge("bAi",c.ai);badge("bSb",c.sb);
@@ -1152,6 +1268,7 @@ $("gList").addEventListener("click",function(e){
 $("gAdd").addEventListener("click",function(){S.garbage.push({name:"",days:[],weeks:[],color:COLORS[S.garbage.length%COLORS.length]});save();renderGEdit()});
 ["nOn","nStart","nEnd"].forEach(function(id){$(id).addEventListener("change",function(){S.night={on:$("nOn").checked,start:$("nStart").value||"23:00",end:$("nEnd").value||"06:00"};save()})});
 document.querySelectorAll("input[name=theme]").forEach(function(r){r.addEventListener("change",function(){S.theme=r.value;save();applyTheme()})});
+$("wakeOn").addEventListener("change",function(){S.wake=$("wakeOn").checked;save();if(S.wake){WK.blocked=false;wakeStart()}else wakeStop()});
 $("devName").addEventListener("change",function(){S.devName=$("devName").value.trim();save()});
 $("alarmSound").addEventListener("change",function(){S.alarmSound=$("alarmSound").checked;save()});
 
