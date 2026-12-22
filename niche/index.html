@@ -30,8 +30,8 @@
     font-size:clamp(12px,1.9vmin,24px);user-select:none;cursor:default}
   button,input,select,textarea{font:inherit;color:inherit}
   #board{position:absolute;inset:0;padding:var(--gap);display:grid;gap:var(--gap);
-    grid-template-columns:1.12fr 1fr .95fr;grid-template-rows:auto 1fr;
-    grid-template-areas:"clock clock clock" "today line side";transition:transform 1s}
+    grid-template-columns:1.25fr 1fr;grid-template-rows:auto 1fr;
+    grid-template-areas:"clock clock" "today side";transition:transform 1s}
   #side{grid-area:side;display:flex;flex-direction:column;gap:var(--gap);min-height:0;min-width:0}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
     padding:clamp(8px,1.6vmin,20px);overflow:hidden;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
@@ -115,7 +115,7 @@
   .wd .i{font-size:1.4em} .wd .hi{color:var(--red)} .wd .lo{color:var(--blue)} .wd .p{color:var(--blue);font-size:.85em}
 
   /* LINE */
-  #lineCard{grid-area:line}
+  #lineCard{grid-area:line;display:none!important} /* LINEのやりとりはボードに出さない */
   #lineCard .ttl .dot{width:.7em;height:.7em;border-radius:50%;background:var(--lineg)}
   #msgs{display:flex;flex-direction:column;gap:.45em;padding-right:.2em}
   .msg{display:flex;flex-direction:column;align-items:flex-start;max-width:92%;cursor:pointer}
@@ -406,7 +406,7 @@
     <p class="note" id="placeNow"></p>
     <h3>ごみの日</h3>
     <p class="note">曜日にチェック。「第◯」を選ぶとその週だけ（何も選ばなければ毎週）。「隔週」は、次の収集日を入れると2週ごとに出ます。</p>
-    <div class="row"><button class="btn sub" type="button" id="gUji">宇治市の分け方にもどす</button></div>
+    <div class="row"><button class="btn sub" type="button" id="gUji">宇治市11地区の分け方にもどす</button></div>
     <div id="gList"></div>
     <button class="btn sub" id="gAdd" type="button">＋ ごみの種類を追加</button>
     <h3>夜モード（画面を暗くする）</h3>
@@ -564,14 +564,21 @@ var HOL={
   "2027-07-19":"海の日","2027-08-11":"山の日","2027-09-20":"敬老の日","2027-09-23":"秋分の日","2027-10-11":"スポーツの日",
   "2027-11-03":"文化の日","2027-11-23":"勤労感謝の日"
 };
-// 宇治市の分け方（もえる：火金／もえない：月／プラ：木／缶：第2・4水／びん・ペット：隔週木）
+// 宇治市 11地区（蛇塚など）の分け方：市の「2026年度ごみ収集カレンダー11地区」より
+//  もえる：火金／もえない：水／プラ：木／缶：第2・4水／びん・ペット：木曜（12/3・12/17・1/7・1/21…）
+//  年末年始：12/28(月)・30(水)もえる、29(火)プラ、29日のもえる・30日のもえない・31日・1/1はなし
 var UJI_GARBAGE=[
-  {name:"もえるごみ",days:[2,5],weeks:[],color:"#e5533d"},
-  {name:"もえないごみ",days:[1],weeks:[],color:"#7f8c8d"},
-  {name:"プラ",days:[4],weeks:[],color:"#2f80ed"},
+  {name:"もえるごみ",days:[2,5],weeks:[],skip:["2026-12-29","2027-01-01"],color:"#e5533d"},
+  {name:"もえないごみ",days:[3],weeks:[],skip:["2026-12-30"],color:"#7f8c8d"},
+  {name:"プラ",days:[4],weeks:[],skip:["2026-12-31"],color:"#2f80ed"},
   {name:"缶",days:[3],weeks:[2,4],color:"#f2994a"},
-  {name:"びん・ペット",days:[4],weeks:[],every2:"",color:"#27ae60"}
+  // びん・ペットは年をまたぐと週がずれるので、2026年度は市のカレンダーの日付どおり。2027年4月からは仮に隔週で続ける
+  {name:"びん・ペット",dates:["2026-12-03","2026-12-17","2027-01-07","2027-01-21","2027-02-04","2027-02-18","2027-03-04","2027-03-18"],color:"#27ae60"},
+  {name:"びん・ペット",days:[4],weeks:[],every2:"2027-04-01",from:"2027-04-01",color:"#27ae60"},
+  {name:"もえるごみ",dates:["2026-12-28","2026-12-30"],color:"#e5533d"},
+  {name:"プラ",dates:["2026-12-29"],color:"#2f80ed"}
 ];
+var UJI_V1_NAMES="もえるごみ,もえないごみ,プラ,缶,びん・ペット";
 var OLD_GARBAGE='[{"name":"燃えるごみ","days":[1,4],"weeks":[],"color":"#e5533d"},{"name":"プラ","days":[3],"weeks":[],"color":"#2f80ed"},{"name":"びん・缶","days":[5],"weeks":[2,4],"color":"#27ae60"}]';
 var DEF={
   place:{name:"宇治",lat:34.8844,lon:135.7998},
@@ -586,7 +593,7 @@ var S;try{S=JSON.parse(lsGet(LS,"null"))}catch(e){S=null}
 if(!S)S=JSON.parse(JSON.stringify(DEF));
 for(var k in DEF)if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(DEF[k]));
 // 最初に入っていた仮のごみの日のままなら、宇治市の分け方に入れかえる
-if(!S.garbage.length||JSON.stringify(S.garbage)===OLD_GARBAGE){S.garbage=JSON.parse(JSON.stringify(UJI_GARBAGE));lsSet(LS,JSON.stringify(S))}
+if(!S.garbage.length||JSON.stringify(S.garbage)===OLD_GARBAGE||(S.gver!==3&&S.garbage.map(function(g){return g.name}).join(",").indexOf(UJI_V1_NAMES)===0)){S.garbage=JSON.parse(JSON.stringify(UJI_GARBAGE));S.gver=3;lsSet(LS,JSON.stringify(S))}
 function save(){lsSet(LS,JSON.stringify(S))}
 // 最初の見本（大阪・東京）のままなら、宇治にする
 if(!S.placeV2){if(S.place&&(S.place.name==="大阪"||S.place.name==="東京"))S.place=JSON.parse(JSON.stringify(DEF.place));S.placeV2=true;save()}
@@ -739,7 +746,12 @@ function renderWeather(j,stale){
 /* ---------- ごみの日 ---------- */
 function garbageOn(d){
   var w=d.getDay(),nth=Math.ceil(d.getDate()/7);
-  return S.garbage.filter(function(g){return g.name&&g.days.indexOf(w)>=0&&(!g.weeks.length||g.weeks.indexOf(nth)>=0)&&biweekOk(g,d)});
+  var key=ymd(d),seen={};
+  return S.garbage.filter(function(g){
+    if(!g.name)return false;
+    var on=g.dates?g.dates.indexOf(key)>=0:(g.days.indexOf(w)>=0&&(!g.weeks.length||g.weeks.indexOf(nth)>=0)&&biweekOk(g,d)&&!(g.skip&&g.skip.indexOf(key)>=0)&&!(g.from&&key<g.from));
+    if(!on||seen[g.name])return false;seen[g.name]=1;return true;
+  });
 }
 // 隔週：基準の日（every2）と同じ週なら出す日。基準が空なら出さない
 function biweekOk(g,d){
@@ -1273,7 +1285,7 @@ function fillSet(){
 }
 function openSet(){fillSet();$("set").classList.add("on");checkNight(new Date());if(gasOn())gas("ping").then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));fillSet();
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
-var GAS_VER=9;
+var GAS_VER=10;
 function closeSet(){$("set").classList.remove("on");lastDay="";tick();renderAll()}
 $("btnSet").addEventListener("click",openSet);
 $("setClose").addEventListener("click",closeSet);
@@ -1293,6 +1305,7 @@ $("geoBtn").addEventListener("click",function(){
 });
 function renderGEdit(){
   $("gList").innerHTML=S.garbage.map(function(g,i){
+    if(g.dates)return'<div class="gEdit"><div class="row"><b>'+esc(g.name)+'</b>　<span class="note">特別な収集日：'+g.dates.map(function(x){return(+x.slice(5,7))+"/"+(+x.slice(8))}).join("・")+'</span><button class="btn sub" type="button" data-del="'+i+'">けす</button></div></div>';
     var days=DOW.map(function(x,w){return'<label class="ck2"><input type="checkbox" data-i="'+i+'" data-k="day" value="'+w+'"'+(g.days.indexOf(w)>=0?" checked":"")+">"+x+"</label>"}).join("");
     var weeks=[1,2,3,4,5].map(function(n){return'<label class="ck2"><input type="checkbox" data-i="'+i+'" data-k="week" value="'+n+'"'+(g.weeks.indexOf(n)>=0?" checked":"")+">第"+n+"</label>"}).join("");
     var cols=COLORS.map(function(c){return'<span data-i="'+i+'" data-c="'+c+'" style="background:'+c+'"'+(g.color===c?' class="sel"':"")+"></span>"}).join("");
@@ -1316,7 +1329,7 @@ $("gList").addEventListener("click",function(e){
   if(t.dataset.del!==undefined){S.garbage.splice(+t.dataset.del,1);save();renderGEdit()}
   sendGarbageSoon();
 });
-$("gUji").addEventListener("click",function(){var bi=(S.garbage.filter(function(g){return g.every2})[0]||{}).every2||"";S.garbage=JSON.parse(JSON.stringify(UJI_GARBAGE));S.garbage[4].every2=bi;save();renderGEdit();renderGarbage();sendGarbageSoon();toast("宇治市の分け方にしました")});
+$("gUji").addEventListener("click",function(){S.garbage=JSON.parse(JSON.stringify(UJI_GARBAGE));S.gver=3;save();renderGEdit();renderGarbage();sendGarbageSoon();toast("宇治市11地区の分け方にしました")});
 $("gAdd").addEventListener("click",function(){S.garbage.push({name:"",days:[],weeks:[],color:COLORS[S.garbage.length%COLORS.length]});save();renderGEdit()});
 ["nOn","nStart","nEnd"].forEach(function(id){$(id).addEventListener("change",function(){S.night={on:$("nOn").checked,start:$("nStart").value||"23:00",end:$("nEnd").value||"06:00"};save()})});
 document.querySelectorAll("input[name=theme]").forEach(function(r){r.addEventListener("change",function(){S.theme=r.value;save();applyTheme()})});
