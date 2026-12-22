@@ -1292,7 +1292,7 @@ $("gasSave").addEventListener("click",function(){
   var u=m[1]+"/exec";$("gasUrl").value=u;
   lsSet(LS_GAS,u);st("gasSt","wait","確認中…");
   gas("ping").then(function(j){D.cfg=j.cfg;st("gasSt","ok","つながりました！");sendPlace();setTimeout(function(){loadSugg(true)},2000);fillSet();pullState(true);pullCal()},
-    function(e){st("gasSt","err",/ネット接続/.test(e.message)?"つながりません。GASの「デプロイを管理」で ①種類が「ウェブアプリ」②アクセスできるユーザーが「全員」（「Googleアカウントを持つ全員」ではない）③「アクセスを承認」まで済んでいるか確認して、新しいURLを貼り直してください":"つながりません："+e.message+"（コードのコピーからやり直すと確実です）")});
+    function(e){st("gasSt","err",/ネット接続/.test(e.message)?"つながりません。よくある原因：①コードを貼って💾保存する前にデプロイした（→ 貼って保存してから「新しいデプロイ」をやり直す）②アクセスできるユーザーが「全員」になっていない ③「アクセスを承認」が済んでいない。直したら、新しく出たURLを貼り直してください":"つながりません："+e.message+"（コードのコピーからやり直すと確実です）")});
 });
 $("hookCopy").addEventListener("click",function(){if(!gasOn()){toast("先に①をしてください");return}copyText(hookUrl()).then(function(){toast("コピーしました")})});
 function saveCfg(c,stId){
