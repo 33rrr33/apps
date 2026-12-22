@@ -1577,7 +1577,19 @@
     "why": "ユーザー指示「脳トレに全て変更して」で予約済みiPhone回を脳トレに差し替え",
     "date": "2026-12-20"
    }
-  ]
+  ],
+  "replied": {
+   "UgwC_CnhcRuhClP9sqZ4AaABAg": {
+    "reply_id": "UgwC_CnhcRuhClP9sqZ4AaABAg.AeZ-2TYIUYwAejhP19xiyo",
+    "text": "100%はすごい！まだまだ元気な電池ですね🔋",
+    "at": "2026-12-22T23:07+00:00"
+   },
+   "Ugwm5u-x6QakatbtkHV4AaABAg": {
+    "reply_id": "Ugwm5u-x6QakatbtkHV4AaABAg.AeTD-dXZHUkAejhP7H-Fx3",
+    "text": "意外と多いんです！オフにすると電池も少し長持ちしますよ",
+    "at": "2026-12-22T23:07+00:00"
+   }
+  }
  },
  "rules": [
   "同じ時刻に2本以上公開しない（ショートと長尺、内容が違っても禁止）。2026-10-31 ユーザー指定。ytupload.py が state.json の予約と重なるアップロードを止める。",
