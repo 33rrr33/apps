@@ -92,7 +92,8 @@
   #weatherCard .wTop{display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
   #wNow{display:flex;align-items:center;gap:.5em}
   #wIcon{font-size:2.6em;line-height:1}
-  #wTemp{font-size:2.1em;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  #wHL{font-size:1.05em;font-weight:700} #wHL .hi{color:var(--red)} #wHL .lo{color:var(--blue)} #wHL .s{color:var(--sub);font-size:.8em;font-weight:400;margin-right:.2em}
+  #wTemp{font-size:2.6em;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
   #wTemp small{font-size:.42em;color:var(--sub)}
   #umb{margin-top:.4em;padding:.25em .7em;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.9em;align-self:flex-start}
   #umb:empty{display:none}
@@ -297,7 +298,7 @@
       <div class="wTop">
         <div id="wIcon">…</div>
         <div id="wTemp"></div>
-        <div style="min-width:0;flex:1"><div id="wDesc"></div></div>
+        <div style="min-width:0;flex:1"><div id="wDesc"></div><div id="wHL"></div></div>
       </div>
       <div id="umb"></div>
       <div id="week"></div>
@@ -670,6 +671,7 @@ function renderWeather(j,stale){
   $("wIcon").textContent=w[0];
   $("wTemp").innerHTML=Math.round(c.temperature_2m)+"<small>℃</small>";
   $("wDesc").textContent=w[1]+(stale?"（前の情報）":"");
+  $("wHL").innerHTML='<span class="s">最高</span><span class="hi">'+Math.round(dl.temperature_2m_max[0])+'℃</span>　<span class="s">最低</span><span class="lo">'+Math.round(dl.temperature_2m_min[0])+'℃</span>';
   var pmax=function(i){return dl.precipitation_probability_max[i]==null?"-":dl.precipitation_probability_max[i]};
   var now=new Date(),h=j.hourly,start=0,cut=new Date(now.getFullYear(),now.getMonth(),now.getDate(),now.getHours());
   for(var i=0;i<h.time.length;i++){if(new Date(h.time[i])>=cut){start=i;break}}
