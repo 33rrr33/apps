@@ -13,7 +13,7 @@
  * Googleの中（スクリプト プロパティ）にしまいます。
  */
 const KEY = '__KEY__';
-const VERSION = 5;
+const VERSION = 6;
 const MAX_MSGS = 80;
 
 /* ===================== 入口 ===================== */
@@ -106,8 +106,8 @@ function cfgFlags() {
     line: !!prop('line_token'), group: !!load().target, sb: !!(prop('sb_token') && prop('sb_secret')),
     ai: !!prop('gemini_key'), ac_id: prop('ac_id'), bot_id: prop('bot_id'), hub_id: prop('hub_id'),
     video_url: prop('video_url'), solar_url: prop('solar_url'), cal_exclude: prop('cal_exclude'),
-    gemini_model: prop('gemini_model'), morning: prop('morning'),
-    line_auto: prop('line_auto') !== 'off', line_sync: prop('line_sync') !== 'off'
+    gemini_model: prop('gemini_model'), morning: morningTime(),
+    line_auto: prop('line_auto') !== 'off', line_sync: prop('line_sync') === 'on'
   };
 }
 
@@ -354,7 +354,8 @@ function lineReply(token, text) {
 }
 function notify(t) { try { linePush(t); } catch (e) {} }
 // ボードで入れたものをLINEにも知らせる（⚙で「オフ」にできる）
-function syncLine(t) { if (prop('line_sync') === 'off' || !prop('line_token')) return; notify('🏠 ' + t); }
+// ふだんは送らない（朝のまとめで知らせる）。⚙で「オン」にしたときだけ、その場で知らせる
+function syncLine(t) { if (prop('line_sync') !== 'on' || !prop('line_token')) return; notify('🏠 ' + t); }
 function byTag(by) { return by ? '（' + by + '）' : ''; }
 function nameOf(d, src) {
   const u = src.userId; if (!u) return '家族';
@@ -519,21 +520,55 @@ function suggest(context, skip, force) {
   return res;
 }
 
-/* ===== 朝のひとこと（毎朝LINEに送る） ===== */
+/* ===== 朝のまとめ（毎朝 6:50 にLINEへ） ===== */
+// 何も設定していなければ 6:50。⚙で時刻を変えたり、オフにしたりできる
+function morningTime() { const t = prop('morning'); return t === 'off' ? '' : (t || '06:50'); }
 function morningCheck() {
-  const t = prop('morning'); if (!t || !prop('gemini_key') || !prop('line_token')) return;
+  const t = morningTime(); if (!t || !prop('line_token')) return;
   const now = new Date(), hm = fmt(now, 'HH:mm'), day = fmt(now, 'yyyy-MM-dd');
   if (hm < t || props().getProperty('morning_sent') === day) return;
   if (hm > addMin(t, 60)) { props().setProperty('morning_sent', day); return; } // 1時間すぎたら、きょうは送らない
   props().setProperty('morning_sent', day);
-  const sys = [
-    'あなたは夫婦の家のリビングにある表示板「ニッチボード」のAIアシスタントです。やさしく親しみやすい、ていねいすぎない話し言葉で、短く話します。絵文字は少しだけ。',
-    '毎朝、夫婦のLINEグループに送る「朝のひとこと」を書きます。',
-    'きょうの天気（傘・服装）、ごみの日、きょうの予定、気をつけること・提案を、絵文字を使って5〜8行で短く。最後に一言あたたかい言葉。'
-  ].join('\n');
-  const o = gemini(prop('gemini_key'), prop('gemini_model') || 'gemini-3.6-flash', sys, homeContext(load(), 15, ''),
-    { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] });
-  linePush('☀️ おはようございます\n' + o.text);
+  linePush(morningText());
+}
+function morningText() {
+  const d = load(), star = (prop('cal_star') || '').toUpperCase();
+  let evs = []; try { evs = listEvents(1); } catch (e) {}
+  const isStar = function (e) { return star && e.cal.toUpperCase().indexOf(star) >= 0; };
+  const todays = evs.map(function (e) { return (isStar(e) ? '★' : '') + (e.allDay ? '終日' : fmt(new Date(e.start), 'H:mm')) + ' ' + e.title + (e.where ? '＠' + e.where : '') + '［' + e.cal + '］'; });
+  const memos = d.memos.filter(function (m) { return !m.done; }).map(function (m) { return m.text; });
+  const rems = d.rems.filter(function (r) { return r.at - Date.now() < 864e5; }).map(function (r) { return fmt(new Date(r.at), 'H:mm') + ' ' + r.title; });
+  const head = '☀️ おはようございます　' + fmt(new Date(), 'M/d(E)') + '\n';
+  const data = [
+    'きょうの予定（★は夫婦2人のカレンダー）：' + (todays.join(' / ') || 'なし'),
+    'まだ済んでいないメモ：' + (memos.join(' / ') || 'なし'),
+    'きょうのアラーム：' + (rems.join(' / ') || 'なし'),
+    weatherText(), garbageText()
+  ].filter(String).join('\n');
+  if (prop('gemini_key')) {
+    try {
+      const sys = [
+        'あなたは夫婦の家の表示板「ニッチボード」のAIアシスタントです。毎朝、夫婦のLINEグループに送る「朝のまとめ」を書きます。',
+        '次の形で、見やすく短く。項目がないところは行ごと省く。前置きやあいさつは不要（こちらで付けます）。',
+        '📅 きょうの予定（★の夫婦の予定を中心に、大きな予定だけ。時刻つき）',
+        '✅ やること（タスクの予定・メモのうち頼まれごとや用事）',
+        '🛒 買うもの（メモのうち買い物。「・」でつなぐ）',
+        '⏰ アラーム',
+        '🌤 天気とごみ（1行。傘がいるなら書く）',
+        '最後に短いひとこと（1行）。データにないことは書かない。'
+      ].join('\n');
+      const o = gemini(prop('gemini_key'), prop('gemini_model') || 'gemini-3.6-flash', sys, data,
+        { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] });
+      if (o.text) return head + o.text;
+    } catch (e) { console.error(e); }
+  }
+  // AIが使えないときは、そのまま並べる
+  return head + [
+    todays.length ? '📅 きょうの予定\n' + todays.map(function (x) { return '・' + x.replace(/［.*?］/, ''); }).join('\n') : '',
+    memos.length ? '📝 メモ\n' + memos.map(function (x) { return '・' + x; }).join('\n') : '',
+    rems.length ? '⏰ ' + rems.join(' / ') : '',
+    garbageText()
+  ].filter(String).join('\n');
 }
 function addMin(hm, m) { const p = hm.split(':'); const x = (+p[0]) * 60 + (+p[1]) + m; return ('0' + Math.floor(x / 60) % 24).slice(-2) + ':' + ('0' + x % 60).slice(-2); }
 

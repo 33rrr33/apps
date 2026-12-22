@@ -449,7 +449,7 @@
     <div class="row"><label class="l">チャネルアクセストークン</label><input type="password" class="wide" id="cLine" autocomplete="off"></div>
     <div class="row"><label class="ck2"><input type="checkbox" id="cLineAuto" checked> グループのやりとりを読んで、予定・アラーム・メモに自動で反映する（AIの③が必要）</label></div>
     <p class="note">例：「土曜10時に歯医者でいい？」「OK」→ カレンダーに追加。「歯医者11時になった」→ 予定を変更。「牛乳買ってきて」→ メモ。「牛乳買った」→ メモを済みに。反映したときはグループに返事が来ます。</p>
-    <div class="row"><label class="ck2"><input type="checkbox" id="cLineSync" checked> ボードや声で入れたメモ・アラーム・予定を、グループにも知らせる</label></div>
+    <div class="row"><label class="ck2"><input type="checkbox" id="cLineSync"> ボードや声で入れたメモ・アラーム・予定を、その場でグループにも知らせる（ふだんはオフ。朝のまとめで知らせます）</label></div>
     <p class="note">無料プランでは、ボードからLINEに送る通知（アラーム・お知らせ・送信）は月200通まで。グループのメッセージへの返事（自動反映・「AI …」）は数えられません。</p>
 
     <h3>③ AI（Googleの無料 Gemini API）<span class="badge" id="bAi">未設定</span></h3>
@@ -457,8 +457,8 @@
       <li><a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> で「APIキーを作成」→ コピーして下に貼る。</li>
     </ol>
     <div class="row"><label class="l">APIキー</label><input type="password" class="wide" id="cAi" autocomplete="off"></div>
-    <div class="row"><label class="ck2"><input type="checkbox" id="cMorningOn"> 毎朝</label><input type="time" id="cMorning" value="07:00">
-      <span class="note">に、夫婦のLINEへ「朝のひとこと」（天気・ごみ・予定・提案）を送る</span></div>
+    <div class="row"><label class="ck2"><input type="checkbox" id="cMorningOn" checked> 毎朝</label><input type="time" id="cMorning" value="06:50">
+      <span class="note">に、夫婦のLINEへ「朝のまとめ」（きょうの大きな予定・やること・買うもの・天気・ごみ）を送る</span></div>
     <div class="row"><label class="l">モデル名</label><input type="text" id="cModel" placeholder="gemini-3.6-flash"><span class="note">ふつうは空のままでOK</span></div>
 
     <h3>④ カレンダー</h3>
@@ -1228,13 +1228,13 @@ function fillSet(){
   ["cLine","cAi","cSbT","cSbS"].forEach(function(id){$(id).value="";});
   $("cLine").placeholder=c.line?"（設定済み・変えるときだけ入力）":"";$("cAi").placeholder=c.ai?"（設定済み・変えるときだけ入力）":"";
   $("cSbT").placeholder=$("cSbS").placeholder=c.sb?"（設定済み・変えるときだけ入力）":"";
-  $("cLineAuto").checked=c.line_auto!==false;$("cLineSync").checked=c.line_sync!==false;$("cModel").value=c.gemini_model||"";$("cMorningOn").checked=!!c.morning;if(c.morning)$("cMorning").value=c.morning;$("cCalEx").value=c.cal_exclude||(gasOn()?"":"祝日, 誕生日");
+  $("cLineAuto").checked=c.line_auto!==false;$("cLineSync").checked=c.line_sync===true;$("cModel").value=c.gemini_model||"";$("cMorningOn").checked=gasOn()?!!c.morning:true;if(c.morning)$("cMorning").value=c.morning;$("cCalEx").value=c.cal_exclude||(gasOn()?"":"祝日, 誕生日");
   $("cSolar").value=c.solar_url||S.solar||"";$("cStar").value=S.calStar;
   if(gasOn())st("gasSt","ok","つながっています");
 }
 function openSet(){fillSet();$("set").classList.add("on");checkNight(new Date());if(gasOn())gas("ping").then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));fillSet();
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
-var GAS_VER=5;
+var GAS_VER=6;
 function closeSet(){$("set").classList.remove("on");lastDay="";tick();renderAll()}
 $("btnSet").addEventListener("click",openSet);
 $("setClose").addEventListener("click",closeSet);
@@ -1311,7 +1311,7 @@ function saveCfg(c,stId){
 }
 $("cStar").addEventListener("change",function(){S.calStar=$("cStar").value.trim();save();renderCal();sendPlace()});
 $("cfgSave").addEventListener("click",function(){
-  var c={line_auto:$("cLineAuto").checked?"on":"off",line_sync:$("cLineSync").checked?"on":"off",gemini_model:$("cModel").value.trim(),cal_exclude:$("cCalEx").value.trim(),morning:$("cMorningOn").checked?($("cMorning").value||"07:00"):""};
+  var c={line_auto:$("cLineAuto").checked?"on":"off",line_sync:$("cLineSync").checked?"on":"off",gemini_model:$("cModel").value.trim(),cal_exclude:$("cCalEx").value.trim(),morning:$("cMorningOn").checked?($("cMorning").value||"06:50"):"off"};
   if($("cLine").value.trim())c.line_token=$("cLine").value.trim();
   if($("cAi").value.trim())c.gemini_key=$("cAi").value.trim();
   saveCfg(c,"cfgSt").then(function(){pullCal();pullState(true);sendPlace();setTimeout(function(){loadSugg(true)},1500)},function(){});
