@@ -52,48 +52,17 @@
   #clockCard{grid-area:clock;flex-direction:row;align-items:center;gap:.6em;padding-top:clamp(4px,.8vmin,10px);padding-bottom:clamp(4px,.8vmin,10px)}
   #clockLine{flex:1;min-width:0;display:flex;align-items:center;gap:.22em;white-space:nowrap;font-size:100px;line-height:1;overflow:hidden}
   #dateBox{display:flex;flex-direction:column;justify-content:center;flex:none}
-  #pyokoCard{flex:none;height:clamp(120px,22vh,250px);padding-bottom:0}
+  #pyokoCard{flex:none;flex-shrink:0;overflow:visible}
   #suggBox{flex:1;min-height:0;display:flex;flex-direction:column}
   #suggBox .ttl button{margin-left:auto;background:none;border:0;color:var(--sub);cursor:pointer;font-size:1.1em;padding:0 .2em}
-  /* ぴょこ（うさぎのキャラクター） */
-  #pyoko{flex:1;min-height:0;display:flex;align-items:flex-end;gap:.4em;overflow:hidden;padding-top:.2em}
-  #pyoko .rabWrap{width:clamp(80px,15vmin,190px);flex:none;cursor:pointer;align-self:flex-end;margin-bottom:-2px}
-  .rab{width:100%;height:auto;display:block;overflow:visible}
-  .rab .bob{animation:bob 3.2s ease-in-out infinite;transform-origin:60px 130px}
-  .rab .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
-  .rab .earL{transform-origin:46px 52px;animation:earL 7s ease-in-out infinite}
-  .rab .earR{transform-origin:74px 52px;animation:earR 7s ease-in-out infinite}
-  .rab .mOpen{display:none}
-  .rab.talk .mOpen{display:inline;animation:talk .22s infinite alternate;transform-box:fill-box;transform-origin:center}
-  .rab.talk .mShut{display:none}
-  .rab .zz{display:none}
-  .rab.sleep .eyesOpen{display:none} .rab:not(.sleep) .eyesShut{display:none}
-  .rab.sleep .bob{animation:breathe 4s ease-in-out infinite}
-  .rab.sleep .zz{display:inline;animation:zz 3s ease-in-out infinite}
-  .rab.jump .bob{animation:jump .55s ease-out infinite}
-  .rab.hop .bob{animation:jump .55s ease-out 2}
-  @keyframes bob{50%{transform:translateY(-3px) rotate(-1deg)}}
-  @keyframes breathe{50%{transform:scale(1.02,.98)}}
-  @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
-  @keyframes earL{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-12deg)}90%{transform:rotate(4deg)}}
-  @keyframes earR{0%,40%,100%{transform:rotate(0)}45%{transform:rotate(12deg)}50%{transform:rotate(-4deg)}}
-  @keyframes talk{from{transform:scaleY(.4)}to{transform:scaleY(1.1)}}
-  @keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px) scale(1.03,.97)}}
-  @keyframes zz{0%{opacity:0;transform:translate(0,4px)}50%{opacity:1}100%{opacity:0;transform:translate(6px,-8px)}}
-  #bubble{flex:1;min-width:0;position:relative;background:var(--accent-soft);border:2px solid var(--accent);border-radius:1.1em;padding:.55em .75em;margin-bottom:clamp(16px,3vmin,40px);
-    max-height:calc(100% - clamp(16px,3vmin,40px));overflow:auto;scrollbar-width:none}
-  #bubble:before{content:"";position:absolute;left:-.62em;bottom:.9em;border:.55em solid transparent;border-right-color:var(--accent);border-left:0}
+  #bubble{flex:1;min-width:0;position:relative;background:var(--accent-soft);border:2px solid var(--accent);border-radius:1.1em;padding:.55em .75em;cursor:pointer;
+    }
   #bubble .nm{font-size:.72em;color:var(--accent);font-weight:700;display:flex;align-items:center;gap:.4em}
   #bubble .nm .pg{margin-left:auto;color:var(--sub);font-weight:400}
   #bubble .nm button{background:none;border:0;color:var(--sub);cursor:pointer;padding:0 .15em;font-size:1em}
   #bTxt{font-size:1.05em;line-height:1.5;margin:.15em 0 .1em;min-height:1.5em;font-family:"M PLUS Rounded 1c","Yu Gothic UI",sans-serif;font-weight:700}
   #bBtns{display:flex;gap:.3em;flex-wrap:wrap;margin-top:.3em}
   #bBtns:empty{display:none}
-  .aiA.rab-say{display:flex;gap:.5em;align-items:flex-start;background:none;padding:0}
-  .aiA.rab-say .av{width:2.6em;flex:none}
-  .aiA.rab-say .tx{background:var(--panel2);border-radius:1em;border-top-left-radius:.3em;padding:.5em .8em;white-space:pre-wrap;line-height:1.55}
-  #nRab{width:clamp(80px,16vmin,200px);opacity:.45;margin-bottom:1vmin}
-  #alRab{width:clamp(90px,20vmin,260px)}
   .sg{display:flex;align-items:center;gap:.5em;background:var(--accent-soft);border-radius:calc(var(--r)*.6);padding:.4em .55em;margin-bottom:.35em}
   .sg .i{font-size:1.3em;flex:none}
   .sg .t{flex:1;min-width:0;line-height:1.4;font-size:.95em}
@@ -270,7 +239,7 @@
     body{font-size:15px}
     #board{position:static;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 20px)}
     #clockCard{order:1} #calCard{order:2;max-height:75vh} #side{order:3} #lineCard{order:4;height:70vh}
-    #pyokoCard{height:auto;min-height:150px} #memoCard{max-height:70vh}
+    #memoCard{max-height:70vh}
     #clockLine{flex-direction:column;align-items:flex-start;gap:0} #time{margin-left:0} #date{font-size:.32em} #holiday{font-size:.14em}
     #tools{opacity:1}
   }
@@ -284,7 +253,7 @@
       <div id="time"></div>
     </div>
     <div id="tools">
-      <button class="iconbtn" id="btnAi" title="ぴょこに聞く">🐰</button>
+      <button class="iconbtn" id="btnAi" title="AIに聞く">💬</button>
       <button class="iconbtn" id="btnFull" title="全画面">⛶</button>
       <button class="iconbtn" id="btnSet" title="設定">⚙</button>
     </div>
@@ -302,7 +271,7 @@
       <label class="r" style="cursor:pointer"><input type="checkbox" id="showHid"> 非表示も見る</label></p>
     <div class="scroll" id="msgScroll"><div id="msgs"></div></div>
     <form class="send" id="sayForm" autocomplete="off">
-      <input class="in" id="sayIn" placeholder="LINEに送る（「AI」で始めるとぴょこに聞けます）" maxlength="300">
+      <input class="in" id="sayIn" placeholder="LINEに送る（「AI」で始めるとAIに聞けます）" maxlength="300">
       <button class="btn line" type="submit">送信</button>
     </form>
   </section>
@@ -310,9 +279,8 @@
   <div id="side">
     <section class="card" id="pyokoCard">
       <div id="suggBox"><div id="pyoko">
-        <div class="rabWrap" id="rabMain" title="ぴょこ"></div>
         <div id="bubble">
-          <div class="nm">ぴょこ<span class="pg" id="bPg"></span><button id="suggX" title="この話はもういい">✕</button><button id="suggRe" title="もう一度考える">↻</button></div>
+          <div class="nm">💡 AIのひとこと<span class="pg" id="bPg"></span><button id="suggX" title="この話はもういい">✕</button><button id="suggRe" title="もう一度考える">↻</button></div>
           <div id="bTxt"></div>
           <div id="bBtns"></div>
         </div>
@@ -364,13 +332,13 @@
       </div>
       <button class="tile" id="bathTile"><span class="ic">🛁</span><span class="tx"><span class="a" style="display:block">お風呂</span><span class="b" style="display:block">お湯はり</span></span></button>
       <button class="tile" id="solarTile"><span class="ic">☀️</span><span class="tx"><span class="a" style="display:block">太陽光</span><span class="b" style="display:block" id="solarSub">発電を見る</span></span></button>
-      <button class="tile" id="aiTile"><span class="ic">🐰</span><span class="tx"><span class="a" style="display:block">ぴょこに聞く</span><span class="b" style="display:block">声でもOK</span></span></button>
+      <button class="tile" id="aiTile"><span class="ic">💬</span><span class="tx"><span class="a" style="display:block">AIに聞く</span><span class="b" style="display:block">声でもOK</span></span></button>
     </div>
   </div>
 </div>
 
-<div id="night"><div id="nRab"></div><div id="nTime"></div><div id="nSub">夜モード　画面をさわると5分だけ明るくなります</div></div>
-<div id="alarm"><div id="alRab"></div><div id="alTime"></div><div id="alTitle"></div><button id="alStop">とめる</button></div>
+<div id="night"><div id="nTime"></div><div id="nSub">夜モード　画面をさわると5分だけ明るくなります</div></div>
+<div id="alarm"><div id="alTime"></div><div id="alTitle"></div><button id="alStop">とめる</button></div>
 
 <!-- LINEメッセージをタップしたとき -->
 <div class="modal" id="sheet"><div class="box">
@@ -385,7 +353,7 @@
 
 <!-- AI -->
 <div class="modal" id="aiBox"><div class="box">
-  <h2>🐰 ぴょこに聞く <button class="btn sub" id="aiClose">とじる</button></h2>
+  <h2>💬 AIに聞く <button class="btn sub" id="aiClose">とじる</button></h2>
   <div id="aiLog"></div>
   <form class="send" id="aiForm" autocomplete="off">
     <button class="iconbtn" type="button" id="aiMic" title="声で話す">🎤</button>
@@ -393,7 +361,7 @@
     <button class="btn" type="submit">送る</button>
   </form>
   <p id="micSt"></p>
-  <p class="note"><label><input type="checkbox" id="aiSpeak"> ぴょこの声で読み上げる</label></p>
+  <p class="note"><label><input type="checkbox" id="aiSpeak"> 声で読み上げる</label></p>
 </div></div>
 
 <!-- 設定 -->
@@ -508,7 +476,7 @@
         アラームの音が自動で鳴るように設定してあります。<br>
         <button class="btn" id="batBtn" type="button" style="margin-top:.4em">⬇ 起動用ファイルを保存（niche-board.bat）</button>
         <span class="note">全画面を終わるときは <code>Alt＋F4</code>。<b>前にこのファイルを入れた人は、もう一度保存して入れかえてください</b>（前の版はマイクの許可や設定が毎回消える開き方でした）。</span></li>
-      <li><b>マイクを使う（ぴょこに声で話す）：</b>
+      <li><b>マイクを使う（AIに声で話す）：</b>
         ① ボードで🎤を押して、出てきた「マイクの使用を許可しますか？」で <b>許可</b>。<br>
         ② 出てこない・断ってしまったとき：Edgeのアドレスバー左の 🔒（または「アプリ」画面の右上「…」→「アプリの権限」）→ <b>マイク</b> を「許可」。<br>
         ③ それでもだめなら Windowsの「設定」→「プライバシーとセキュリティ」→「マイク」で、<b>マイクへのアクセス</b> と <b>デスクトップアプリがマイクにアクセスできるようにする</b> をオン。</li>
@@ -943,13 +911,13 @@ $("aiClose").addEventListener("click",function(){$("aiBox").classList.remove("on
 $("aiSpeak").addEventListener("change",function(){S.aiSpeak=$("aiSpeak").checked;save()});
 function aiLog(cls,t){
   var e=document.createElement("div");e.className=cls;
-  if(cls==="aiA"){e.className="aiA rab-say";e.innerHTML='<div class="av">'+rabbitSVG()+'</div><div class="tx"></div>';e.querySelector(".tx").textContent=t;
+  if(cls==="aiA"){e.className="aiA";e.innerHTML='<div class="tx"></div>';e.querySelector(".tx").textContent=t;
     Object.defineProperty(e,"textContent",{set:function(v){e.querySelector(".tx").textContent=v},get:function(){return e.querySelector(".tx").textContent}})}
   else e.textContent=t;
   $("aiLog").appendChild(e);$("aiLog").scrollTop=1e9;return e}
-aiLog("aiA","ぴょこやで🐰 なんでも聞いてな！\n例）「きょうの予定と天気まとめて」「夜9時にゴミ出しのアラーム」「土曜10時に歯医者を予定に入れて」「牛乳メモして」");
+aiLog("aiA","なんでも聞いてください！\n例）「きょうの予定と天気まとめて」「夜9時にゴミ出しのアラーム」「土曜10時に歯医者を予定に入れて」「牛乳メモして」");
 function aiAsk(t,hideQ){
-  if(!gasOn()||!cfg("ai")){aiLog("aiA","ぴょこと話すには、⚙ 設定 →「つなぐ」の①③をしてな！");return}
+  if(!gasOn()||!cfg("ai")){aiLog("aiA","AIと話すには、⚙ 設定 →「つなぐ」の①③をしてください。");return}
   if(!hideQ)aiLog("aiQ",t);else aiLog("aiQ","（LINEメッセージを予定・アラームに）");
   var w=aiLog("aiA","うーん、ちょっとまってな…🤔");
   var ctx="ボードの天気："+weatherSummary;
@@ -968,11 +936,11 @@ function micSt(t){$("micSt").textContent=t||""}
 function micBtn(state){$("aiMic").classList.toggle("on",state==="on");$("aiMic").classList.toggle("busy",state==="busy")}
 function micHelp(kind){
   var msg={
-    denied:"マイクが「ブロック」になってるみたいやで。\n① アドレスバーの左の🔒（アプリの画面なら右上「…」→「アプリの権限」）→ マイクを「許可」\n② Windowsの「設定」→「プライバシーとセキュリティ」→「マイク」で、マイクへのアクセスと「デスクトップアプリ」をオン\nそのあと、もう一回🎤を押してな",
-    none:"マイクが見つからへんかったで。Surfaceのマイクがオフになってないか、Windowsの「設定」→「システム」→「サウンド」→「入力」を見てな",
-    busy:"ほかのアプリがマイクを使ってるみたい。Teamsなどを閉じてから、もう一回押してな",
-    insecure:"このページの開き方やとマイクが使えへんねん。https://33rrr33.github.io/apps/niche/ から開いてな",
-    nogas:"このブラウザーの音声認識が使えへんから、AIに文字にしてもらう方法を使うで。⚙「つなぐ」の①③をしてくれたら使えるようになるで"
+    denied:"マイクが「ブロック」になってるみたいです。\n① アドレスバーの左の🔒（アプリの画面なら右上「…」→「アプリの権限」）→ マイクを「許可」\n② Windowsの「設定」→「プライバシーとセキュリティ」→「マイク」で、マイクへのアクセスと「デスクトップアプリ」をオン\nそのあと、もう一回🎤を押してください",
+    none:"マイクが見つかりませんでした。Surfaceのマイクがオフになってないか、Windowsの「設定」→「システム」→「サウンド」→「入力」を見てください",
+    busy:"ほかのアプリがマイクを使ってるみたい。Teamsなどを閉じてから、もう一回押してください",
+    insecure:"このページの開き方やとマイクが使えません。https://33rrr33.github.io/apps/niche/ から開いてください",
+    nogas:"このブラウザーの音声認識が使えないので、AIに文字にしてもらう方法を使います。⚙「つなぐ」の①③をすると使えるようになります"
   }[kind];
   openAi();aiLog("aiA",msg);micSt("");
 }
@@ -994,7 +962,7 @@ $("aiMic").addEventListener("click",function(){
   var R=window.SpeechRecognition||window.webkitSpeechRecognition;
   // 一度許可できていれば、押した瞬間に聞き始める（iPhoneのSafariはこの方が確実）
   if(R&&!srBroken&&lsGet("niche_mic_ok","")==="1"){startSR(R);return}
-  micSt("マイクの許可を確認中…（「許可」を押してな）");micBtn("busy");
+  micSt("マイクの許可を確認中…（「許可」を押してください）");micBtn("busy");
   navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(function(stream){
     lsSet("niche_mic_ok","1");
     if(R&&!srBroken){stream.getTracks().forEach(function(t){t.stop()});startSR(R)}
@@ -1005,12 +973,12 @@ function startSR(R){
   var got=false,errName="";
   rec=new R();rec.lang="ja-JP";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
   var started=false,me=rec;
-  rec.onstart=function(){started=true;micBtn("on");micSt("🎤 聞いてるで… 話してな（もう一回押すと止まる）")};
+  rec.onstart=function(){started=true;micBtn("on");micSt("🎤 聞いています… どうぞ（もう一回押すと止まる）")};
   // 3秒たっても聞き始めないときは、録音してAIで文字にする方法に切りかえる
   setTimeout(function(){
     if(started||rec!==me)return;
     srBroken=true;try{me.onend=null;me.abort()}catch(e){}rec=null;
-    micSt("べつの方法で聞き取るで…");navigator.mediaDevices.getUserMedia({audio:true}).then(startRecorder,micErr);
+    micSt("べつの方法で聞き取ります…");navigator.mediaDevices.getUserMedia({audio:true}).then(startRecorder,micErr);
   },3000);
   rec.onresult=function(ev){var t="";for(var i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript;$("aiIn").value=t;got=true;
     if(ev.results[ev.results.length-1].isFinal){try{rec.stop()}catch(e){}}};
@@ -1021,9 +989,9 @@ function startSR(R){
     if(errName==="audio-capture"){micHelp("none");return}
     if(errName==="network"||errName==="service-not-allowed"||errName==="language-not-supported"){
       // ブラウザーの音声認識が使えない → 録音してAIで文字にする
-      srBroken=true;micSt("べつの方法で聞き取るで…");
+      srBroken=true;micSt("べつの方法で聞き取ります…");
       navigator.mediaDevices.getUserMedia({audio:true}).then(startRecorder,micErr);return}
-    if(errName==="no-speech"&&!got){micSt("聞こえへんかったで。もう一回🎤を押してな");return}
+    if(errName==="no-speech"&&!got){micSt("聞こえませんでした。もう一回🎤を押してください");return}
     if($("aiIn").value.trim())setTimeout(function(){$("aiForm").requestSubmit()},250);
   };
   try{rec.start()}catch(e){rec=null;micBtn("");srBroken=true;navigator.mediaDevices.getUserMedia({audio:true}).then(startRecorder,micErr)}
@@ -1045,13 +1013,13 @@ function startRecorder(stream){
     try{proc.disconnect();src.disconnect()}catch(e){}
     stream.getTracks().forEach(function(t){t.stop()});
     var rate=ctx.sampleRate;ctx.close();micBtn("busy");
-    if(!spoke){micBtn("");micSt("聞こえへんかったで。もう一回🎤を押してな");return}
-    micSt("文字にしてるで…");
+    if(!spoke){micBtn("");micSt("聞こえませんでした。もう一回🎤を押してください");return}
+    micSt("文字にしています…");
     gas("transcribe",{mime:"audio/wav",data:wavBase64(bufs,rate)},60000).then(function(j){
-      micBtn("");micSt("");$("aiIn").value=j.text||"";if((j.text||"").trim())$("aiForm").requestSubmit();else micSt("うまく聞き取れへんかったで。もう一回な");
+      micBtn("");micSt("");$("aiIn").value=j.text||"";if((j.text||"").trim())$("aiForm").requestSubmit();else micSt("うまく聞き取れなかったで。もう一回な");
     },function(e){micBtn("");micSt("");toast("⚠ "+e.message)});
   }};
-  micBtn("on");micSt("🎤 聞いてるで… 話してな（話し終わると自動で止まる）");
+  micBtn("on");micSt("🎤 聞いています… どうぞ（話し終わると自動で止まる）");
 }
 function wavBase64(bufs,rate){
   var len=0;bufs.forEach(function(b){len+=b.length});
@@ -1250,65 +1218,35 @@ var sugg=[],suggAt=0,suggBusy=false,skip=[];
 try{var sc0=JSON.parse(lsGet(LS_SUGG,"null"));if(sc0){sugg=sc0.list||[];suggAt=sc0.at||0}}catch(e){}
 try{skip=JSON.parse(lsGet(LS_SKIP,"[]"))}catch(e){}
 var GO={memo:"📝 メモする",reminder:"⏰ アラーム",event:"📅 予定に入れる",line:"💬 LINEで送る"};
-/* うさぎの「ぴょこ」（オリジナルのキャラクター） */
-function rabbitSVG(){
-  // シンプルなゆるキャラ風：やわらかい色・少ない線・目とほっぺと口のバランスで可愛く
-  var F='#fffaf6',O='stroke="#efdcd3" stroke-width="1.8" stroke-linejoin="round"',P='#ffd0db',INK='#4a3a3f';
-  return '<svg class="rab" viewBox="0 0 120 140" aria-hidden="true"><g class="bob">'+
-   '<ellipse cx="60" cy="134" rx="26" ry="3.5" fill="#000" opacity=".12"/>'+
-   // 耳
-   '<g class="earL"><rect x="36" y="8" width="19" height="46" rx="9.5" fill="'+F+'" '+O+' transform="rotate(-13 46 52)"/><rect x="41.5" y="16" width="8" height="26" rx="4" fill="'+P+'" transform="rotate(-13 46 52)"/></g>'+
-   '<g class="earR"><rect x="65" y="8" width="19" height="46" rx="9.5" fill="'+F+'" '+O+' transform="rotate(13 74 52)"/><rect x="70.5" y="16" width="8" height="26" rx="4" fill="'+P+'" transform="rotate(13 74 52)"/></g>'+
-   // からだ（小さめ・まるい）
-   '<path d="M40 112 C40 99 49 95 60 95 C71 95 80 99 80 112 C80 125 72 131 60 131 C48 131 40 125 40 112 Z" fill="'+F+'" '+O+'/>'+
-   '<ellipse cx="51" cy="130" rx="6.5" ry="4" fill="'+F+'" '+O+'/><ellipse cx="69" cy="130" rx="6.5" ry="4" fill="'+F+'" '+O+'/>'+
-   // あたま（大きめのおもち）
-   '<path d="M20 76 C20 55 37 43 60 43 C83 43 100 55 100 76 C100 95 83 104 60 104 C37 104 20 95 20 76 Z" fill="'+F+'" '+O+'/>'+
-   // め（つぶらな点）
-   '<g class="eyesOpen">'+
-    '<g class="eye"><ellipse cx="47" cy="80" rx="4.2" ry="5" fill="'+INK+'"/><circle cx="45.6" cy="78.2" r="1.5" fill="#fff"/></g>'+
-    '<g class="eye"><ellipse cx="73" cy="80" rx="4.2" ry="5" fill="'+INK+'"/><circle cx="71.6" cy="78.2" r="1.5" fill="#fff"/></g>'+
-   '</g>'+
-   '<g class="eyesShut" fill="none" stroke="'+INK+'" stroke-width="2.4" stroke-linecap="round"><path d="M42.5 81 Q47 84.5 51.5 81"/><path d="M68.5 81 Q73 84.5 77.5 81"/></g>'+
-   // ほっぺ
-   '<ellipse cx="37" cy="89" rx="6.5" ry="4" fill="'+P+'" opacity=".9"/><ellipse cx="83" cy="89" rx="6.5" ry="4" fill="'+P+'" opacity=".9"/>'+
-   // くち
-   '<path class="mShut" d="M56 87 Q58 89.4 60 87 Q62 89.4 64 87" fill="none" stroke="'+INK+'" stroke-width="1.7" stroke-linecap="round"/>'+
-   '<ellipse class="mOpen" cx="60" cy="88.5" rx="2.8" ry="2.6" fill="#e88a9c"/>'+
-   '<text class="zz" x="92" y="46" font-size="14" font-weight="700" fill="#9aa3ad">Z</text>'+
-  '</g></svg>';
-}
-function makeRab(id,cls){var w=$(id);w.innerHTML=rabbitSVG();var r=w.firstChild;if(cls)r.classList.add(cls);return r}
-var rabMain=makeRab("rabMain");makeRab("nRab","sleep");makeRab("alRab","jump");
+/* AIのひとこと（吹き出し） */
 var sayTimer=null,talkTimer=null;
 function rabSay(text){
   var el=$("bTxt");clearInterval(sayTimer);clearTimeout(talkTimer);
   if(el._full===text){return}
-  el._full=text;el.textContent="";rabMain.classList.add("talk");
+  el._full=text;el.textContent="";
   var i=0,chars=Array.from(text);
-  sayTimer=setInterval(function(){i++;el.textContent=chars.slice(0,i).join("");if(i>=chars.length){clearInterval(sayTimer);talkTimer=setTimeout(function(){rabMain.classList.remove("talk")},250)}},55);
+  sayTimer=setInterval(function(){i++;el.textContent=chars.slice(0,i).join("");if(i>=chars.length)clearInterval(sayTimer)},40);
 }
-function rabHop(){rabMain.classList.remove("hop");void rabMain.getBBox();rabMain.classList.add("hop");setTimeout(function(){rabMain.classList.remove("hop")},1200)}
-// AIの提案がないときの、ぴょこのひとこと（ボードの中の情報から）
+// AIの提案がないときのひとこと（ボードの中の情報から）
 function idleLine(){
   var d=new Date(),h=d.getHours(),t=new Date(d.getTime()+864e5),gT=garbageOn(d),gM=garbageOn(t),lines=[];
   var nx=null,now=Date.now();calEvents.forEach(function(e){if(!e.allDay&&e.start>now&&!nx)nx=e});
-  if(gT.length&&h<10)lines.push("きょうは「"+gT.map(function(g){return g.name}).join("・")+"」の日やで！出しわすれんといてな🗑");
-  if(gM.length&&h>=18)lines.push("あしたは「"+gM.map(function(g){return g.name}).join("・")+"」の日やで。今夜のうちにまとめとこ🗑");
-  if(nx&&nx.start-now<3*36e5)lines.push(hm(new Date(nx.start))+"から「"+nx.title+"」やで。じゅんびはOK？");
-  if($("umb").textContent)lines.push("かさ、わすれんといてな☂");
-  if(h>=5&&h<10)lines.push("おはよう！きょうもいっしょにがんばろな🐰");
-  else if(h>=10&&h<17)lines.push("ぴょこはここで見守ってるで。なんでも聞いてな");
-  else if(h>=17&&h<22)lines.push("おかえり〜！きょうもおつかれさま🍵");
-  else lines.push("そろそろおやすみの時間やで。あったかくして寝てな🌙");
-  if(!gasOn())lines.push("⚙ の「つなぐ」をしてくれたら、LINEや予定を見て、ぴょこがいろいろ提案するで！");
+  if(gT.length&&h<10)lines.push("きょうは「"+gT.map(function(g){return g.name}).join("・")+"」の日です。出しわすれずに🗑");
+  if(gM.length&&h>=18)lines.push("あしたは「"+gM.map(function(g){return g.name}).join("・")+"」の日です。今夜のうちにまとめておこう🗑");
+  if(nx&&nx.start-now<3*36e5)lines.push(hm(new Date(nx.start))+"から「"+nx.title+"」です。じゅんびはOK？");
+  if($("umb").textContent)lines.push("かさを忘れずに☂");
+  if(h>=5&&h<10)lines.push("おはようございます！きょうもいい一日を☀");
+  else if(h>=10&&h<17)lines.push("💬 から、なんでもAIに聞けます");
+  else if(h>=17&&h<22)lines.push("おかえりなさい。きょうもおつかれさま🍵");
+  else lines.push("そろそろおやすみの時間。あったかくして寝てね🌙");
+  if(!gasOn())lines.push("⚙ の「つなぐ」をすると、LINEや予定を見てAIがいろいろ提案します");
   return lines;
 }
 var bIdx=0,bList=[];
 function renderSugg(){
   var L=sugg.filter(function(x){return skip.indexOf(x.text)<0});
   bList=L.length?L.map(function(x){return{ai:x}}):idleLine().map(function(t){return{text:t}});
-  if(suggBusy&&!L.length)bList=[{text:"ちょっとまってな、いま考えてるで…🤔"}];
+  if(suggBusy&&!L.length)bList=[{text:"いま考えています…🤔"}];
   if(bIdx>=bList.length)bIdx=0;
   showBubble();
 }
@@ -1320,7 +1258,7 @@ function showBubble(){
   rabSay(it.ai?(it.ai.icon?it.ai.icon+" ":"")+it.ai.text:it.text);
 }
 setInterval(function(){if(bList.length>1&&!document.querySelector(".modal.on")){bIdx=(bIdx+1)%bList.length;showBubble()}},15000);
-$("rabMain").addEventListener("click",function(){rabHop();if(bList.length>1){bIdx=(bIdx+1)%bList.length;showBubble()}else{$("bTxt")._full="";showBubble()}});
+$("bubble").addEventListener("click",function(ev){if(ev.target.closest("button"))return;if(bList.length>1){bIdx=(bIdx+1)%bList.length;showBubble()}else{$("bTxt")._full="";showBubble()}});
 function boardCtx(){return "ボードの天気："+weatherSummary}
 function loadSugg(force){
   if(!gasOn()||!cfg("ai")||suggBusy){renderSugg();return}
@@ -1343,7 +1281,7 @@ $("bBtns").addEventListener("click",function(e){
     p=act("remAdd",{title:a.text||x.text,at:at,repeat:"none",line:true,by:"AIの提案"},"アラームを入れました（"+hm(new Date(at))+"）");
   }
   else if(a.type==="event")p=gas("eventAdd",{title:a.text||x.text,date:a.date,time:a.time}).then(function(){toast("カレンダーに入れました");pullCal()},function(e){toast("⚠ "+e.message);throw e});
-  if(p)p.then(function(){rabHop();skipIt(x.text)},function(){});
+  if(p)p.then(function(){skipIt(x.text)},function(){});
 });
 $("suggRe").addEventListener("click",function(){loadSugg(true)});
 // 新しいLINEが来たら（20分に1回まで）考え直す

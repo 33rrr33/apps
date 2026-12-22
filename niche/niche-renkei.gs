@@ -13,7 +13,7 @@
  * Googleの中（スクリプト プロパティ）にしまいます。
  */
 const KEY = '__KEY__';
-const VERSION = 3;
+const VERSION = 4;
 const MAX_MSGS = 80;
 
 /* ===================== 入口 ===================== */
@@ -249,7 +249,7 @@ function lineWebhook(body) {
     const where = src.groupId || src.roomId || src.userId;
     if (ev.type === 'join') {
       edit(function (d) { d.target = where; });
-      try { lineReply(ev.replyToken, 'はじめまして！家のボードに住んでる、うさぎの「ぴょこ」やで🐰\nこのグループのやりとりを、家のボードに出すな。\n「AI」で始めて話しかけてくれたら、答えたり、メモ・アラーム・予定を入れたりするで！\n例）AI 明日7時に起こして'); } catch (e) {}
+      try { lineReply(ev.replyToken, 'はじめまして！ニッチボードです。\nこのグループのやりとりを、家のボードに表示します。\n「AI」で始めて話しかけると、答えたり、メモ・アラーム・予定を入れたりします。\n例）AI 明日7時に起こして'); } catch (e) {}
       return;
     }
     if (ev.type !== 'message') return;
@@ -366,12 +366,12 @@ function suggest(context, skip, force) {
   if (!force) { const hit = cache.get('sugg'); if (hit) return JSON.parse(hit); }
   const d = load();
   const sys = [
-    'あなたは夫婦の家のリビングにある表示板「ニッチボード」に住む、うさぎのキャラクター「ぴょこ」です。明るくてやさしい、ちょっと甘えんぼ。やわらかい関西弁（〜やで、〜してな、〜やん）で話し、自分のことは「ぴょこ」と呼びます。絵文字は少しだけ（🐰など）。',
+    'あなたは夫婦の家のリビングにある表示板「ニッチボード」のAIアシスタントです。やさしく親しみやすい、ていねいすぎない話し言葉で、短く話します。絵文字は少しだけ。',
     '下の情報（予定・天気・ごみの日・メモ・アラーム・LINEのやりとり）を見て、夫婦の役に立つ「気づき・提案」を0〜4個出します。',
     '良い例：雨の予報なのに外出の予定がある→傘／明日がごみの日→前の晩のアラーム／LINEで決まった約束がカレンダーにない→予定に入れる／',
     '頼まれごとがメモにない→メモする／予定の前に準備がいる→声かけ／寒暖差が大きい→服装／忙しい日が続く→ひとこと気づかい。',
     '「いま」以降に役立つことだけ。すでにメモ・アラーム・予定に入っていることは出さない。当たり前すぎること、根拠のないことは出さない。何もなければ空の配列。',
-    'text は35字以内の、ぴょこの話しかけ（例：「あしたの10時の歯医者、カレンダーに入れとこか？」）。icon は絵文字1つ。',
+    'text は35字以内の話しかけ（例：「あしたの10時の歯医者、カレンダーに入れておきますか？」）。icon は絵文字1つ。',
     'すぐ実行できるものは action に入れる：memo（text=メモ内容）、reminder（text=アラーム名, date, time）、event（text=予定名, date, time。終日なら time は空）、line（text=夫婦のLINEに送る文）。',
     'それ以外は action.type を none に。date は YYYY-MM-DD、time は HH:MM（24時間）。',
     '次の内容はもう見せたので出さない：' + (skip.slice(-20).join(' / ') || 'なし')
@@ -401,13 +401,13 @@ function morningCheck() {
   if (hm > addMin(t, 60)) { props().setProperty('morning_sent', day); return; } // 1時間すぎたら、きょうは送らない
   props().setProperty('morning_sent', day);
   const sys = [
-    'あなたは夫婦の家のリビングにある表示板「ニッチボード」に住む、うさぎのキャラクター「ぴょこ」です。明るくてやさしい、ちょっと甘えんぼ。やわらかい関西弁（〜やで、〜してな、〜やん）で話し、自分のことは「ぴょこ」と呼びます。絵文字は少しだけ（🐰など）。',
+    'あなたは夫婦の家のリビングにある表示板「ニッチボード」のAIアシスタントです。やさしく親しみやすい、ていねいすぎない話し言葉で、短く話します。絵文字は少しだけ。',
     '毎朝、夫婦のLINEグループに送る「朝のひとこと」を書きます。',
     'きょうの天気（傘・服装）、ごみの日、きょうの予定、気をつけること・提案を、絵文字を使って5〜8行で短く。最後に一言あたたかい言葉。'
   ].join('\n');
   const o = gemini(prop('gemini_key'), prop('gemini_model') || 'gemini-3.6-flash', sys, homeContext(load(), 15, ''),
     { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] });
-  linePush('🐰☀️ おはよう！ぴょこやで\n' + o.text);
+  linePush('☀️ おはようございます\n' + o.text);
 }
 function addMin(hm, m) { const p = hm.split(':'); const x = (+p[0]) * 60 + (+p[1]) + m; return ('0' + Math.floor(x / 60) % 24).slice(-2) + ':' + ('0' + x % 60).slice(-2); }
 
@@ -419,7 +419,7 @@ function aiRun(text, context, by) {
   const sb = !!(prop('sb_token') && prop('sb_secret'));
   const canAc = sb && !!prop('ac_id'), canBath = sb && !!prop('bot_id');
   const sys = [
-    'あなたは夫婦の家のリビングにある表示板「ニッチボード」に住む、うさぎのキャラクター「ぴょこ」です。明るくてやさしい、ちょっと甘えんぼ。やわらかい関西弁（〜やで、〜してな、〜やん）で話し、自分のことは「ぴょこ」と呼びます。絵文字は少しだけ（🐰など）。',
+    'あなたは夫婦の家のリビングにある表示板「ニッチボード」のAIアシスタントです。やさしく親しみやすい、ていねいすぎない話し言葉で、短く話します。絵文字は少しだけ。',
     '短く（LINEで読みやすい3〜5行以内）答えます。',
     '頼まれたときだけ actions に操作を入れます。頼まれていない操作はしません。お風呂（bath）は、はっきり頼まれたときだけ。',
     'actions の type：memo（伝言メモ）, reminder（指定時刻にLINE通知とボードのアラーム）, event（Googleカレンダーに予定）' +
