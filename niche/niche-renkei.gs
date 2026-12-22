@@ -13,7 +13,7 @@
  * Googleの中（スクリプト プロパティ）にしまいます。
  */
 const KEY = '__KEY__';
-const VERSION = 10;
+const VERSION = 11;
 const MAX_MSGS = 80;
 
 /* ===================== 入口 ===================== */
@@ -55,9 +55,17 @@ function route(req) {
     case 'state': {
       const d = load();
       if (req.v && req.v === d.v) return { unchanged: true, v: d.v };
-      return { v: d.v, msgs: d.msgs, memos: d.memos, rems: d.rems, ac: d.ac, cfg: cfgFlags() };
+      return { v: d.v, msgs: d.msgs, memos: d.memos, rems: d.rems, ac: d.ac, tasks: d.tasks, cfg: cfgFlags() };
     }
     case 'calendar': return { events: listEvents(req.days || 7) };
+    // ---- 学校ミニ ----
+    case 'schoolCal': return { events: schoolEvents(req.days || 21), cals: schoolCals() };
+    case 'schoolRead': return schoolRead(req);
+    case 'schoolApply': return schoolApply(req.events || [], req.tasks || [], req.by || '学校ミニ');
+    case 'taskAdd': return edit(function (d) { addTask(d, req.text, req.due, req.by); });
+    case 'taskDone': return edit(function (d) { d.tasks.forEach(function (t) { if (t.id === req.id) { t.done = !!req.done; t.doneTs = Date.now(); } }); });
+    case 'taskDel': return edit(function (d) { d.tasks = d.tasks.filter(function (t) { return t.id !== req.id; }); });
+    case 'taskClear': return edit(function (d) { d.tasks = d.tasks.filter(function (t) { return !t.done; }); });
     case 'room': return { room: roomStatus() };
     case 'sbDevices': return sbDevices();
     case 'hideMsg': return edit(function (d) { d.msgs.forEach(function (m) { if (m.id === req.id) m.hidden = !!req.hidden; }); });
@@ -98,7 +106,7 @@ function tz() { return Session.getScriptTimeZone() || 'Asia/Tokyo'; }
 function fmt(d, f) { return Utilities.formatDate(d, 'Asia/Tokyo', f); }
 
 const CFG_KEYS = ['line_token', 'sb_token', 'sb_secret', 'gemini_key', 'gemini_model', 'ac_id', 'bot_id', 'hub_id',
-  'cal_exclude', 'video_url', 'lat', 'lon', 'place', 'solar_url', 'garbage', 'morning', 'line_auto', 'line_sync', 'cal_star', 'members'];
+  'cal_exclude', 'video_url', 'lat', 'lon', 'place', 'solar_url', 'garbage', 'morning', 'line_auto', 'line_sync', 'cal_star', 'members', 'school_cals'];
 function setConfig(c) {
   const pr = props();
   CFG_KEYS.forEach(function (k) {
@@ -113,12 +121,12 @@ function cfgFlags() {
     ai: !!prop('gemini_key'), ac_id: prop('ac_id'), bot_id: prop('bot_id'), hub_id: prop('hub_id'),
     video_url: prop('video_url'), solar_url: prop('solar_url'), cal_exclude: prop('cal_exclude'),
     gemini_model: prop('gemini_model'), morning: morningTime(),
-    line_auto: prop('line_auto') !== 'off', line_sync: prop('line_sync') === 'on', members: members()
+    line_auto: prop('line_auto') !== 'off', line_sync: prop('line_sync') === 'on', members: members(), school_cals: schoolCals()
   };
 }
 
 /* ===================== データ（スクリプト プロパティに分けてしまう） ===================== */
-function blank() { return { v: 1, msgs: [], memos: [], rems: [], ac: { on: false, temp: 26, mode: 'cool', fan: 'auto', ts: 0 }, names: {}, target: '' }; }
+function blank() { return { v: 1, msgs: [], memos: [], rems: [], ac: { on: false, temp: 26, mode: 'cool', fan: 'auto', ts: 0 }, names: {}, target: '', tasks: [] }; }
 function load() {
   const cache = CacheService.getScriptCache();
   const c = cache.get('data');
@@ -151,7 +159,7 @@ function edit(fn) {
   try {
     CacheService.getScriptCache().remove('data');
     const d = load(); fn(d); save(d);
-    return { v: d.v, msgs: d.msgs, memos: d.memos, rems: d.rems, ac: d.ac };
+    return { v: d.v, msgs: d.msgs, memos: d.memos, rems: d.rems, ac: d.ac, tasks: d.tasks };
   } finally { lock.releaseLock(); }
 }
 function pushMsg(d, m) { d.msgs.push(m); if (d.msgs.length > MAX_MSGS) d.msgs = d.msgs.slice(-MAX_MSGS); }
@@ -688,3 +696,108 @@ function gemini(key, model, sys, promptText, schema, extraParts) {
   const txt = j.candidates[0].content.parts.filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join('');
   return JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g, ''));
 }
+
+/* ===================== 学校ミニ（写真・声から予定とタスク） ===================== */
+// 表示するカレンダー：名前に含まれる文字（name）と、画面での呼び名（label）
+function schoolCals() {
+  try { const a = JSON.parse(prop('school_cals')); if (a && a.length) return a; } catch (e) {}
+  return [{ name: '八幡小', label: '八幡小' }, { name: '予定候補', label: '候補' }, { name: 'RK', label: 'R' }];
+}
+function calsFor(name) {
+  const k = String(name || '').toUpperCase(); if (!k) return [];
+  return CalendarApp.getAllCalendars().filter(function (c) { return c.getName().toUpperCase().indexOf(k) >= 0; });
+}
+function schoolEvents(days) {
+  const s = new Date(); s.setHours(0, 0, 0, 0);
+  const e = new Date(s.getTime() + Math.min(days, 120) * 864e5);
+  const res = [], seen = {};
+  schoolCals().forEach(function (sc, gi) {
+    calsFor(sc.name).forEach(function (c) {
+      let evs; try { evs = c.getEvents(s, e); } catch (err) { return; }
+      evs.forEach(function (ev) {
+        const k = gi + '|' + ev.getId() + '|' + ev.getStartTime().getTime(); if (seen[k]) return; seen[k] = 1;
+        res.push({ title: ev.getTitle(), start: ev.getStartTime().getTime(), end: ev.getEndTime().getTime(), allDay: ev.isAllDayEvent(),
+          g: gi, cal: c.getName(), where: ev.getLocation() || '' });
+      });
+    });
+  });
+  res.sort(function (a, b) { return a.start - b.start || a.g - b.g; });
+  return res.slice(0, 300);
+}
+function addTask(d, text, due, by) {
+  const t = String(text || '').trim(); if (!t) throw new Error('タスクが空です');
+  d.tasks.unshift({ id: uid(), text: t.slice(0, 200), due: /^\d{4}-\d{2}-\d{2}$/.test(due || '') ? due : '', ts: Date.now(), by: by || '', done: false });
+  if (d.tasks.length > 200) d.tasks = d.tasks.slice(0, 200);
+}
+// 写真・録音・文字を読んで「予定」と「タスク」に分ける（まだ入れない。画面で確かめてから schoolApply）
+function schoolRead(req) {
+  const key = prop('gemini_key'); if (!key) throw new Error('AIの鍵（Gemini APIキー）が設定されていません（ニッチボードの⚙で設定）');
+  const cals = schoolCals();
+  const labels = cals.map(function (c) { return c.label; });
+  const parts = [];
+  (req.files || []).forEach(function (f) { if (f && f.data) parts.push({ inline_data: { mime_type: String(f.mime || 'image/jpeg'), data: String(f.data) } }); });
+  const text = String(req.text || '').trim();
+  if (!parts.length && !text) throw new Error('写真・音声・文字のどれかを入れてください');
+  const now = new Date();
+  const d = load();
+  const open = d.tasks.filter(function (t) { return !t.done; }).slice(0, 30).map(function (t) { return '・' + t.text; }).join('\n');
+  const sys = [
+    'あなたは小学校の先生の秘書です。写真（行事予定表・プリント・板書・メモなど）、録音、文字から、「予定」と「タスク（やること）」を取り出して振り分けます。',
+    'きょうは ' + fmt(now, 'yyyy年M月d日(E) HH:mm') + '（日本時間）。年が書いていない日付は、きょう以降で一番近い日にします（学年は4月はじまり。1〜3月は来年のことが多い）。',
+    '予定 = 日時が決まっている出来事（行事、会議、出張、懇談、授業参観など）。タスク = 自分がやること（提出、準備、作成、連絡、購入、確認など）。締め切りのあるやることはタスクにして due に締め切り日。',
+    'カレンダー（cal）は次から選ぶ：',
+    cals.map(function (c, i) { return '・「' + c.label + '」' + (i === 0 ? '：学校の行事予定（学校全体の行事・学年行事）' : i === 1 ? '：まだ決まっていない予定・候補・仮の予定・「〜かも」' : '：R本人の予定（個人の用事・出張・会議など）'); }).join('\n'),
+    'どれか迷うとき、はっきりしないときは cal を空文字にします（あとで本人に聞きます）。',
+    'title は短く（例「運動会」「学年会」）。時刻がなければ start と end は空文字（終日）。複数日の行事は日ごとに分けず、最初の日にして title に「〜M/D」を付ける。',
+    '録音のときは transcript に文字起こし。写真のときは transcript は空でよい。',
+    'すでにある未完了タスク（同じものは入れない）：\n' + (open || 'なし'),
+    'say には本人への一言（何を見つけたか、聞きたいこと）を短く日本語で。'
+  ].join('\n');
+  const schema = { type: 'object', properties: {
+    transcript: { type: 'string' }, say: { type: 'string' },
+    events: { type: 'array', items: { type: 'object', properties: {
+      title: { type: 'string' }, date: { type: 'string', description: 'YYYY-MM-DD' }, start: { type: 'string', description: 'HH:mm か空' },
+      end: { type: 'string', description: 'HH:mm か空' }, where: { type: 'string' }, cal: { type: 'string', enum: labels.concat(['']) } },
+      required: ['title', 'date', 'start', 'end', 'cal'] } },
+    tasks: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, due: { type: 'string', description: 'YYYY-MM-DD か空' } }, required: ['text', 'due'] } }
+  }, required: ['transcript', 'say', 'events', 'tasks'] };
+  const o = gemini(key, prop('gemini_model') || 'gemini-3.6-flash', sys, text ? 'メモ・話した内容：' + text : 'この内容から予定とタスクを取り出してください。', schema, parts);
+  return { read: o, labels: labels };
+}
+function schoolApply(events, tasks, by) {
+  const cals = schoolCals(), done = [], errs = [];
+  events.forEach(function (ev) {
+    const title = String(ev.title || '').trim(), date = String(ev.date || '');
+    if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    const sc = cals.filter(function (c) { return c.label === ev.cal; })[0];
+    if (!sc) { errs.push('「' + title + '」入れるカレンダーが決まっていません'); return; }
+    const list = calsFor(sc.name);
+    const own = list.filter(function (c) { try { return c.isOwnedByMe(); } catch (e) { return false; } });
+    const order = own.concat(list.filter(function (c) { return own.indexOf(c) < 0; }));
+    if (!order.length) { errs.push('「' + sc.name + '」という名前のカレンダーが見つかりません'); return; }
+    const day = Utilities.parseDate(date + ' 00:00', 'Asia/Tokyo', 'yyyy-MM-dd HH:mm');
+    let ok = false, dup = false, lastErr = '';
+    for (let i = 0; i < order.length && !ok; i++) {
+      const c = order[i];
+      try {
+        if (c.getEventsForDay(day).some(function (x) { return x.getTitle() === title; })) { dup = true; ok = true; break; }
+        if (ev.start) {
+          const st = Utilities.parseDate(date + ' ' + ev.start, 'Asia/Tokyo', 'yyyy-MM-dd HH:mm');
+          let en = ev.end ? Utilities.parseDate(date + ' ' + ev.end, 'Asia/Tokyo', 'yyyy-MM-dd HH:mm') : new Date(st.getTime() + 3600e3);
+          if (en <= st) en = new Date(st.getTime() + 3600e3);
+          c.createEvent(title, st, en, ev.where ? { location: String(ev.where) } : {});
+        } else c.createAllDayEvent(title, day);
+        ok = true;
+      } catch (e) { lastErr = errMsg(e); }
+    }
+    const when = fmt(day, 'M/d(E)') + (ev.start ? ' ' + ev.start : '');
+    if (dup) done.push('（もう入っていました）' + when + '「' + title + '」');
+    else if (ok) done.push('📅 ' + sc.label + '　' + when + '「' + title + '」');
+    else errs.push('「' + title + '」を「' + sc.label + '」に入れられませんでした（書きこめないカレンダーかもしれません）');
+  });
+  let r = null;
+  const tk = tasks.filter(function (t) { return String(t.text || '').trim(); });
+  if (tk.length) r = edit(function (d) { tk.slice().reverse().forEach(function (t) { addTask(d, t.text, t.due, by); done.push('✅ タスク「' + String(t.text).trim() + '」' + (t.due ? '（' + t.due.slice(5).replace('-', '/') + 'まで）' : '')); }); });
+  return Object.assign({ done: done, errors: errs }, r || {});
+}
+

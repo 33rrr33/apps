@@ -503,6 +503,7 @@
     <h3>iPhoneでも使う（外出先からエアコン・お風呂・メモ）</h3>
     <p class="note">下のリンクをiPhoneで開くと、つなぐ設定が入った状態でボードが開きます。Safariの共有ボタン →「ホーム画面に追加」でアプリのように使えます。</p>
     <div class="row"><button class="btn line" type="button" id="phoneLine">LINEに送る</button><button class="btn sub" type="button" id="phoneCopy">リンクをコピー</button></div>
+    <div class="row"><button class="btn sub" type="button" id="gakkoCopy">🏫 学校ミニ用リンクをコピー</button><button class="btn line" type="button" id="gakkoLine">学校ミニ用リンクをLINEに送る</button></div>
     <p class="note">※ リンクには合言葉が入っています。夫婦以外には送らないでください。</p>
 
     <h3>それぞれのiPhoneのアラームにかける（ショートカット）</h3>
@@ -1289,7 +1290,7 @@ function fillSet(){
 }
 function openSet(){fillSet();$("set").classList.add("on");checkNight(new Date());if(gasOn())gas("ping").then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));fillSet();
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
-var GAS_VER=10;
+var GAS_VER=11;
 function closeSet(){$("set").classList.remove("on");lastDay="";tick();renderAll()}
 $("btnSet").addEventListener("click",openSet);
 $("setClose").addEventListener("click",closeSet);
@@ -1411,6 +1412,12 @@ function phoneLink(){
   return location.origin+location.pathname+"#c="+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(o)))));
 }
 $("phoneCopy").addEventListener("click",function(){if(!gasOn()){toast("先に「つなぐ」の①をしてください");return}copyText(phoneLink()).then(function(){toast("コピーしました")})});
+function gakkoLink(){return location.origin+location.pathname.replace(/niche\/(index\.html)?$/,"gakko/")+"#c="+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({g:gasUrl(),k:gasKey()})))))}
+$("gakkoCopy").addEventListener("click",function(){if(!gasOn()){toast("先に「つなぐ」の①をしてください");return}copyText(gakkoLink()).then(function(){toast("コピーしました")})});
+$("gakkoLine").addEventListener("click",function(){
+  if(!gasOn()||!cfg("line")){toast("先に「つなぐ」の①②をしてください");return}
+  gas("say",{text:"学校ミニのリンクです（自分だけで使ってください）\n"+gakkoLink()}).then(function(j){applyState(j);toast("LINEに送りました")},function(e){toast("⚠ "+e.message)});
+});
 $("phoneLine").addEventListener("click",function(){
   if(!gasOn()||!cfg("line")){toast("先に「つなぐ」の①②をしてください");return}
   gas("say",{text:"iPhone用のボードのリンクです（夫婦だけで使ってください）\n"+phoneLink()}).then(function(j){applyState(j);toast("LINEに送りました")},function(e){toast("⚠ "+e.message)});
