@@ -13,7 +13,7 @@
  * Googleの中（スクリプト プロパティ）にしまいます。
  */
 const KEY = '__KEY__';
-const VERSION = 8;
+const VERSION = 9;
 const MAX_MSGS = 80;
 
 /* ===================== 入口 ===================== */
@@ -512,7 +512,13 @@ function garbageText() {
   let g = []; try { g = JSON.parse(prop('garbage') || '[]'); } catch (e) {}
   const on = function (dt) {
     const w = dt.getDay(), nth = Math.ceil(dt.getDate() / 7);
-    return g.filter(function (x) { return x.name && x.days.indexOf(w) >= 0 && (!x.weeks.length || x.weeks.indexOf(nth) >= 0); }).map(function (x) { return x.name; }).join('・') || 'なし';
+    const bi = function (x) {
+      if (x.every2 === undefined) return true; if (!x.every2) return false;
+      const b = new Date(x.every2 + 'T00:00:00+09:00'), d0 = new Date(fmt(dt, 'yyyy-MM-dd') + 'T00:00:00+09:00');
+      const wk = function (z) { return Math.floor((Math.round(z.getTime() / 864e5) + 4) / 7); }; // 日曜はじまりの週番号
+      return ((wk(d0) - wk(b)) % 2 + 2) % 2 === 0;
+    };
+    return g.filter(function (x) { return x.name && x.days.indexOf(w) >= 0 && (!x.weeks.length || x.weeks.indexOf(nth) >= 0) && bi(x); }).map(function (x) { return x.name; }).join('・') || 'なし';
   };
   if (!g.length) return '';
   const t = new Date(), m = new Date(t.getTime() + 864e5);
