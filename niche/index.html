@@ -443,10 +443,14 @@
         「Webhook URL」に下のURLを貼って「更新」→「Webhookの利用」をオン。<span class="note">（「検証」で 302 などのエラーが出ても、そのままで大丈夫です）</span><br>
         <code id="hookUrl">（①でつなぐと出ます）</code> <button class="btn sub" type="button" id="hookCopy">コピー</button></li>
       <li>同じページの一番下「チャネルアクセストークン（長期）」を「発行」してコピーし、下に貼る。</li>
-      <li>公式アカウントを友だち追加 → 夫婦2人と公式アカウントで <b>グループ</b> を作る → グループで何か送るとボードに出ます。</li>
+      <li>公式アカウントを友だち追加 → 夫婦2人と公式アカウントで <b>グループ</b> を作る → グループで何か送るとボードに出ます。<br>
+        すでに夫婦のグループがあれば、そこに公式アカウントを「招待」するだけでもOK。</li>
     </ol>
     <div class="row"><label class="l">チャネルアクセストークン</label><input type="password" class="wide" id="cLine" autocomplete="off"></div>
-    <p class="note">無料プランでは、ボードからLINEに送る通知（アラーム・送信）は月200通まで。「AI …」への返事は数えられません。</p>
+    <div class="row"><label class="ck2"><input type="checkbox" id="cLineAuto" checked> グループのやりとりを読んで、予定・アラーム・メモに自動で反映する（AIの③が必要）</label></div>
+    <p class="note">例：「土曜10時に歯医者でいい？」「OK」→ カレンダーに追加。「歯医者11時になった」→ 予定を変更。「牛乳買ってきて」→ メモ。「牛乳買った」→ メモを済みに。反映したときはグループに返事が来ます。</p>
+    <div class="row"><label class="ck2"><input type="checkbox" id="cLineSync" checked> ボードや声で入れたメモ・アラーム・予定を、グループにも知らせる</label></div>
+    <p class="note">無料プランでは、ボードからLINEに送る通知（アラーム・お知らせ・送信）は月200通まで。グループのメッセージへの返事（自動反映・「AI …」）は数えられません。</p>
 
     <h3>③ AI（Googleの無料 Gemini API）<span class="badge" id="bAi">未設定</span></h3>
     <ol class="guide">
@@ -459,7 +463,7 @@
 
     <h3>④ カレンダー</h3>
     <div class="row"><label class="l">出さないカレンダー</label><input type="text" class="wide" id="cCalEx" placeholder="例：祝日, 誕生日"></div>
-    <div class="row"><label class="l">目立たせるカレンダー</label><input type="text" id="cStar" placeholder="RK" maxlength="30"><span class="note">夫婦2人の予定のカレンダー名（名前の一部でOK）。ピンクで大きく出ます</span></div>
+    <div class="row"><label class="l">目立たせるカレンダー</label><input type="text" id="cStar" placeholder="RK" maxlength="30"><span class="note">夫婦2人の予定のカレンダー名（名前の一部でOK）。ボードにはこのカレンダーの予定だけが出て、LINEやAIで入れた予定もここに入ります</span></div>
     <p class="note">Googleカレンダーで表示中のカレンダーが出ます。奥さんのカレンダーは、Googleカレンダーで「共有」してもらうと出せます。</p>
 
     <div class="row" style="margin-top:1em"><button class="btn" type="button" id="cfgSave">💾 ②〜④を保存</button><span class="st" id="cfgSt"></span></div>
@@ -960,7 +964,7 @@ function aiAsk(t,hideQ){
   var w=aiLog("aiA","うーん、ちょっとまってな…🤔");
   var ctx="ボードの天気："+weatherSummary;
   gas("ai",{text:t,context:ctx,by:me()},90000).then(function(j){
-    w.textContent=j.reply;pullState(true);if((j.done||[]).some(function(x){return/カレンダー/.test(x)}))setTimeout(pullCal,1500);
+    w.textContent=j.reply;pullState(true);if((j.done||[]).some(function(x){return/予定|カレンダー/.test(x)}))setTimeout(pullCal,1500);
     if(S.aiSpeak&&window.speechSynthesis){var u=new SpeechSynthesisUtterance(j.reply.replace(/[（(][^）)]*[）)]/g,""));u.lang="ja-JP";u.pitch=1.7;u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}
   },function(e){w.textContent="⚠ "+e.message});
 }
@@ -1152,7 +1156,7 @@ function wakeDo(text){
   vbar("think",text,"考えています…");
   if(gasOn()&&cfg("ai")){
     gas("ai",{text:text,context:"ボードの天気："+weatherSummary+"（声で話しかけられました。返事は短く、読み上げやすく）",by:me()},90000).then(function(j){
-      pullState(true);if((j.done||[]).some(function(x){return/カレンダー/.test(x)}))setTimeout(pullCal,1500);
+      pullState(true);if((j.done||[]).some(function(x){return/予定|カレンダー/.test(x)}))setTimeout(pullCal,1500);
       finish("done",j.reply||"わかりました");
     },function(e){finish("err","うまくいきませんでした（"+e.message+"）")});
     return;
@@ -1224,17 +1228,19 @@ function fillSet(){
   ["cLine","cAi","cSbT","cSbS"].forEach(function(id){$(id).value="";});
   $("cLine").placeholder=c.line?"（設定済み・変えるときだけ入力）":"";$("cAi").placeholder=c.ai?"（設定済み・変えるときだけ入力）":"";
   $("cSbT").placeholder=$("cSbS").placeholder=c.sb?"（設定済み・変えるときだけ入力）":"";
-  $("cModel").value=c.gemini_model||"";$("cMorningOn").checked=!!c.morning;if(c.morning)$("cMorning").value=c.morning;$("cCalEx").value=c.cal_exclude||(gasOn()?"":"祝日, 誕生日");
+  $("cLineAuto").checked=c.line_auto!==false;$("cLineSync").checked=c.line_sync!==false;$("cModel").value=c.gemini_model||"";$("cMorningOn").checked=!!c.morning;if(c.morning)$("cMorning").value=c.morning;$("cCalEx").value=c.cal_exclude||(gasOn()?"":"祝日, 誕生日");
   $("cSolar").value=c.solar_url||S.solar||"";$("cStar").value=S.calStar;
   if(gasOn())st("gasSt","ok","つながっています");
 }
-function openSet(){fillSet();$("set").classList.add("on");checkNight(new Date());if(gasOn())gas("ping").then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));fillSet()},function(){})}
+function openSet(){fillSet();$("set").classList.add("on");checkNight(new Date());if(gasOn())gas("ping").then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));fillSet();
+  if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
+var GAS_VER=5;
 function closeSet(){$("set").classList.remove("on");lastDay="";tick();renderAll()}
 $("btnSet").addEventListener("click",openSet);
 $("setClose").addEventListener("click",closeSet);
 $("set").addEventListener("click",function(e){if(e.target===$("set"))closeSet()});
 
-function sendPlace(){if(gasOn())gas("setConfig",{cfg:{lat:S.place.lat,lon:S.place.lon,place:S.place.name,garbage:JSON.stringify(S.garbage)}}).catch(function(){})}
+function sendPlace(){if(gasOn())gas("setConfig",{cfg:{lat:S.place.lat,lon:S.place.lon,place:S.place.name,garbage:JSON.stringify(S.garbage),cal_star:S.calStar||""}}).catch(function(){})}
 var gTimer=null;function sendGarbageSoon(){clearTimeout(gTimer);gTimer=setTimeout(sendPlace,3000)}
 $("placeSel").addEventListener("change",function(){
   var p=PLACES.filter(function(x){return x[0]===$("placeSel").value})[0];if(!p)return;
@@ -1303,9 +1309,9 @@ function saveCfg(c,stId){
   return gas("setConfig",{cfg:c}).then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));st(stId,"ok","保存しました");fillSet();renderAll();return j},
     function(e){st(stId,"err","保存できません："+e.message);throw e});
 }
-$("cStar").addEventListener("change",function(){S.calStar=$("cStar").value.trim();save();renderCal()});
+$("cStar").addEventListener("change",function(){S.calStar=$("cStar").value.trim();save();renderCal();sendPlace()});
 $("cfgSave").addEventListener("click",function(){
-  var c={gemini_model:$("cModel").value.trim(),cal_exclude:$("cCalEx").value.trim(),morning:$("cMorningOn").checked?($("cMorning").value||"07:00"):""};
+  var c={line_auto:$("cLineAuto").checked?"on":"off",line_sync:$("cLineSync").checked?"on":"off",gemini_model:$("cModel").value.trim(),cal_exclude:$("cCalEx").value.trim(),morning:$("cMorningOn").checked?($("cMorning").value||"07:00"):""};
   if($("cLine").value.trim())c.line_token=$("cLine").value.trim();
   if($("cAi").value.trim())c.gemini_key=$("cAi").value.trim();
   saveCfg(c,"cfgSt").then(function(){pullCal();pullState(true);sendPlace();setTimeout(function(){loadSugg(true)},1500)},function(){});
