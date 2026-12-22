@@ -279,7 +279,7 @@
   </section>
 
   <section class="card" id="calCard">
-    <p class="ttl">📅 きょうの予定<span class="r muted" id="calAt"></span></p>
+    <p class="ttl">📅 きょうの予定（RK）<span class="r muted" id="calAt"></span></p>
     <div class="calLegend" id="calLegend"></div>
     <div id="nextEv"></div>
     <div class="scroll" id="evs"></div>
@@ -777,23 +777,25 @@ function calBadge(e){return'<span class="cb'+(isStar(e)?" star":"")+'"><i style=
 function renderCal(){
   var box=$("evs");
   if(!gasOn()){box.innerHTML='<div class="muted" style="line-height:1.7;font-size:1.05em">Googleカレンダーの予定をここに大きく出せます。<br>⚙ 設定 →「つなぐ」の①をしてください。</div>';$("nextEv").textContent="";$("calLegend").innerHTML="";return}
+  // このボードには RK（夫婦2人）の予定だけを出す
+  var evs=(S.calStar||"").trim()?calEvents.filter(isStar):calEvents;
   var now=Date.now(),today=ymd(new Date()),tmr=ymd(new Date(now+864e5)),next=null;
   // カレンダーの見分け（いま出ているもの）
-  var seenCal={},leg=[];calEvents.forEach(function(e){if(!seenCal[e.cal]){seenCal[e.cal]=1;leg.push(e)}});
+  var seenCal={},leg=[];evs.forEach(function(e){if(!seenCal[e.cal]){seenCal[e.cal]=1;leg.push(e)}});
   leg.sort(function(a,b){return(isStar(b)?1:0)-(isStar(a)?1:0)});
-  $("calLegend").innerHTML=leg.map(calBadge).join("");
-  var todays=calEvents.filter(function(e){return ymd(new Date(e.start))===today||(e.start<now&&e.end>now)});
-  var later=calEvents.filter(function(e){return e.start>=new Date(new Date().setHours(24,0,0,0)).getTime()});
+  $("calLegend").innerHTML="";
+  var todays=evs.filter(function(e){return ymd(new Date(e.start))===today||(e.start<now&&e.end>now)});
+  var later=evs.filter(function(e){return e.start>=new Date(new Date().setHours(24,0,0,0)).getTime()});
   var sortStar=function(a,b){return(isStar(b)?1:0)-(isStar(a)?1:0)};
   var html="",all=todays.filter(function(e){return e.allDay}).sort(sortStar),timed=todays.filter(function(e){return !e.allDay});
   if(all.length)html+='<div class="tAll">'+all.map(function(e){
-    return'<span class="ad'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'" style="--c:'+esc(e.color||"#888")+'">'+(isTask(e)?"☐ ":"")+esc(e.title)+" "+calBadge(e)+"</span>"}).join("")+"</div>";
+    return'<span class="ad'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'" style="--c:'+esc(e.color||"#888")+'">'+(isTask(e)?"☐ ":"")+esc(e.title)+" "+"</span>"}).join("")+"</div>";
   timed.forEach(function(e){
     var cls=e.end<now?" past":(e.start<=now?" now":"");
     if(e.start>now&&!next)next=e;
     html+='<div class="tEv'+cls+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'" style="--c:'+esc(e.color||"#888")+'">'+
       '<span class="t">'+hm(new Date(e.start))+'<small>〜'+hm(new Date(e.end))+'</small></span>'+
-      '<span class="n">'+(isTask(e)?"☐ ":"")+(isTent(e)?"（候補）":"")+esc(e.title)+(e.where?'<span class="wh">📍'+esc(e.where)+"</span>":"")+"</span>"+calBadge(e)+"</div>";
+      '<span class="n">'+(isTask(e)?"☐ ":"")+(isTent(e)?"（候補）":"")+esc(e.title)+(e.where?'<span class="wh">📍'+esc(e.where)+"</span>":"")+"</span>"+"</div>";
   });
   if(!todays.length)html+='<div class="noEv">きょうの予定はありません 🌿</div>';
   var lastD="",cnt=0;
@@ -802,7 +804,7 @@ function renderCal(){
     var d=new Date(e.start),dk=ymd(d);
     if(!next&&!e.allDay)next=e;
     if(dk!==lastD){lastD=dk;html+='<div class="evDay">'+(dk===tmr?"あした":(d.getMonth()+1)+"/"+d.getDate())+"（"+DOW[d.getDay()]+"）</div>"}
-    html+='<div class="ev'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'"><span class="c" style="background:'+esc(e.color||"#888")+'"></span><span class="t">'+(e.allDay?"終日":hm(d))+'</span><span class="n">'+(isTask(e)?"☐ ":"")+esc(e.title)+"</span>"+calBadge(e)+"</div>";
+    html+='<div class="ev'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'"><span class="c" style="background:'+esc(e.color||"#888")+'"></span><span class="t">'+(e.allDay?"終日":hm(d))+'</span><span class="n">'+(isTask(e)?"☐ ":"")+esc(e.title)+"</span>"+"</div>";
   });
   box.innerHTML=html;
   if(next&&next.start-now<6*36e5&&next.start>now){var mm=Math.round((next.start-now)/6e4);$("nextEv").textContent="次は "+hm(new Date(next.start))+" "+next.title+"（あと"+(mm<60?mm+"分":Math.floor(mm/60)+"時間"+(mm%60)+"分")+"）"}
