@@ -358,3 +358,7 @@ python3 lib/shortlib.py episodes/<series>/epNN_<slug>.py render   # out/<name>.m
 - 返信しない（skip）もの：悪口・荒らし・スパム・宣伝・個人情報が入ったもの・意味が分からないもの。批判やアドバイスには言い訳せず「ありがとうございます、参考にします」
 - 1回の実行で最大20件。同じ文の使い回しはしない
 返信した時は、ユーザーへの報告に「コメントに◯件返信しました」と一言だけ添える（中身は書かなくてよい）。
+
+## 2026-12-23 ダッシュボード更新の手順（ツール変更）
+Artifact/ArtifactData が無い時は claude-artifacts の道具で：slug 14d113f7-845c-4046-adcf-c62ab41071a7。
+data/*.json を scratchpad にコピー → upload_asset（worktree のパスは読めないため）→ db_write で datasets/videos・channel・insights を update（ifVersion は db_get で確認）→ delete_asset で古いものを消す。
