@@ -1560,6 +1560,25 @@
     "format": "12.5秒クイズ",
     "topic_kind": "脳トレ",
     "quiz_type": "find_num"
+   },
+   "2026-12-26T12:00": {
+    "kind": "short",
+    "series_key": "quiz",
+    "theme": "脳トレ",
+    "num": 7,
+    "disp_num": 7,
+    "episode": "episodes/quiz/q007_pref_yama.json",
+    "id": "jOaTHH9nVTM",
+    "title": "「山」が入る県は6つ。あと1つわかる？ #脳トレ #都道府県クイズ #Shorts",
+    "made": "2026-12-24",
+    "comment": "わかった人はコメントで答えてね👇 何秒でわかった？フォローすると毎日1問届きます🧠",
+    "comment_posted": false,
+    "layout": "quiz",
+    "publish_at": "2026-12-26T12:00:00+09:00",
+    "hook_type": "挑戦型",
+    "format": "12.5秒クイズ",
+    "topic_kind": "脳トレ",
+    "quiz_type": "pref"
    }
   },
   "parked": [],
