@@ -433,7 +433,9 @@
    "id": "q7",
    "type": "odd_char",
    "base": "犬",
-   "odd": "太"
+   "odd": "太",
+   "used": "2026-12-27T06:00",
+   "file": "episodes/quiz/q008_inu_futo.json"
   },
   {
    "id": "p2",
