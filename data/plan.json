@@ -443,7 +443,9 @@
    "target": 88,
    "count": 3,
    "rows": 10,
-   "cols": 6
+   "cols": 6,
+   "used": "2026-12-28T12:00",
+   "file": "episodes/quiz/q009_num88.json"
   },
   {
    "id": "p2",
