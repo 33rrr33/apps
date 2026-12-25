@@ -362,3 +362,8 @@ python3 lib/shortlib.py episodes/<series>/epNN_<slug>.py render   # out/<name>.m
 ## 2026-12-23 ダッシュボード更新の手順（ツール変更）
 Artifact/ArtifactData が無い時は claude-artifacts の道具で：slug 14d113f7-845c-4046-adcf-c62ab41071a7。
 data/*.json を scratchpad にコピー → upload_asset（worktree のパスは読めないため）→ db_write で datasets/videos・channel・insights を update（ifVersion は db_get で確認）→ delete_asset で古いものを消す。
+
+## 2026-12-25 種類のローテーション（ユーザー「同じシリーズばっかでいいの？」への回答）
+- 形（12.5秒・カウントダウン・正解表示）は変えない。中身の type を回す：数字探し → 都道府県 → 違う字探し の順。**同じ type を2日連続にしない**（quiz_ideas はこの順に並べ直し済み）
+- 新しい type「間違い探し（2枚の図の違いを探す）」を試作する。図形を自分で描いて作る（他人の絵・動画は使わない）。できたらローテーションに入れる
+- 金曜の振り返りで type 別の再生を比べ、強い type を多めにする

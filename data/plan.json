@@ -438,15 +438,29 @@
    "file": "episodes/quiz/q008_inu_futo.json"
   },
   {
+   "id": "q8b",
+   "type": "find_num",
+   "target": 88,
+   "count": 3,
+   "rows": 10,
+   "cols": 6
+  },
+  {
    "id": "p2",
    "type": "pref",
    "mode": "yomi_has",
    "ch": "ふ"
   },
   {
-   "id": "q8b",
+   "id": "q9b",
+   "type": "odd_char",
+   "base": "鳥",
+   "odd": "烏"
+  },
+  {
+   "id": "q12",
    "type": "find_num",
-   "target": 88,
+   "target": 53,
    "count": 3,
    "rows": 10,
    "cols": 6
@@ -458,10 +472,10 @@
    "ch": "お"
   },
   {
-   "id": "q9b",
+   "id": "q10b",
    "type": "odd_char",
-   "base": "鳥",
-   "odd": "烏"
+   "base": "ぬ",
+   "odd": "め"
   },
   {
    "id": "p4",
@@ -470,48 +484,16 @@
    "ch": "と"
   },
   {
-   "id": "p5",
-   "type": "pref",
-   "mode": "kanji",
-   "ch": "島"
-  },
-  {
-   "id": "q10b",
-   "type": "odd_char",
-   "base": "ぬ",
-   "odd": "め"
-  },
-  {
-   "id": "p6",
-   "type": "pref",
-   "mode": "yomi_start",
-   "ch": "し"
-  },
-  {
-   "id": "p7",
-   "type": "pref",
-   "mode": "kanji",
-   "ch": "岡"
-  },
-  {
-   "id": "p8",
-   "type": "pref",
-   "mode": "yomi_start",
-   "ch": "か"
-  },
-  {
    "id": "q11",
    "type": "odd_char",
    "base": "千",
    "odd": "干"
   },
   {
-   "id": "q12",
-   "type": "find_num",
-   "target": 53,
-   "count": 3,
-   "rows": 10,
-   "cols": 6
+   "id": "p5",
+   "type": "pref",
+   "mode": "kanji",
+   "ch": "島"
   },
   {
    "id": "q13",
@@ -520,16 +502,34 @@
    "odd": "入"
   },
   {
+   "id": "p6",
+   "type": "pref",
+   "mode": "yomi_start",
+   "ch": "し"
+  },
+  {
    "id": "q14",
    "type": "odd_char",
    "base": "午",
    "odd": "牛"
   },
   {
+   "id": "p7",
+   "type": "pref",
+   "mode": "kanji",
+   "ch": "岡"
+  },
+  {
    "id": "q15",
    "type": "odd_char",
    "base": "わ",
    "odd": "れ"
+  },
+  {
+   "id": "p8",
+   "type": "pref",
+   "mode": "yomi_start",
+   "ch": "か"
   }
  ]
 }
