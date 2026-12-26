@@ -222,6 +222,7 @@ function stopCam() {
   stream = wake = null;
   if (tab === 'scan' && $('cam')) drawCam();
 }
+addEventListener('resize', () => { if (tab === 'scan') drawSide(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopCam();
   else if (tab === 'scan' && !paused && db.kids.length) render();
@@ -287,16 +288,21 @@ function drawSide() {
     const miss = missing(d, it.id).length, base = nos.filter((n) => recOf(d, it.id)[n] || !isAbs(d, n)).length;
     return '<button class="chip" data-sel="' + it.id + '" style="--c:' + color(it) + '" aria-pressed="' + (it.id === sel) + '"><span class="n">' + esc(it.emoji + ' ' + label(d, it)) + '</span><span class="k">' + (base - miss) + '<small> / ' + base + '人' + (base && !miss ? ' 🎉' : '') + '</small></span></button>';
   }).join('');
+  const named = nos.some((n) => !autoName(n)); // 名前がなければ、名前の列は出さない
   const row = (n) => {
     const ab = isAbs(d, n);
-    return '<div class="rk"><span class="nm' + (ab ? ' absent' : '') + '">' + kidHtml(n) + '</span>' + its.map((it) => {
-      const r = recOf(d, it.id)[n], t = r === 2 ? ['y', '△', 'おくれて提出'] : r ? ['y', '○', '提出'] : ab ? ['z', '休', '欠席'] : it.opt ? ['z', '', 'まだ（自由）'] : ['x', '', 'まだ'];
-      return '<button class="' + t[0] + '" data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kidText(n) + ' ' + it.name + ' ' + t[2]) + '">' + t[1] + '</button>';
+    return '<div class="rk">' + (named ? '<span class="nm' + (ab ? ' absent' : '') + '">' + esc(kidName(n)) + '</span>' : '') + its.map((it) => {
+      const r = recOf(d, it.id)[n], t = r === 2 ? ['y l', '<small>△</small>', 'おくれて提出'] : r ? ['y', '', '提出'] : ab ? ['z', '<small>休</small>', '欠席'] : it.opt ? ['z', '', 'まだ（自由）'] : ['x', '', 'まだ'];
+      return '<button class="' + t[0] + '" data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kidText(n) + ' ' + it.name + ' ' + t[2]) + '"><i>' + n + '</i>' + t[1] + '</button>';
     }).join('') + '</div>';
   };
-  const head = '<div class="rk rh"><span class="nm">名前</span>' + its.map((it) => '<span class="hd" style="--c:' + color(it) + '">' + esc(it.emoji || it.name.slice(0, 1)) + '</span>').join('') + '</div>';
-  const half = Math.ceil(nos.length / 2), col = (a) => '<div class="rc">' + head + a.map(row).join('') + '</div>';
-  s.innerHTML = its.length ? '<div class="chips">' + chips + '</div><div class="roster" style="--n:' + its.length + '">' + col(nos.slice(0, half)) + (nos.length > 1 ? col(nos.slice(half)) : '') + '</div>'
+  const head = '<div class="rk rh">' + (named ? '<span class="nm">名前</span>' : '') + its.map((it) => '<span class="hd" style="--c:' + color(it) + '">' + esc(it.emoji || it.name.slice(0, 1)) + '</span>').join('') + '</div>';
+  // 画面の広さに合わせて、名簿を何列に折り返すか決める
+  const W = innerWidth, low = innerHeight <= 500 && W > innerHeight;
+  const cols = Math.min(nos.length, (low || W >= 1000 || (W >= 600 && W < 800) ? 2 : 1) + (named ? 0 : 1)), per = Math.ceil(nos.length / cols);
+  const wide = Math.min(6.5, Math.max(2, ...nos.map((n) => [...kidName(n)].reduce((a, c) => a + (c < '\u0100' ? .6 : 1), 0))));
+  const parts = Array.from({ length: cols }, (_, k) => nos.slice(k * per, (k + 1) * per)).filter((a) => a.length);
+  s.innerHTML = its.length ? '<div class="chips">' + chips + '</div><div class="roster" style="grid-template-columns:repeat(' + parts.length + ',minmax(0,1fr));--n:' + its.length + ';--name:' + (named ? wide + .3 + 'em' : '') + '">' + parts.map((a) => '<div class="rc">' + head + a.map(row).join('') + (a.length < per ? '<div class="rk" style="visibility:hidden"></div>'.repeat(per - a.length) : '') + '</div>').join('') + '</div>'
     : '<div class="panel">今日の宿題がえらばれていません。「一覧」の下でえらべます。</div>';
   const now = s.querySelector('.roster'); if (now) now.scrollTop = top;
   s.querySelectorAll('[data-sel]').forEach((b) => (b.onclick = () => { sel = b.dataset.sel; drawSide(); toast('番号だけのシールは「' + item(sel).name + '」に入ります'); }));
