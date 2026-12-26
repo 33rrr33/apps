@@ -100,19 +100,30 @@
   .chip.none{background:var(--panel2);color:var(--faint);font-weight:400}
 
   /* 天気 */
-  #weatherCard{flex:none}
-  #weatherCard .wTop{display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
-  #wNow{display:flex;align-items:center;gap:.5em}
-  #wIcon{font-size:2.6em;line-height:1}
-  #wHL{font-size:1.05em;font-weight:700} #wHL .hi{color:var(--red)} #wHL .lo{color:var(--blue)} #wHL .s{color:var(--sub);font-size:.8em;font-weight:400;margin-right:.2em}
-  #wTemp{font-size:2.6em;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-  #wTemp small{font-size:.42em;color:var(--sub)}
-  #umb{margin-top:.4em;padding:.25em .7em;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.9em;align-self:flex-start}
+  /* 天気：欄の大きさは前と同じ（13.4em）。きょう・あしたを大きく、残りは横にスクロール */
+  #weatherCard{flex:none;height:13.4em;display:flex;flex-direction:column;overflow:hidden}
+  @media (max-width:600px){#weatherCard{height:12.8em}}
+  #weatherCard .ttl{display:flex;align-items:center;gap:.4em;flex:none;white-space:nowrap}
+  #umb{padding:.1em .6em;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.85em;overflow:hidden;text-overflow:ellipsis;min-width:0}
   #umb:empty{display:none}
-  #week{display:grid;grid-template-columns:repeat(7,1fr);gap:.25em;padding-top:.4em}
-  .wd{background:var(--panel2);border-radius:calc(var(--r)*.6);text-align:center;padding:.25em .05em;font-size:.8em;line-height:1.35}
+  .wHint{margin-left:auto;color:var(--faint);font-size:.75em;font-weight:400}
+  #wScroll{flex:1;min-height:0;display:flex;gap:.45em;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:.2em}
+  .wBig{flex:0 0 calc(50% - .25em);scroll-snap-align:start;background:var(--panel2);border-radius:calc(var(--r)*.7);padding:.35em .6em;display:flex;flex-direction:column;justify-content:center;min-width:0;overflow:hidden}
+  .wLbl{font-weight:700;color:var(--sub);font-size:.95em;white-space:nowrap}
+  .wLbl b{color:var(--ink);font-size:1.15em;margin-right:.3em}
+  .wRow{display:flex;align-items:center;gap:.25em}
+  #wIcon,.wBig .bi{font-size:3.4em;line-height:1.05}
+  #wTemp{font-size:3.4em;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  #wTemp small{font-size:.4em;color:var(--sub)}
+  #wDesc,.wBig .bd{font-size:1.2em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #wHL,.wBig .bh{font-size:1.15em;font-weight:700;white-space:nowrap} #wHL .hi,.wBig .hi{color:var(--red)} #wHL .lo,.wBig .lo{color:var(--blue)} #wHL .s,.wBig .s{color:var(--sub);font-size:.75em;font-weight:400;margin-right:.15em}
+  .wBig .bt{font-size:2.6em;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  .wBig .bp{color:var(--blue);font-weight:700;font-size:.95em}
+  #week{display:flex;gap:.45em}
+  .wd{flex:0 0 5.2em;scroll-snap-align:start;background:var(--panel2);border-radius:calc(var(--r)*.6);text-align:center;padding:.3em .1em;line-height:1.4;display:flex;flex-direction:column;justify-content:center}
   .wd .d{color:var(--sub);font-weight:700} .wd .d.sun{color:var(--red)} .wd .d.sat{color:var(--blue)}
-  .wd .i{font-size:1.4em} .wd .hi{color:var(--red)} .wd .lo{color:var(--blue)} .wd .p{color:var(--blue);font-size:.85em}
+  .wd .i{font-size:1.9em;line-height:1.2} .wd .hi{color:var(--red);font-weight:700} .wd .lo{color:var(--blue);font-weight:700} .wd .p{color:var(--blue);font-size:.85em}
+  .wd .dt{color:var(--faint);font-size:.75em}
 
   /* LINE */
   #lineCard{grid-area:line;display:none!important} /* LINEのやりとりはボードに出さない */
@@ -141,9 +152,9 @@
   .tAll .ad{display:inline-flex;align-items:center;gap:.4em;padding:.25em .7em;border-radius:.6em;background:var(--panel2);border-left:.35em solid var(--c,#888);font-size:1.5em}
   .tAll .ad.star{background:var(--rk-soft);font-weight:700}
   .tEv{display:flex;gap:.7em;align-items:center;padding:.45em .55em;border-radius:.7em;margin-bottom:.3em;border-left:.35em solid var(--c,#888);background:var(--panel2)}
-  .tEv .t{flex:none;font-size:2.1em;font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2em;line-height:1.1}
-  .tEv .t small{display:block;font-size:.5em;color:var(--sub);font-weight:400}
-  .tEv .n{flex:1;min-width:0;font-size:1.9em;line-height:1.3;word-break:break-word}
+  .tEv .t{flex:none;font-size:2.4em;font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2em;line-height:1.1}
+  .tEv .t small{display:block;font-size:.6em;color:var(--sub);font-weight:400}
+  .tEv .n{flex:1;min-width:0;font-size:2.1em;line-height:1.3;word-break:break-word}
   .tEv .n .wh{display:block;font-size:.62em;color:var(--sub)}
   .tEv.star{background:var(--rk-soft);border-left-width:.55em;box-shadow:0 0 0 2px var(--rk) inset}
   .tEv.star .n{font-weight:700;font-size:2em}
@@ -151,15 +162,15 @@
   .tEv.past{opacity:.38}
   .tent{border-left-style:dashed!important;opacity:.8}
   .tent .n{font-style:italic}
-  .evDay{font-size:1.15em;color:var(--sub);font-weight:700;margin:.8em 0 .25em;border-top:1px solid var(--line);padding-top:.45em}
-  .ev{display:flex;gap:.5em;align-items:center;padding:.25em 0;font-size:1.45em}
-  .ev .t{flex:none;width:3.4em;color:var(--sub);font-variant-numeric:tabular-nums;font-size:.9em}
+  .evDay{font-size:1.45em;color:var(--ink)!important;color:var(--sub);font-weight:700;margin:.8em 0 .25em;border-top:1px solid var(--line);padding-top:.45em}
+  .ev{display:flex;gap:.5em;align-items:center;padding:.25em 0;font-size:1.7em}
+  .ev .t{flex:none;width:3.2em;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;font-size:1em}
   .ev .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ev .c{width:.55em;height:.55em;border-radius:50%;flex:none}
   .ev.star .n{font-weight:700;color:var(--rk)}
   @media (min-width:900px){
-    .tEv .t{font-size:2.6em}.tEv .n{font-size:2.4em}.tEv.star .n{font-size:2.5em}
-    .tAll .ad{font-size:1.9em}.ev{font-size:1.8em}.evDay{font-size:1.35em}
+    .tEv .t{font-size:3.1em}.tEv .n{font-size:2.8em}.tEv.star .n{font-size:2.9em}
+    .tAll .ad{font-size:2.3em}.ev{font-size:2.3em}.evDay{font-size:2em}
   }
   .noEv{color:var(--faint);font-size:1.4em;padding:.4em 0}
   #nextEv{background:var(--accent-soft);color:var(--accent);border-radius:calc(var(--r)*.6);padding:.4em .8em;font-weight:700;margin-bottom:.5em;font-size:1.5em;flex:none}
@@ -311,14 +322,16 @@
     </section>
 
     <section class="card" id="weatherCard">
-      <p class="ttl">🌤 天気 <span id="wPlace"></span><span class="r" id="room"></span></p>
-      <div class="wTop">
-        <div id="wIcon">…</div>
-        <div id="wTemp"></div>
-        <div style="min-width:0;flex:1"><div id="wDesc"></div><div id="wHL"></div></div>
+      <p class="ttl">🌤 天気 <span id="wPlace"></span><span id="umb"></span><span class="wHint">週間は横へ ›</span><span class="r" id="room"></span></p>
+      <div id="wScroll">
+        <div class="wBig" id="wToday">
+          <div class="wLbl" id="wLbl0">きょう</div>
+          <div class="wRow"><div id="wIcon">…</div><div id="wTemp"></div></div>
+          <div id="wDesc"></div><div id="wHL"></div>
+        </div>
+        <div class="wBig" id="wTmr"></div>
+        <div id="week"></div>
       </div>
-      <div id="umb"></div>
-      <div id="week"></div>
     </section>
 
     <section class="card" id="garbageCard">
@@ -730,7 +743,7 @@ function renderWeather(j,stale){
   var c=j.current,w=wc(c.weather_code),dl=j.daily;
   $("wIcon").textContent=w[0];
   $("wTemp").innerHTML=Math.round(c.temperature_2m)+"<small>℃</small>";
-  $("wDesc").textContent=w[1]+(stale?"（前の情報）":"");
+  $("wDesc").innerHTML=esc(w[1])+' <span class="bp">☔'+(dl.precipitation_probability_max[0]==null?"-":dl.precipitation_probability_max[0])+"%</span>"+(stale?"（前の情報）":"");
   $("wHL").innerHTML='<span class="s">最高</span><span class="hi">'+Math.round(dl.temperature_2m_max[0])+'℃</span>　<span class="s">最低</span><span class="lo">'+Math.round(dl.temperature_2m_min[0])+'℃</span>';
   var pmax=function(i){return dl.precipitation_probability_max[i]==null?"-":dl.precipitation_probability_max[i]};
   var now=new Date(),h=j.hourly,start=0,cut=new Date(now.getFullYear(),now.getMonth(),now.getDate(),now.getHours());
@@ -738,11 +751,15 @@ function renderWeather(j,stale){
   var maxP=0;
   for(var m=start;m<Math.min(start+12,h.time.length);m++)maxP=Math.max(maxP,h.precipitation_probability[m]||0);
   $("umb").textContent=maxP>=50?"☂ かさを持っていこう（"+maxP+"%）":maxP>=30?"🌂 おりたたみ傘があると安心（"+maxP+"%）":"";
+  var md=function(k){var x=new Date(dl.time[k]+"T00:00");return(x.getMonth()+1)+"/"+x.getDate()+"（"+DOW[x.getDay()]+"）"};
+  $("wLbl0").innerHTML="<b>きょう</b>"+md(0);
+  if(dl.time.length>1){var w1=wc(dl.weather_code[1]);
+    $("wTmr").innerHTML='<div class="wLbl"><b>あした</b>'+md(1)+'</div><div class="wRow"><div class="bi">'+w1[0]+'</div><div class="bt"><span class="hi">'+Math.round(dl.temperature_2m_max[1])+'</span><small style="font-size:.45em;color:var(--sub)">/</small><span class="lo">'+Math.round(dl.temperature_2m_min[1])+'</span><small style="font-size:.4em;color:var(--sub)">℃</small></div></div><div class="bd">'+w1[1]+' <span class="bp">☔'+pmax(1)+"%</span></div>"}
   setTimeout(renderSugg,100);
   var wk="";
-  for(var k=0;k<Math.min(7,dl.time.length);k++){
+  for(var k=2;k<Math.min(7,dl.time.length);k++){
     var dd=new Date(dl.time[k]+"T00:00"),ww=dd.getDay(),cl=ww===0||HOL[ymd(dd)]?"sun":ww===6?"sat":"";
-    wk+='<div class="wd"><div class="d '+cl+'">'+(k===0?"きょう":k===1?"あした":DOW[ww])+'</div><div class="i">'+wc(dl.weather_code[k])[0]+'</div><div><span class="hi">'+Math.round(dl.temperature_2m_max[k])+'</span>/<span class="lo">'+Math.round(dl.temperature_2m_min[k])+'</span></div><div class="p">'+pmax(k)+'%</div></div>';
+    wk+='<div class="wd"><div class="d '+cl+'">'+DOW[ww]+'<span class="dt"> '+(dd.getMonth()+1)+"/"+dd.getDate()+'</span></div><div class="i">'+wc(dl.weather_code[k])[0]+'</div><div><span class="hi">'+Math.round(dl.temperature_2m_max[k])+'</span>/<span class="lo">'+Math.round(dl.temperature_2m_min[k])+'</span></div><div class="p">'+pmax(k)+'%</div></div>';
   }
   $("week").innerHTML=wk;
   weatherSummary=S.place.name+" いま"+w[1]+" "+Math.round(c.temperature_2m)+"℃、きょう最高"+Math.round(dl.temperature_2m_max[0])+"℃ 最低"+Math.round(dl.temperature_2m_min[0])+"℃ 降水"+pmax(0)+"%、この先12時間の最大降水確率"+maxP+"%";
