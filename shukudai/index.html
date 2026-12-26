@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>宿題チェック</title>
+<meta name="description" content="ノートのQRシールをまとめて読み取って、宿題の提出をチェック">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f6b52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="宿題チェック">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{color-scheme:light dark;
+    --bg:#f3f6f4;--panel:#fff;--ink:#1d2925;--sub:#5d6b65;--line:#d9e1dd;
+    --main:#1f6b52;--on-main:#fff;--soft:#e2efe9;--warn:#b3401f;--warn-soft:#fbe9e2}
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#141a18;--panel:#1e2623;--ink:#e8efec;--sub:#9fafa8;--line:#34403b;
+    --main:#63c3a0;--on-main:#0d1f18;--soft:#253a32;--warn:#ff9d7c;--warn-soft:#40281f}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-text-size-adjust:100%;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans CJK JP",sans-serif;
+    padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom))}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;touch-action:manipulation}
+  :focus-visible{outline:3px solid var(--main);outline-offset:2px}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 14px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0}
+  h1{font-size:1.05rem;margin:0;white-space:nowrap}
+  th b{margin-right:6px;font-variant-numeric:tabular-nums}
+  @media (max-width:420px){h1{font-size:.92rem}.date{font-size:.92rem}.date button{width:40px}}
+  h2{font-size:1.05rem;margin:0 0 8px}
+  p{margin:0 0 10px}
+  .date{display:flex;align-items:center;gap:2px}
+  .date button{width:44px;height:44px;border:0;background:none;font-size:1.1rem;color:var(--main)}
+  .date label{position:relative;font-weight:700;padding:8px 4px;white-space:nowrap}
+  .date input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+  .past{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.9rem}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .btn{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:8px 16px;font-weight:700}
+  .btn.main{background:var(--main);border-color:var(--main);color:var(--on-main)}
+  .btn.danger{color:var(--warn)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .sub{color:var(--sub);font-size:.86rem}
+  .file{position:relative;display:inline-flex;align-items:center}
+  .file input{position:absolute;inset:0;width:100%;opacity:0}
+  /* よみとる */
+  .scan{display:grid;gap:14px}
+  .scan>div{min-width:0}
+  .cam{position:relative;background:#0f1513;color:#fff;border-radius:16px;overflow:hidden;height:50vh;min-height:270px;display:grid;place-items:center}
+  .cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  .cam .start{position:relative;text-align:center;padding:20px}
+  .cam .start .btn{background:#fff;color:#14392d;border:0;font-size:1.1rem;padding:12px 26px}
+  .cam .start p{margin:12px 0 0;font-size:.88rem;color:#d3ded9}
+  .cam .tools{position:absolute;right:10px;top:10px;display:flex;gap:8px}
+  .cam .tools button{background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 14px}
+  .cam .say{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.7);border-radius:10px;padding:8px 12px;font-weight:700;text-align:center}
+  .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-bottom:12px}
+  .chip{text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px 10px;min-height:66px}
+  .chip[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+  .chip .n{display:block;font-size:.82rem;font-weight:700;line-height:1.3}
+  .chip .k{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .chip .k small{font-size:.8rem;color:var(--sub);font-weight:400}
+  .bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--c)}
+  .kids{display:flex;flex-wrap:wrap;gap:6px}
+  .kid{border:1px solid var(--line);background:var(--bg);border-radius:9px;min-height:40px;padding:4px 10px;font-size:.92rem}
+  .kid b{font-variant-numeric:tabular-nums;margin-right:4px}
+  /* 一覧・記録 */
+  .scroll{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:14px}
+  table{border-collapse:separate;border-spacing:0;width:100%}
+  th,td{border-bottom:1px solid var(--line);padding:0;text-align:center;font-size:.9rem}
+  tr:last-child>*{border-bottom:0}
+  thead th{padding:8px 6px;min-width:72px;font-size:.78rem;line-height:1.3;border-top:4px solid var(--c,transparent)}
+  th:first-child{position:sticky;left:0;background:var(--panel);text-align:left;min-width:120px;z-index:1}
+  td button,th button{border:0;background:none;width:100%;min-height:44px}
+  th button{text-align:left;padding:4px 10px;font-weight:700}
+  td button{font-weight:800;font-size:1.05rem}
+  .ok{color:var(--main)} .late{color:var(--sub)}
+  .no{color:var(--warn);background:var(--warn-soft)}
+  td.num{padding:10px 4px;font-variant-numeric:tabular-nums}
+  .absent{opacity:.5}
+  /* 設定・シール */
+  label.f{display:block;font-weight:700;font-size:.9rem;margin-bottom:12px}
+  label.f>input,label.f>select,textarea{display:block;width:100%;margin-top:4px;font-weight:400}
+  input[type=text],input[type=number],input[type=date],select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px}
+  textarea{min-height:240px;line-height:1.7}
+  .checks{display:grid;gap:2px;margin-bottom:12px}
+  .checks label{display:flex;gap:10px;align-items:center;min-height:42px}
+  input[type=checkbox]{width:22px;height:22px;accent-color:var(--main);flex:none}
+  .item{display:grid;grid-template-columns:60px 1fr 44px;gap:8px;margin-bottom:4px}
+  .item input[type=text]{width:100%;min-width:0}
+  .item .x{border:0;background:none;color:var(--warn);font-size:1.2rem}
+  .item .checks{grid-column:1/-1;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:0 18px;font-size:.86rem}
+  .prev{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:14px}
+  .prev img{width:100%;border:1px solid var(--line);background:#fff}
+  ol{padding-left:1.4em;margin:0 0 12px}
+  nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+  nav button{flex:1;max-width:160px;border:0;background:none;padding:8px 2px 10px;font-size:.74rem;font-weight:700;color:var(--sub);border-top:3px solid transparent}
+  nav button span{display:block;font-size:1.3rem;line-height:1.3}
+  nav button[aria-current=page]{color:var(--main);border-top-color:var(--main)}
+  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 18px;font-weight:700;width:max-content;max-width:92vw;z-index:9}
+  @media (min-width:800px){.scan{grid-template-columns:1.15fr 1fr}.cam{height:66vh}.camside{position:sticky;top:10px;align-self:start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>宿題チェック</h1>
+    <div class="date" id="date">
+      <button id="prevDay" aria-label="前の日">◀</button>
+      <label><span id="dateText"></span><input type="date" id="dateIn" aria-label="日付をえらぶ"></label>
+      <button id="nextDay" aria-label="次の日">▶</button>
+    </div>
+  </div>
+  <div class="past" id="past" hidden><span id="pastText"></span><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="late">「おくれて提出（△）」として入れる</label></div>
+  <main id="view"></main>
+</div>
+<nav id="nav">
+  <button data-tab="scan"><span>📷</span>よみとる</button>
+  <button data-tab="list"><span>✅</span>一覧</button>
+  <button data-tab="sum"><span>📊</span>記録</button>
+  <button data-tab="print"><span>🏷️</span>シール</button>
+  <button data-tab="set"><span>⚙️</span>設定</button>
+</nav>
+<div id="toast" role="status" hidden></div>
+<script src="lib/qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
