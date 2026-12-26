@@ -39,10 +39,10 @@ let picked = null; // null＝今日
 let asLate = true; // 前の日に記録するとき△にするか
 const today = () => ymd(new Date());
 const cur = () => picked || today();
-function setDate(s) { picked = !s || s === today() ? null : s; recent = []; render(); }
+function setDate(s) { picked = !s || s === today() ? null : s; render(); }
 
 /* ---------- 記録 ---------- */
-let tab = 'scan', sel = null, recent = [];
+let tab = 'scan', sel = null;
 const kidNos = () => db.kids.map((n, i) => (n ? i + 1 : 0)).filter(Boolean);
 const kidName = (no) => db.kids[no - 1] || '';
 const autoName = (no) => kidName(no) === no + '番';
@@ -132,30 +132,36 @@ function take(codes) {
     if (recOf(cur(), it.id)[no]) { c.state = 'had'; return; }
     mark(it.id, no, true); c.state = 'new';
     const a = (peek(cur()).abs || {}); if (a[no]) { delete a[no]; save(); } // 出したなら欠席ではない
-    recent.unshift({ id: it.id, no }); added.push(c);
+    added.push(c);
   });
   if (added.length) {
-    recent = recent.slice(0, 60);
     const full = [...new Set(added.map((c) => c.it.id))].filter((id) => !missing(cur(), id).length);
     beep(full.length ? 'done' : 'ok');
     if (full.length) toast('🎉 ' + full.map((id) => item(id).name).join('・') + '　全員そろいました');
-    if (tab === 'scan') drawSide();
+    if (tab === 'scan') { drawSide(); flash(added); }
   }
   return added;
 }
 
 /* ---------- カメラ ---------- */
 let stream = null, loopNo = 0, wake = null;
+let paused = false; // 「とめる」を押したときだけ true。それ以外は自動でカメラがつく
+let facing = 'user'; // user＝画面がわ（子どもが見せる） environment＝うしろがわ（机のノートをまとめて）
+try { if (localStorage.getItem('shukudai-cam') === 'environment') facing = 'environment'; } catch (e) {}
+document.addEventListener('pointerdown', unlockSound); // 音は一度画面にさわると鳴るようになる
 async function startCam() {
-  unlockSound();
+  paused = false;
   if (!navigator.mediaDevices) return toast('この画面ではカメラを使えません。「写真から」を使ってください');
   const my = ++loopNo;
   try {
     getWorker();
-    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1440 } } });
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 2560 }, height: { ideal: 1440 } } });
     if (my !== loopNo || tab !== 'scan') return s.getTracks().forEach((t) => t.stop());
     stream = s;
+    s.getVideoTracks()[0].onended = () => { if (my === loopNo) { stopCam(); startCam(); } };
   } catch (e) {
+    if (my !== loopNo) return;
+    drawCam();
     return toast(e.name === 'NotAllowedError' ? 'カメラが許可されていません。ブラウザの設定でカメラを「許可」にしてください' : 'カメラを開けませんでした。「写真から」も使えます');
   }
   try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
@@ -164,7 +170,12 @@ async function startCam() {
   const v = $('video'), over = $('over'), grab = document.createElement('canvas'), g = grab.getContext('2d', { willReadFrequently: true });
   v.srcObject = stream;
   await v.play().catch(() => {});
+  if (my !== loopNo) return;
+  // 画面がわのカメラは、鏡のように左右を返して見せる
+  const set = stream.getVideoTracks()[0].getSettings(), flip = (set.facingMode || facing) === 'user';
+  v.style.transform = flip ? 'scaleX(-1)' : '';
   while (my === loopNo) {
+    if ($('dateIn').value !== cur()) return render(); // つけたまま日付が変わったとき
     const t0 = Date.now();
     if (v.videoWidth) {
       const k = Math.min(1, 2560 / Math.max(v.videoWidth, v.videoHeight));
@@ -174,12 +185,23 @@ async function startCam() {
       if (my !== loopNo || !codes) return;
       take(codes);
       over.width = grab.width; over.height = grab.height;
+      if (flip) codes.forEach((c) => c.p.forEach((q) => (q[0] = grab.width - q[0])));
       paint(over, codes);
       const good = codes.filter((c) => c.no).length;
-      $('say').textContent = good ? 'いま ' + good + '枚 うつっています' : 'シールをうつしてください';
+      const had = codes.find((c) => c.state === 'had');
+      if (Date.now() > sayUntil) say(good > 1 ? good + '枚 うつっています' : had ? kidText(had.no) + '　' + had.it.name + ' は出ています' : 'シールをここに見せてください');
     }
     await new Promise((r) => setTimeout(r, Math.max(20, 110 - (Date.now() - t0))));
   }
+}
+let sayUntil = 0;
+function say(t, big) { const e = $('say'); if (!e) return; e.textContent = t; e.classList.toggle('big', !!big); if (big) sayUntil = Date.now() + 1800; }
+/* いま読めた人を大きく出して、名簿の欄を光らせる */
+function flash(added) {
+  say(added.length === 1 ? '○ ' + kidText(added[0].no) + '　' + added[0].it.name : '○ ' + added.length + '枚 読みとりました', true);
+  let first;
+  added.forEach((c) => { const b = view.querySelector('#side [data-c="' + c.it.id + '"][data-n="' + c.no + '"]'); if (b) { b.classList.add('hit'); b.parentNode.classList.add('hitrow'); first = first || b; } });
+  if (first) first.parentNode.scrollIntoView({ block: 'nearest' });
 }
 function paint(cv, codes) {
   const x = cv.getContext('2d'), u = Math.max(cv.width, cv.height) / 1000;
@@ -202,7 +224,8 @@ function stopCam() {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopCam();
-  else if (!picked && $('dateIn').value !== today() && ['scan', 'list'].includes(tab) && db.kids.length) { recent = []; render(); } // 日付が変わっていたら今日に合わせる
+  else if (tab === 'scan' && !paused && db.kids.length) render();
+  else if (!picked && $('dateIn').value !== today() && ['scan', 'list'].includes(tab) && db.kids.length) render(); // 日付が変わっていたら今日に合わせる
 });
 
 /* 写真：そのままの大きさ → 半分の大きさ の順に2回さがす */
@@ -240,12 +263,13 @@ function drawCam(photo) {
   const c = $('cam');
   if (!c) return;
   if (stream) {
-    c.innerHTML = '<video id="video" playsinline muted></video><canvas id="over"></canvas><div class="tools"><button id="torch" hidden>ライト</button><button id="stop">とめる</button></div><div class="say" id="say">準備しています…</div>';
-    $('stop').onclick = stopCam;
+    c.innerHTML = '<video id="video" playsinline muted></video><canvas id="over"></canvas><div class="tools"><button id="torch" hidden>ライト</button><button id="swap">カメラ切りかえ</button><button id="stop">とめる</button></div><div class="say" id="say">準備しています…</div>';
+    $('stop').onclick = () => { paused = true; stopCam(); };
+    $('swap').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; try { localStorage.setItem('shukudai-cam', facing); } catch (e) {} stopCam(); startCam(); };
     const tr = stream.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {};
     if (cap.torch) { let on = false; $('torch').hidden = false; $('torch').onclick = () => tr.applyConstraints({ advanced: [{ torch: (on = !on) }] }).catch(() => {}); }
   } else {
-    c.innerHTML = '<div class="start"><button class="btn" id="go">📷 カメラで読みとる</button><p>ノートを並べて、上からうつすだけ。<br>何冊でもいっしょに読みとります。</p></div>';
+    c.innerHTML = '<div class="start"><button class="btn" id="go">📷 カメラをつける</button><p>シールを見せると、名簿に○がつきます。<br>何冊でもいっしょに読みとります。</p></div>';
     if (photo) {
       c.firstChild.remove(); c.append(photo);
       c.insertAdjacentHTML('beforeend', '<div class="tools"><button id="go">📷 カメラにもどる</button></div>');
@@ -257,25 +281,36 @@ function pickSel() { const a = active(cur()); if (!a.some((i) => i.id === sel)) 
 function drawSide() {
   const s = $('side'); if (!s) return;
   pickSel();
-  const d = cur(), total = kidNos().length;
-  const chips = active(d).map((it) => {
-    const miss = missing(d, it.id).length, base = kidNos().filter((n) => recOf(d, it.id)[n] || !isAbs(d, n)).length, done = base - miss;
-    return '<button class="chip" data-sel="' + it.id + '" style="--c:' + color(it) + '" aria-pressed="' + (it.id === sel) + '"><span class="n">' + esc(it.emoji + ' ' + label(d, it)) + '</span><span class="k">' + done + '<small> / ' + base + '人' + (total && !miss ? ' 🎉' : '') + '</small></span><span class="bar" style="display:block"><i style="width:' + (base ? done / base * 100 : 0) + '%"></i></span></button>';
+  const d = cur(), its = active(d), nos = kidNos();
+  const old = s.querySelector('.roster'), top = old ? old.scrollTop : 0;
+  const chips = its.map((it) => {
+    const miss = missing(d, it.id).length, base = nos.filter((n) => recOf(d, it.id)[n] || !isAbs(d, n)).length;
+    return '<button class="chip" data-sel="' + it.id + '" style="--c:' + color(it) + '" aria-pressed="' + (it.id === sel) + '"><span class="n">' + esc(it.emoji + ' ' + label(d, it)) + '</span><span class="k">' + (base - miss) + '<small> / ' + base + '人' + (base && !miss ? ' 🎉' : '') + '</small></span></button>';
   }).join('');
-  const it = item(sel), ms = it ? missing(d, sel) : [];
-  s.innerHTML = '<div class="chips">' + chips + '</div>' +
-    (it ? '<div class="panel"><h2>' + esc(it.emoji + ' ' + it.name) + '　まだの人 ' + ms.length + '人</h2>' +
-      (ms.length ? '<div class="kids">' + ms.map((n) => '<button class="kid" data-in="' + n + '">' + kidHtml(n) + '</button>').join('') + '</div><p class="sub" style="margin:8px 0 0">名前を押すと、シールがなくても「提出」にできます。番号だけのシールは「' + esc(it.name) + '」に入ります。</p>' : '<p style="margin:0">全員そろいました 🎉</p>') + '</div>'
-      : '<div class="panel">今日の宿題がえらばれていません。「一覧」の下でえらべます。</div>') +
-    (recent.length ? '<div class="panel"><h2>いま記録したもの</h2><div class="kids">' + recent.map((r, i) => '<button class="kid" data-undo="' + i + '" aria-label="取り消す">' + esc(item(r.id) ? item(r.id).emoji : '') + ' ' + kidHtml(r.no) + ' ✕</button>').join('') + '</div><p class="sub" style="margin:8px 0 0">押すと取り消します。</p></div>' : '');
-  s.querySelectorAll('[data-sel]').forEach((b) => (b.onclick = () => { sel = b.dataset.sel; drawSide(); }));
-  s.querySelectorAll('[data-in]').forEach((b) => (b.onclick = () => { const no = +b.dataset.in; mark(sel, no, true); recent.unshift({ id: sel, no }); drawSide(); }));
-  s.querySelectorAll('[data-undo]').forEach((b) => (b.onclick = () => { const r = recent.splice(+b.dataset.undo, 1)[0]; mark(r.id, r.no, false); muted.set(r.id + r.no, Date.now()); drawSide(); }));
+  const row = (n) => {
+    const ab = isAbs(d, n);
+    return '<div class="rk"><span class="nm' + (ab ? ' absent' : '') + '">' + kidHtml(n) + '</span>' + its.map((it) => {
+      const r = recOf(d, it.id)[n], t = r === 2 ? ['y', '△', 'おくれて提出'] : r ? ['y', '○', '提出'] : ab ? ['z', '休', '欠席'] : it.opt ? ['z', '', 'まだ（自由）'] : ['x', '', 'まだ'];
+      return '<button class="' + t[0] + '" data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kidText(n) + ' ' + it.name + ' ' + t[2]) + '">' + t[1] + '</button>';
+    }).join('') + '</div>';
+  };
+  const head = '<div class="rk rh"><span class="nm">名前</span>' + its.map((it) => '<span class="hd" style="--c:' + color(it) + '">' + esc(it.emoji || it.name.slice(0, 1)) + '</span>').join('') + '</div>';
+  const half = Math.ceil(nos.length / 2), col = (a) => '<div class="rc">' + head + a.map(row).join('') + '</div>';
+  s.innerHTML = its.length ? '<div class="chips">' + chips + '</div><div class="roster" style="--n:' + its.length + '">' + col(nos.slice(0, half)) + (nos.length > 1 ? col(nos.slice(half)) : '') + '</div>'
+    : '<div class="panel">今日の宿題がえらばれていません。「一覧」の下でえらべます。</div>';
+  const now = s.querySelector('.roster'); if (now) now.scrollTop = top;
+  s.querySelectorAll('[data-sel]').forEach((b) => (b.onclick = () => { sel = b.dataset.sel; drawSide(); toast('番号だけのシールは「' + item(sel).name + '」に入ります'); }));
+  s.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => {
+    const id = b.dataset.c, no = +b.dataset.n, had = !!recOf(d, id)[no];
+    mark(id, no, !had); if (had) muted.set(id + no, Date.now()); else muted.delete(id + no);
+    drawSide();
+  }));
 }
 function vScan() {
-  view.innerHTML = '<div class="scan"><div class="camside"><div class="cam" id="cam"></div><div class="row" style="margin-top:10px"><label class="btn file">🖼️ 写真から（何枚でも）<input type="file" id="photo" accept="image/*" multiple></label></div></div><div id="side"></div></div>';
+  view.innerHTML = '<div class="scan"><div class="camside"><div class="cam" id="cam"></div><div class="row" style="margin-top:10px"><label class="btn file">🖼️ 写真から（何枚でも）<input type="file" id="photo" accept="image/*" multiple></label></div><p class="sub hint">赤はまだの人です。マスを押すと、手でも○をつけたり消したりできます。</p></div><div id="side"></div></div>';
   drawCam(); drawSide();
-  $('photo').onchange = async (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) { stopCam(); await readPhotos(f); } };
+  if (!paused) startCam();
+  $('photo').onchange = async (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) { paused = true; stopCam(); await readPhotos(f); } };
 }
 
 /* ---------- 画面：一覧 ---------- */
@@ -456,7 +491,8 @@ function wireRoster() {
     const first = !db.kids.length;
     if (!first && kidNos().some((n) => !a[n - 1]) && !confirm('名簿からいなくなる人がいます。保存しますか？')) return;
     db.kids = a; save(); toast(kidNos().length + '人の名簿を保存しました');
-    if (first) { tab = 'print'; } render();
+    if (first) tab = 'print';
+    render();
   };
   $('saveNames').onclick = () => put($('names').value.split(/\r?\n/).map((s) => s.replace(/\s+/g, ' ').trim()));
   $('numGo').onclick = () => { const n = Math.min(99, parseInt($('num').value, 10) || 0); if (n > 0) put(Array.from({ length: n }, (_, i) => i + 1 + '番')); };
@@ -484,13 +520,14 @@ function vSet() {
     } catch (x) { toast('控えのファイルではないようです'); }
     e.target.value = '';
   };
-  $('wipe').onclick = () => { if (confirm('これまでの提出の記録をすべて消しますか？（名簿と項目は残ります）')) { db.days = {}; recent = []; save(); toast('記録を消しました'); } };
+  $('wipe').onclick = () => { if (confirm('これまでの提出の記録をすべて消しますか？（名簿と項目は残ります）')) { db.days = {}; save(); toast('記録を消しました'); } };
 }
 
 /* ---------- 全体 ---------- */
 function render() {
   if (stream) stopCam();
   const first = !db.kids.length;
+  document.body.classList.toggle('wide', !first && tab === 'scan');
   $('nav').hidden = first;
   $('date').hidden = first || !['scan', 'list'].includes(tab);
   $('dateText').textContent = (picked ? '' : '今日 ') + jp(cur()); $('dateIn').value = cur(); $('dateIn').max = today();
