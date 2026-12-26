@@ -73,7 +73,7 @@ export const run = (fn) => async (...a) => { try { return await fn(...a); } catc
 
 /* 設定（この端末に記憶） */
 const DEF = {
-  tool: 'pen', finger: 'auto', seenPen: false, smooth: 0.35, sort: 'updated',
+  tool: 'pen', finger: 'auto', seenPen: false, smooth: 0.35, sort: 'updated', voice: 'auto', voiceOk: false,
   pen: { k: 'ball', wi: 1, ws: [0.8, 1.4, 2.6], c: '#1f2933', dash: false, cols: ['#1f2933', '#e03131', '#1c5fd4', '#2b8a3e', '#e8730c', '#8a3fc7', '#ffffff'] },
   marker: { wi: 1, ws: [8, 14, 22], c: '#ffd93b', straight: false, cols: ['#ffd93b', '#8ce99a', '#7cc8ff', '#ff9ec4', '#ffb45e'] },
   eraser: { mode: 'part', wi: 1, ws: [5, 11, 24], only: false },

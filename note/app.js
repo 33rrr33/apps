@@ -80,7 +80,7 @@ async function create() {
 async function editBook(b) { const v = { cover: b.cover || null }, t = h('input', { type: 'text', maxLength: 80, value: b.title, 'aria-label': 'ノートの名前' }); if (await dialog('名前・表紙を変える', h('div.make', {}, h('b', {}, '名前'), t, h('b', {}, '表紙'), coverPick(v)), { ok: '変える' })) await upd(b, { title: t.value.trim() || b.title, cover: v.cover }); }
 async function bring(accept, files) { files ||= await pick(accept, true); if (!files.length) return; const b = await importFiles(files, here); await load(); if (b) open(b.id); }
 lib.addEventListener('dragover', (e) => e.preventDefault()); lib.addEventListener('drop', run(async (e) => { e.preventDefault(); await bring('', [...e.dataTransfer.files]); }));
-const about = () => dialog('保存とプライバシー', h('div', {}, h('p', {}, 'ノートは、この端末のブラウザの中だけに保存されます。インターネットには送りません。'), h('p', {}, 'そのため、別の端末とは自動でそろいません。ブラウザのデータを消すと、ノートも消えます。'), h('p', {}, '大切なノートは、ときどき「ぜんぶの控えを作る」でファイルにして、iCloudやGoogleドライブなどに入れておくと安心です。別の端末でも、そのファイルを「控えから取りこむ」と同じノートを開けます。')), { ok: 'とじる', cancel: null });
+const about = () => dialog('保存とプライバシー', h('div', {}, h('p', {}, 'ノートは、この端末のブラウザの中だけに保存されます。書いた内容をインターネットに送ることはありません。'), h('p', {}, 'ただし、マイクのボタンで文字起こしをするときは、声がブラウザの会社（GoogleやAppleなど）へ送られることがあります。'), h('p', {}, 'そのため、別の端末とは自動でそろいません。ブラウザのデータを消すと、ノートも消えます。'), h('p', {}, '大切なノートは、ときどき「ぜんぶの控えを作る」でファイルにして、iCloudやGoogleドライブなどに入れておくと安心です。別の端末でも、そのファイルを「控えから取りこむ」と同じノートを開けます。')), { ok: 'とじる', cancel: null });
 
 /* ---------- 画面の行き来 ---------- */
 const parse = () => { const p = new URLSearchParams(location.hash.slice(1)); return p.get('b') ? { b: p.get('b'), p: p.get('p') } : null; };
