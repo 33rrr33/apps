@@ -88,14 +88,19 @@
   #tools{display:flex;flex-direction:column;gap:.35em;opacity:.45;flex:none}
   #tools:hover{opacity:1}
   .gRow{display:flex;align-items:center;gap:.4em;margin-top:.3em;flex-wrap:wrap}
-  #garbageCard{flex:none}
-  .gGrid{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
-  .gDay{background:var(--panel2);border-radius:.8em;padding:.4em .6em .55em;min-width:0}
-  .gDay.first{outline:2px solid var(--accent)}
-  .gLbl{color:var(--sub);font-size:.85em;white-space:nowrap;font-weight:700;margin-bottom:.25em}
-  .gChips{display:flex;flex-wrap:wrap;gap:.3em}
-  .gChips .chip{font-size:1.3em;padding:.1em .55em;line-height:1.3;white-space:nowrap}
-  .gChips .chip.none{font-size:1.2em}
+  /* ごみ：右の残りを全部使って大きく */
+  #garbageCard{flex:1;min-height:0;display:flex;flex-direction:column}
+  .gGrid{display:grid;grid-template-columns:1fr 1fr;gap:.6em;flex:1;min-height:0}
+  .gDay{background:var(--panel2);border-radius:.9em;padding:.6em .8em;min-width:0;display:flex;flex-direction:column;overflow:hidden;container-type:inline-size}
+  .gDay.first{outline:3px solid var(--accent)}
+  .gLbl{color:var(--ink);font-size:1.6em;white-space:nowrap;font-weight:700;margin-bottom:.4em}
+  .gLbl small{color:var(--sub);font-size:.8em;font-weight:400}
+  .gChips{display:flex;flex-direction:column;align-items:flex-start;gap:.35em;flex:1;justify-content:center}
+  .gChips .chip{font-size:2.3em;font-size:min(calc(88cqw / (var(--n,6) + 1.1)),3.6em);padding:.12em .55em;line-height:1.3;white-space:nowrap;border-radius:.5em;font-weight:700}
+  .gChips .chip.none{font-size:2em;font-size:min(11cqw,2.8em)}
+  @media (max-width:600px){.gChips .chip{font-size:min(calc(88cqw / (var(--n,6) + 1.1)),2em)}.gChips .chip.none{font-size:1.4em}.gLbl{font-size:1.1em}}
+  /* 伝言メモ・アラーム、太陽光・AIに聞くの欄は出さない */
+  #memoCard,#home{display:none!important}
   .chip{padding:.12em .65em;border-radius:999px;font-weight:700;font-size:.92em;color:#fff}
   .chip.none{background:var(--panel2);color:var(--faint);font-weight:400}
 
@@ -784,15 +789,15 @@ function biweekOk(g,d){
 }
 function chips(list){
   if(!list.length)return'<span class="chip none">なし</span>';
-  return list.map(function(g){return'<span class="chip" style="background:'+g.color+'">'+esc(g.name)+"</span>"}).join(" ");
+  return list.map(function(g){return'<span class="chip" style="background:'+g.color+';--n:'+Math.max(3,g.name.length)+'">'+esc(g.name)+"</span>"}).join(" ");
 }
 // ゴミ出し：朝9時を過ぎたら、次の日の分からを表示
 function renderGarbage(){
   var now=new Date(),d=new Date(now),shift=now.getHours()>=9?1:0;d.setDate(d.getDate()+shift);
   var t=new Date(d);t.setDate(d.getDate()+1);
   var nm=["きょう","あした","あさって"];
-  function lbl(x,i){return nm[shift+i]+"　"+(x.getMonth()+1)+"/"+x.getDate()+"（"+DOW[x.getDay()]+"）"}
-  $("gLbl0").textContent=lbl(d,0);$("gLbl1").textContent=lbl(t,1);
+  function lbl(x,i){return nm[shift+i]+" <small>"+(x.getMonth()+1)+"/"+x.getDate()+"（"+DOW[x.getDay()]+"）</small>"}
+  $("gLbl0").innerHTML=lbl(d,0);$("gLbl1").innerHTML=lbl(t,1);
   $("gToday").innerHTML=chips(garbageOn(d));$("gTmr").innerHTML=chips(garbageOn(t));
   $("gToday").parentNode.classList.toggle("first",garbageOn(d).length>0);
 }
