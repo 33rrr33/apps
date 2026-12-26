@@ -1617,6 +1617,21 @@
     "format": "12.5秒クイズ",
     "topic_kind": "脳トレ",
     "quiz_type": "find_num"
+   },
+   "2026-12-27T17:30": {
+    "id": "hX1Ex8N5XoE",
+    "title": "【アハ体験】全8問｜写真のどこが変わる？全部わかったら天才【脳トレ】",
+    "kind": "long",
+    "type": "aha",
+    "episode": "episodes/aha/a001.json",
+    "status": "booked",
+    "thumbnail": true,
+    "notify_subscribers": true,
+    "publish_at": "2026-12-27T17:30:00+09:00",
+    "made": "2026-12-26",
+    "layout": "aha_long",
+    "comment": "何問わかりましたか？「◯問」とコメントで教えてね👇 全問わかった人は天才！",
+    "comment_posted": false
    }
   },
   "parked": [],
