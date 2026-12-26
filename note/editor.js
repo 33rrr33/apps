@@ -12,7 +12,7 @@ const NOTES = ['#fff3a3', '#ffd3df', '#cdeeff', '#d6f5cf'];
 
 let E = null, clip = null, dpr = 1, W = 0, H = 0, act = null, sel = null, edit = null, undo = [], redo = [], settled = true, setT, raf = 0, laser = [], hover = null, space = false;
 const V = { z: 1, x: 0, y: 0 }, touches = new Map();
-let pinch = null, inert = 0, saveT, dirty = new Set(), bookDirty = false, rec = null, play = null, leaving = null;
+let pinch = null, inert = 0, saveT, dirty = new Set(), bookDirty = false, rec = null, voice = null, play = null, leaving = null;
 
 /* ---------- 画面の骨組み ---------- */
 const base = h('canvas'), live = h('canvas.live'), ov = h('div.ov'), stage = h('div.stage', { tabIndex: 0, 'aria-label': 'ノートの紙面' }, base, live, ov);
@@ -21,11 +21,11 @@ const addBtn = h('button.addpage', { type: 'button', onclick: () => addPage(E.li
 const selMenu = h('div.selmenu'), titleB = h('button.title', { type: 'button', title: '名前を変える', onclick: run(rename) }), pageNo = h('button.pageno', { type: 'button', title: 'ページへ移動', onclick: run(jumpBox) });
 const uB = btn('undo', '元に戻す', () => step(undo, redo)), rB = btn('redo', 'やり直す', () => step(redo, undo));
 const markB = btn('mark', 'しおり', () => { const P = cur(); P.mark = !P.mark; touch(P); syncTop(); renderPanel(); });
-const recB = btn('mic', '録音', (e) => (rec ? stopRec() : recMenu(e.currentTarget))), panelB = btn('pages', 'ページ一覧', () => togglePanel());
-const toolRow = h('div.tools', { role: 'toolbar', 'aria-label': '道具' }), opts = h('div.opts'), panel = h('aside.panel', { hidden: true }), player = h('div.player', { hidden: true });
+const recB = btn('mic', '音声入力・録音', run(() => (voice ? finishVoice() : rec ? stopRec() : startVoice()))), panelB = btn('pages', 'ページ一覧', () => togglePanel());
+const toolRow = h('div.tools', { role: 'toolbar', 'aria-label': '道具' }), opts = h('div.opts'), panel = h('aside.panel', { hidden: true }), player = h('div.player', { hidden: true }), vpanel = h('div.voice', { hidden: true });
 root.append(
   h('header.top', {}, btn('back', 'ノート一覧にもどる', () => history.back()), panelB, titleB, pageNo, h('span.sp'), uB, rB, markB, recB, btn('share', '書き出す', (e) => shareMenu(e.currentTarget)), btn('more', 'そのほか', (e) => moreMenu(e.currentTarget))),
-  h('div.bar2', {}, toolRow, opts), h('div.work', {}, panel, stage), player);
+  h('div.bar2', {}, toolRow, opts), h('div.work', {}, panel, stage), vpanel, player);
 ov.append(addBtn, selMenu);
 
 /* ---------- 開く・閉じる ---------- */
@@ -40,11 +40,11 @@ export async function openBook(id, pageId) {
   if (!list.length) { const p = C.newPage(id, book.size, book.tpl, book.paper); list.push(p); touch(p); syncOrder(); }
   undo = []; redo = []; sel = edit = act = null; laser = []; root.hidden = false; panel.hidden = true; player.hidden = true; root.classList.remove('withpanel');
   root.classList.toggle('reading', false); titleB.textContent = book.title; buildTools(); layout(); resize(true);
-  const i = pageId ? list.findIndex((p) => p.id === pageId) : Math.min(book.last || 0, list.length - 1); goPage(Math.max(0, i)); syncTop(); stage.focus({ preventScroll: true });
+  const i = pageId ? list.findIndex((p) => p.id === pageId) : Math.min(book.last || 0, list.length - 1); goPage(Math.max(0, i)); syncTop(); stage.focus({ preventScroll: true }); rescueVoice();
 }
 export function closeBook() {
   if (!E) return leaving;
-  endText(); cancelAct(); setSel(null); closePop(); stopPlay();
+  endText(); cancelAct(); flushVoice(); setSel(null); closePop(); stopPlay();
   const e = E, ds = [...dirty], ch = bookDirty; e.book.last = e.list.indexOf(cur());
   return (leaving = (async () => {
     if (rec) await stopRec();
@@ -179,7 +179,7 @@ function step(from, to) {
   }
   syncTop();
 }
-function syncTop() { uB.disabled = !undo.length; rB.disabled = !redo.length; recB.classList.toggle('rec', !!rec); place(); }
+function syncTop() { uB.disabled = !undo.length; rB.disabled = !redo.length; recB.classList.toggle('rec', !!(rec || voice)); place(); }
 
 /* ---------- ペン・指・マウスの受けつけ ---------- */
 const fingerDraws = () => cfg.finger === 'on' || (cfg.finger === 'auto' && !cfg.seenPen);
@@ -515,23 +515,94 @@ const shareMenu = (a) => pop(a, menu([
 const moreMenu = (a) => pop(a, menu([
   { icon: 'add', label: 'この後にページを追加', fn: () => addPage(E.list.indexOf(cur()) + 1) }, { icon: 'file', label: 'この後にPDF・写真を追加', fn: run(async () => { const i = E.list.indexOf(cur()) + 1; await insertFiles(await pick('application/pdf,image/*', true), i); }) },
   !cur().bg && { icon: 'note', label: 'このページの用紙を変える', fn: run(() => paperBox(cur())) }, { icon: 'trash', label: 'このページを削除', danger: true, fn: () => delPage(cur()) }, '-',
+  E.book.audios.length && { icon: 'play', label: `録音を聞く（${E.book.audios.length}件）`, fn: () => recMenu(a) },
   { icon: 'search', label: '画面の幅に合わせる', fn: () => { const i = E.list.indexOf(cur()); V.z = fitZ(); goPage(i); } }, document.fullscreenEnabled && { icon: 'laser', label: document.fullscreenElement ? '全画面をやめる' : '全画面にする', fn: run(() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())) }, { icon: 'gear', label: '書きごこちの設定', fn: run(settings) }]));
 export async function settings() {
   const sm = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: cfg.smooth, 'aria-label': '手ぶれ補正', oninput: () => { cfg.smooth = +sm.value; saveCfg(); } });
   await dialog('設定', h('div.sets', {}, h('b', {}, '指で書く'), seg([['auto', '自動'], ['on', '指でも書く'], ['off', '指は動かすだけ']], cfg.finger, (v) => { cfg.finger = v; saveCfg(); }), h('p.hint', {}, '「自動」は、ペンを一度使うと指が「紙を動かす」専用になります。'), h('b', {}, '手ぶれ補正'), h('div.rng', {}, h('span', {}, '弱い'), sm, h('span', {}, '強い')),
+    h('b', {}, 'マイクのボタンをおしたとき'), seg([['text', '文字にする'], ['both', '文字＋録音'], ['audio', '録音だけ']], voiceMode(), (v) => { cfg.voice = v; saveCfg(); }), h('p.hint', {}, 'iPad・iPhone・Androidでは、「文字＋録音」にすると文字にならないことがあります。そのときは「文字にする」を選んでください。'),
     h('b', {}, '覚えておくと便利'), h('ul', {}, ...['書いた線の終わりで、離さずに少し止まると、直線・丸・四角などにきれいに整います', '2本指で軽くたたくと「元に戻す」、3本指で「やり直す」', '2本指でつまむと拡大・縮小', '色や太さは、選んでいるものをもう一度おすと変えられます'].map((t) => h('li', {}, t)))), { ok: 'とじる', cancel: null });
 }
 
+/* ---------- 音声入力（話した言葉をその場で文字にする） ---------- */
+const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition, DRAFT = 'sarasara-voice';
+const mobile = /Android|iPad|iPhone/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+const voiceMode = () => (cfg.voice === 'auto' ? (mobile ? 'text' : 'both') : cfg.voice); // スマホ類はマイクを同時に2つ使えないことがある
+const period = (t) => (t && !/[。、．，.!?！？\s]$/.test(t) ? t + '。' : t);
+async function startVoice() {
+  if (voice || rec) return; endText(); stopPlay(); const mode = voiceMode(); if (mode === 'audio') return startRec();
+  if (!SR()) return typeVoice('このブラウザは、自動の文字起こしに対応していません。');
+  if (!cfg.voiceOk) {
+    if (!(await dialog('話した言葉を文字にします', h('div', {}, h('p', {}, 'マイクのボタンをおして話すと、その場で文字になります。もう一度おすと、ノートに文字が入ります。'), h('p', {}, '文字にするために、声がブラウザの会社（GoogleやAppleなど）へ送られることがあります。児童の名前や個人情報を話すときは気をつけてください。')), { ok: 'はじめる' }))) return;
+    cfg.voiceOk = true; saveCfg(); if (!E || voice) return;
+  }
+  voice = { base: '', fin: '', mid: '', start: Date.now(), quick: 0, bk: E.book.id }; drawVoice(); listen(voice); if (!voice) return;
+  const v = voice; v.iv = setInterval(() => { if (!rec) recB.dataset.t = mmss((Date.now() - v.start) / 1000); }, 500); recB.dataset.t = '0:00'; syncTop();
+  if (mode === 'both') await startRec().catch(() => toast('録音はできませんが、文字起こしは続けます'));
+  if (voice !== v) stopRec();
+}
+function listen(v) {
+  const sr = new (SR())(); let t0 = Date.now(), bad = ''; v.sr = sr; sr.lang = 'ja-JP'; sr.interimResults = true; sr.continuous = !/Android/.test(navigator.userAgent); // Androidは続けて聞くと同じ言葉が重なる
+  sr.onresult = (e) => { if (v.sr !== sr) return; let f = '', m = ''; for (const x of e.results) { const t = x[0].transcript.trim(); if (x.isFinal) f += period(t); else m += t; } v.fin = f; v.mid = m; v.quick = 0; if (voice === v) { drawVoice(); keepDraft(v); } };
+  sr.onerror = (e) => { bad = e.error; };
+  sr.onend = () => {
+    v.base += v.fin + v.mid; v.fin = v.mid = ''; v.sr = null; if (v.ending) return v.ending(); if (voice !== v) return;
+    if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(bad)) return typeVoice(bad === 'audio-capture' ? 'マイクが見つかりませんでした。' : '自動の文字起こしを使えませんでした。マイクの許可を確かめてください（ホーム画面のアプリでは使えないことがあります）。');
+    v.quick = Date.now() - t0 < 700 || bad === 'network' ? v.quick + 1 : 0;
+    if (v.quick > 4) return typeVoice(bad === 'network' ? '電波が届かず、文字にできませんでした。' : '文字起こしが止まってしまいました。');
+    drawVoice(); setTimeout(() => voice === v && !v.sr && !v.ending && !v.typing && listen(v), 150 + v.quick * 500); // 黙っていると自動で止まるので、つなぎ直す
+  };
+  try { sr.start(); } catch { v.sr = null; typeVoice('自動の文字起こしを始められませんでした。'); }
+}
+const voiceText = (v) => (v.typing ? v.ta.value : v.base + v.fin + v.mid).trim();
+const keepDraft = (v) => { try { localStorage.setItem(DRAFT, JSON.stringify({ b: v.bk, t: voiceText(v) })); } catch { /* 控えなしでも続ける */ } };
+function vButtons(v) {
+  return h('div.vbtn', {}, h('button.tg', { type: 'button', onclick: run(async () => { const t = voiceText(v); if (!t) return toast('まだ文字がありません'); await navigator.clipboard.writeText(t); toast('コピーしました'); }) }, 'コピー'),
+    h('button.tg', { type: 'button', onclick: run(async () => { if (voiceText(v) && !(await confirmBox('文字を捨てますか？', '文字にした内容は、ノートに入らずに消えます。', '捨てる'))) return; if (voice === v) endVoice(); }) }, 'やめる'),
+    h('button.main', { type: 'button', onclick: run(() => finishVoice()) }, 'ノートに入れる'));
+}
+function drawVoice() {
+  const v = voice; if (!v || v.typing) return;
+  if (!v.live) { v.live = h('div.vlive', { 'aria-live': 'off' }); vpanel.replaceChildren(h('div.vhead', {}, h('i.dot'), v.st = h('span', { role: 'status' })), v.live, vButtons(v)); vpanel.hidden = false; }
+  v.st.textContent = v.ending ? '仕上げています…' : '聞いています。書きながらでも使えます'; const t = v.base + v.fin;
+  v.live.replaceChildren(t || v.mid ? t : h('span.hint', {}, '話しかけてください'), h('em', {}, v.mid)); v.live.scrollTop = 1e6;
+}
+function typeVoice(why) { // 自動でできない端末：キーボードの音声入力で代わりをする
+  const v = voice || (voice = { base: '', fin: '', mid: '', start: Date.now(), bk: E.book.id }), t = voiceText(v); v.typing = true; clearInterval(v.iv); if (!rec) recB.removeAttribute('data-t');
+  const sr = v.sr; v.sr = null; if (sr) { sr.onend = sr.onresult = sr.onerror = null; try { sr.abort(); } catch { /* 止まっている */ } }
+  v.ta = h('textarea', { value: t, rows: 3, 'aria-label': '音声入力の文字', placeholder: 'ここをさわって、キーボードのマイクで話す', oninput: () => keepDraft(v) });
+  vpanel.replaceChildren(h('p.hint', {}, why + 'かわりに、下のらんをさわり、キーボードのマイクのボタンをおして話してください。'), v.ta, vButtons(v)); vpanel.hidden = false; syncTop(); v.ta.focus();
+}
+function endVoice() { const v = voice; if (!v) return; voice = null; clearInterval(v.iv); const sr = v.sr; if (sr) { sr.onend = sr.onresult = sr.onerror = null; try { sr.abort(); } catch { /* 止まっている */ } } vpanel.hidden = true; vpanel.replaceChildren(); recB.removeAttribute('data-t'); localStorage.removeItem(DRAFT); if (rec) stopRec(); syncTop(); }
+async function finishVoice() {
+  const v = voice; if (!v || v.ending) return;
+  if (v.sr) { await new Promise((ok) => { v.ending = ok; drawVoice(); setTimeout(ok, 1500); try { v.sr.stop(); } catch { ok(); } }); if (voice !== v) return; } // 最後の言葉が確定するまで少し待つ
+  if (!voiceText(v)) toast('言葉を聞き取れませんでした'); flushVoice();
+}
+function flushVoice() { const v = voice; if (!v) return; const t = voiceText(v); if (t) placeSpeech(t); endVoice(); }
+function rescueVoice() { let d; try { d = JSON.parse(localStorage.getItem(DRAFT)); } catch { /* なし */ } if (d?.t && d.b === E.book.id) { localStorage.removeItem(DRAFT); placeSpeech(d.t); toast('前回とちゅうだった文字起こしを、ノートに入れました'); } }
+function placeSpeech(text) { // 書いたものの下に入れる。入りきらない分は次のページへ
+  endText(); setSel(null); const P = cur(), size = 14, lh = size * C.TLH, pad = C.TPAD * 2, at = E.list.indexOf(P);
+  const mk = (t, q, y) => C.withTextHeight({ t: 'text', text: t, x: 32, y, w: q.w - 64, h: 0, size, c: ink('#1f2933', q), b: false, r: 0 });
+  if (P.bg) { const w = Math.min(280, P.w - 40), c = center(P), n = C.withTextHeight({ t: 'text', text, x: 0, y: 0, w, h: 0, size: 12, c: '#1f2933', b: false, r: 0, bg: NOTES[0] }); if (n.h < P.h * 0.4) { n.x = clamp(c[0] - w / 2, 8, P.w - w - 8); n.y = clamp(c[1] - n.h / 2, 8, P.h - n.h - 8); commit(P, P.items.concat([n])); setSel(P, [n]); return; } } // PDFの上には付せんで
+  const take = (t, q, y) => { const room = Math.floor((q.h - 28 - y - pad) / lh); if (room < 1) return ['', t]; const ls = C.textLines(mk(t, q, y)); if (ls.length <= room) return [t, '']; let i = 0; for (const l of ls.slice(0, room)) { i += l.length; if (t[i] === '\n') i++; } return [t.slice(0, i), t.slice(i)]; };
+  let y = P.items.length ? Math.max(...P.items.map((i) => bbox(i)[3])) + 12 : 52, a = '', left = text, first = null; if (!P.bg) [a, left] = take(text, P, Math.max(52, y));
+  if (a.trim()) { first = mk(a.trimEnd(), P, Math.max(52, y)); commit(P, P.items.concat([first])); }
+  const ps = []; while (left.trim()) { const q = { ...C.newPage(E.book.id), w: P.w, h: P.h, tpl: P.bg ? 'blank' : P.tpl, paper: P.bg ? 'white' : P.paper }; const [b, rest] = take(left, q, 52); if (!b) break; q.items = [mk(b.trimEnd(), q, 52)]; ps.push(q); left = rest; }
+  if (ps.length) insertPages(ps, at + 1); const T = first ? P : ps[0], it = first || ps[0]?.items[0]; if (!T) return;
+  if (first && ps.length) goPage(at); const sy = V.y + (T.y + it.y) * V.z; if (sy < 0 || sy + Math.min(it.h * V.z, H * 0.5) > H) { V.y -= sy - H * 0.25; moved(); } setSel(T, [it]);
+}
+
 /* ---------- 録音 ---------- */
-const recMenu = (a) => pop(a, menu([{ icon: 'mic', label: '録音をはじめる', fn: run(startRec) }, E.book.audios.length ? '-' : null, ...E.book.audios.map((x, i) => ({ icon: 'play', label: `${x.name || '録音 ' + (i + 1)}（${mmss(x.dur)}）`, fn: run(() => startPlay(x)) }))]));
+const recMenu = (a) => pop(a, menu(E.book.audios.map((x, i) => ({ icon: 'play', label: `${x.name || '録音 ' + (i + 1)}（${mmss(x.dur)}）`, fn: run(() => startPlay(x)) }))));
 async function startRec() {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('この端末では録音できません'); stopPlay(); let s;
   try { s = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { throw new Error('マイクを使えませんでした。設定でマイクを許可してください'); }
   if (!E) return s.getTracks().forEach((t) => t.stop());
   const m = new MediaRecorder(s), ch = [], r = { m, s, start: Date.now(), bk: E.book }; m.ondataavailable = (e) => e.data.size && ch.push(e.data);
-  r.done = new Promise((ok) => (m.onstop = async () => { clearInterval(r.iv); s.getTracks().forEach((t) => t.stop()); rec = null; try { const id = uid(); if (ch.length) { await C.putBlob(r.bk.id, new Blob(ch, { type: m.mimeType || 'audio/mp4' }), id); r.bk.audios.push({ id, blob: id, start: r.start, dur: (Date.now() - r.start) / 1000 }); bookDirty = true; await db.put('books', r.bk); toast('録音を保存しました。マイクのボタンから聞けます'); } } catch { toast('録音を保存できませんでした'); } recB.removeAttribute('data-t'); if (E) syncTop(); ok(); }));
+  r.done = new Promise((ok) => (m.onstop = async () => { clearInterval(r.iv); s.getTracks().forEach((t) => t.stop()); rec = null; try { const id = uid(); if (ch.length) { await C.putBlob(r.bk.id, new Blob(ch, { type: m.mimeType || 'audio/mp4' }), id); r.bk.audios.push({ id, blob: id, start: r.start, dur: (Date.now() - r.start) / 1000 }); bookDirty = true; await db.put('books', r.bk); toast('録音を保存しました。右上の「…」から聞けます'); } } catch { toast('録音を保存できませんでした'); } recB.removeAttribute('data-t'); if (E) syncTop(); ok(); }));
   s.getAudioTracks()[0].onended = () => m.state !== 'inactive' && m.stop();
-  m.start(2000); rec = r; r.iv = setInterval(() => (recB.dataset.t = mmss((Date.now() - r.start) / 1000)), 500); recB.dataset.t = '0:00'; syncTop(); toast('録音中です。もう一度マイクをおすと止まります');
+  m.start(2000); rec = r; r.iv = setInterval(() => (recB.dataset.t = mmss((Date.now() - r.start) / 1000)), 500); recB.dataset.t = '0:00'; syncTop(); if (!voice) toast('録音中です。もう一度マイクをおすと止まります');
 }
 function stopRec() { const r = rec; if (!r) return; if (r.m.state !== 'inactive') r.m.stop(); return r.done; }
 async function startPlay(a) {
