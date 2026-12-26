@@ -451,7 +451,10 @@
    "id": "p2",
    "type": "pref",
    "mode": "yomi_has",
-   "ch": "ふ"
+   "ch": "ふ",
+   "used": "2026-12-29T06:00",
+   "file": "episodes/quiz/q010_pref_fu.json",
+   "note": "p1（山）が17時間で1495回のHIT→都道府県を続ける"
   },
   {
    "id": "q9b",
