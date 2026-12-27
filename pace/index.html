@@ -705,6 +705,7 @@
         <div className="fit-screen flex flex-col">
           <header className="bg-slate-900 text-white h-16 flex items-center justify-between px-4 gap-3 shrink-0 border-b-2 border-sky-500">
             <div className="flex items-center gap-3">
+              {st.step === 'ready' && <button onClick={() => patch({ step: 'info' })} className="flex items-center gap-1 bg-slate-700 px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95"><Icon name="ArrowLeft" size={16} />もどる</button>}
               <span className="bg-sky-600 px-4 py-1.5 rounded-xl font-black text-lg">{EVENTS[event]}</span>
               {st.step !== 'info' && <span className="font-mono font-black text-xl">第{st.round}回　{personLabel(si)}</span>}
             </div>
@@ -983,16 +984,19 @@
       };
       // 走っている様子（リアルタイム）を先生へ
       const liveRef = useRef(null);
-      const sendLive = async (obj) => {
+      const sendLive = async (obj, since) => {
         const rm = store.get(KEY_ROOM, null);
         if (!rm) return;
-        liveRef.current = obj;
+        const from = since || Date.now();
+        liveRef.current = { obj, from };
+        // つなぎ直しで送り直すときは、走っている子の時間を今の分まで進める
+        if (obj.state === 'run') obj = { ...obj, el: obj.el + (Date.now() - from) / 1000 };
         if (!Link.isOpen()) return;
         try { Link.send({ k: 'live', p: await encryptFor(rm.key, { ...obj, dev: deviceId, at: Date.now() }) }); } catch (e) {}
       };
       useEffect(() => {
         Link.setHandlers(
-          () => { flushOutbox(); if (liveRef.current) sendLive(liveRef.current); },
+          () => { flushOutbox(); if (liveRef.current) sendLive(liveRef.current.obj, liveRef.current.from); },
           (d) => { if (d && d.k === 'ack' && d.uid) markSent(d.uid); }
         );
         const off = Link.onChange(setLinkOpen);
@@ -1204,6 +1208,8 @@
       const barColor = remain >= 0 ? 'bg-emerald-500' : 'bg-rose-500';
       const stepIs = (...st) => st.includes(s.step);
       const isMeasure = s.step === 'measure';
+      // 1つ前の画面（はかり始めたら、記録が消えないように出さない）
+      const prevStep = isRunning || elapsed > 0 || s.laps.some(Boolean) || s.isSaved ? null : { course: 'info', strategy: 'course', measure: 'strategy' }[s.step];
       const dense = s.lapCount > 8;
 
       return (
@@ -1211,6 +1217,7 @@
           <header className="bg-slate-900 text-white sticky top-0 z-50 shadow-2xl border-b-2 border-indigo-600 shrink-0">
             <div className="h-16 flex items-center justify-between px-4 gap-3">
               <div className="flex items-center gap-2">
+                {prevStep && <button onClick={() => patchCurrent({ step: prevStep })} className="flex items-center gap-1 bg-slate-700 px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95"><Icon name="ArrowLeft" size={16} />もどる</button>}
                 <button onClick={() => setCurrentIdx(p => Math.max(0, p - 1))} className="p-2 bg-slate-800 rounded-lg active:scale-90"><Icon name="ChevronLeft" size={20} /></button>
                 <div className="text-center leading-tight w-40">
                   <div className="text-[10px] text-slate-400 font-black">枠 {currentIdx + 1} / {SESSION_COUNT}</div>
@@ -1218,7 +1225,7 @@
                 </div>
                 <button onClick={() => setCurrentIdx(p => Math.min(SESSION_COUNT - 1, p + 1))} className="p-2 bg-slate-800 rounded-lg active:scale-90"><Icon name="ChevronRight" size={20} /></button>
               </div>
-              <h1 className="hidden md:block text-lg font-black italic font-mono tracking-tighter">PACE RUNNING TRACKER</h1>
+              <h1 className="hidden xl:block text-lg font-black italic font-mono tracking-tighter">PACE RUNNING TRACKER</h1>
               <div className="flex items-center gap-2">
                 {room ? (
                   <button onClick={() => setJoinScan(true)} className={`${linkOpen ? 'bg-emerald-700' : 'bg-slate-600'} px-3 py-2 rounded-full font-black text-xs active:scale-95`} title="ちがう先生のQRを読む">{linkOpen ? '●' : '○'} {modeLabel(room)}（{linkOpen ? '先生とつながっています' : '先生につないでいます…'}）</button>
