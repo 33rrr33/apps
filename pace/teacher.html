@@ -33,6 +33,7 @@
     const KEY_ROOM = 'paceRunner.teacher.room';
     const KEY_GRADING = 'paceRunner.teacher.grading';
     // ペースランニングのABC：1周ごとの予定とのずれ（秒）＋先生の設定タイム
+    // ペース（lapA・lapB）は固定。変えられるのは setTime だけ
     const DEFAULT_GRADING = { lapA: 5, lapB: 10, setTime: null }; // setTime：○分○秒（秒）。決めていないときは ○分間 の時間
     const EVENTS = { pace: 'ペース走', tt1000: '1000m走', tt800: '800m走' };
     const EVENT_SHORT = EVENTS;
@@ -265,9 +266,12 @@
       const [confirmNewRoom, setConfirmNewRoom] = useState(false);
       const [live, setLive] = useState('off');
       const [inbox, setInbox] = useState([]);
-      const [abc, setAbc] = useState(() => ({ ...DEFAULT_GRADING, ...(store.get(KEY_GRADING, {}) || {}) }));
+      const [abc, setAbc] = useState(() => ({ ...DEFAULT_GRADING, setTime: (store.get(KEY_GRADING, {}) || {}).setTime ?? null }));
       const [showAbc, setShowAbc] = useState(false);
-      useEffect(() => { store.set(KEY_GRADING, abc); }, [abc]);
+      const connsRef = useRef(new Set());   // つながっている子どもの iPad
+      const abcRef = useRef(abc); abcRef.current = abc;
+      const sendAll = (o) => connsRef.current.forEach(c => { try { c.send(o); } catch (e) {} });
+      useEffect(() => { store.set(KEY_GRADING, abc); sendAll({ k: 'abc', abc }); }, [abc]);
       const [view, setView] = useState(() => (room && isTT(room.mode) ? 'tt' : 'pace'));
       const [ttDetail, setTtDetail] = useState(null);
       const curMode = (room && room.mode) || 'pace';
@@ -307,12 +311,18 @@
 
       // ---- 子どもから届く記録を受け取る（この画面を開いている間ずっと） ----
       const openRoom = () => { let r = store.get(KEY_ROOM, null); if (!r) { r = newRoom(); store.set(KEY_ROOM, r); setRoom(r); } setShowRoom(true); };
-      const resetRoom = () => { const r = { ...newRoom(), mode: curMode, minutes: curMin }; store.set(KEY_ROOM, r); setRoom(r); setConfirmNewRoom(false); setInbox([]); msg('新しい受付QRにしました'); };
+      const resetRoom = () => {
+        sendAll({ k: 'reset' });
+        setConfirmNewRoom(false); setInbox([]); setLiveMap({}); removedLive.current = {}; setBoardClass(null);
+        const r = { ...newRoom(), mode: curMode, minutes: curMin };
+        // 子どもの iPad に「リセット」が届いてから、新しい受付に切りかえる
+        setTimeout(() => { store.set(KEY_ROOM, r); setRoom(r); setLiveMap({}); setShowRoom(true); msg('受付をリセットしました。新しいQRを読んでもらってください'); }, 500);
+      };
       // 子どもの iPad と直接つながる（先生の iPad が「受付」になる。この画面を開いている間ずっと）
       useEffect(() => {
         if (!room || !window.Peer) return;
         let peer = null, closed = false, timer = null;
-        const conns = new Set();
+        const conns = connsRef.current = new Set();
         const count = () => setConnCount(conns.size);
         const handle = async (d, conn) => {
           if (!d || typeof d !== 'object' || !d.p) return;
@@ -339,7 +349,7 @@
           peer = p;
           p.on('open', () => { if (peer === p) setLive('on'); });
           p.on('connection', (conn) => {
-            conn.on('open', () => { conns.add(conn); count(); });
+            conn.on('open', () => { conns.add(conn); count(); try { conn.send({ k: 'abc', abc: abcRef.current }); } catch (e) {} });
             conn.on('data', (d) => handle(d, conn));
             const drop = () => { conns.delete(conn); count(); };
             conn.on('close', drop); conn.on('error', drop);
@@ -510,6 +520,7 @@
               <div className="flex gap-2">
                 {room && <span className={`self-center text-xs font-black px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700 text-slate-300'}`}>{live === 'on' ? `● 受付中（${connCount}台）` : '○ 準備中…'}</span>}
                 <button onClick={() => { beep(); openRoom(); }} className="bg-indigo-600 px-6 py-2 rounded-full font-black active:scale-95">受付QRを出す</button>
+                {room && <button onClick={() => setConfirmNewRoom(true)} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">受付リセット</button>}
                 <button onClick={() => setShowAbc(true)} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">ABC基準</button>
                 <button onClick={onLock} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95" title="画面にカギをかける">🔒</button>
               </div>
@@ -701,12 +712,7 @@
                 </div>
                 <div className="p-4 space-y-2">
                   <button onClick={async () => { try { await navigator.clipboard.writeText(joinUrlOf(room)); msg('リンクをコピーしました（Classroom などに貼れます）'); } catch (e) { msg('コピーできませんでした'); } }} className="w-full bg-slate-700 py-3 rounded-2xl font-black text-sm">リンクをコピー</button>
-                  {confirmNewRoom ? (
-                    <div className="flex gap-2">
-                      <button onClick={resetRoom} className="flex-1 bg-rose-600 py-3 rounded-2xl font-black text-xs">新しくする（前のQRは使えなくなる）</button>
-                      <button onClick={() => setConfirmNewRoom(false)} className="bg-slate-700 px-3 rounded-2xl font-black text-xs">やめる</button>
-                    </div>
-                  ) : <button onClick={() => setConfirmNewRoom(true)} className="w-full text-slate-400 py-2 font-black text-xs">QRを新しくする</button>}
+                  <button onClick={() => setConfirmNewRoom(true)} className="w-full text-slate-400 py-2 font-black text-xs">受付をリセット</button>
                   <button onClick={() => setShowRoom(false)} className="w-full bg-white text-slate-900 py-4 rounded-2xl font-black text-lg">← もどる（受信は続きます）</button>
                 </div>
               </div>
@@ -722,9 +728,7 @@
                   {[['lapA', 'A'], ['lapB', 'B']].map(([k, g]) => (
                     <div key={k} className="flex items-center gap-3">
                       <GradeBadge g={g} big />
-                      <button onClick={() => setAbc(x => ({ ...x, [k]: Math.max(k === 'lapB' ? x.lapA + 1 : 1, x[k] - 1) }))} className="w-12 h-12 bg-white border rounded-full font-black text-xl">-</button>
                       <div className="flex-1 text-center font-black text-xl">どの周も ±<span className="font-mono text-3xl">{abc[k]}</span>秒以内</div>
-                      <button onClick={() => setAbc(x => ({ ...x, [k]: Math.min(k === 'lapA' ? x.lapB - 1 : 60, x[k] + 1) }))} className="w-12 h-12 bg-white border rounded-full font-black text-xl">+</button>
                     </div>
                   ))}
                   <div className="flex items-center gap-3"><GradeBadge g="C" big /><div className="flex-1 text-center font-black text-xl">±{abc.lapB}秒より大きくずれた周がある</div></div>
@@ -861,6 +865,18 @@
                     </tbody>
                   </table>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {confirmNewRoom && (
+            <div className="fixed inset-0 bg-slate-900/70 z-[70] flex items-center justify-center p-4" onClick={() => setConfirmNewRoom(false)}>
+              <div className="bg-white rounded-3xl p-6 w-full max-w-md space-y-3 text-center" onClick={e => e.stopPropagation()}>
+                <div className="text-xl font-black">受付をリセットしますか？</div>
+                <div className="text-sm font-bold text-slate-500 leading-relaxed">一覧が空になり、QRが新しくなります。子どもはもう一度QRを読みます。<br />届いた記録は消えません。</div>
+                {anyRunning && <div className="text-sm font-black text-rose-600">いま走っている子がいます</div>}
+                <button onClick={resetRoom} className="w-full py-4 bg-rose-600 text-white rounded-2xl font-black text-lg">リセットする</button>
+                <button onClick={() => setConfirmNewRoom(false)} className="w-full py-3 text-slate-500 font-black">やめる</button>
               </div>
             </div>
           )}
