@@ -112,11 +112,17 @@
   #toast.show{opacity:1}
   #warn{display:none;background:#5c1e1e;color:#ffd0d0;border-radius:10px;padding:8px 10px;margin:0 10px 6px;font-size:.82em;line-height:1.5}
   #warn.show{display:block}
+  /* 時計 */
+  #clock{display:flex;align-items:baseline;gap:10px;padding:8px 12px 2px;flex:none}
+  #clock .tm{font-size:2.6em;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:.02em}
+  #clock .dt{font-size:1em;font-weight:700;color:var(--sub)}
+  #clock .dt .w0{color:#ff7a7a}#clock .dt .w6{color:#6fb1ff}
 </style>
 </head>
 <body>
 <div id="app">
   <section class="panel" id="cal">
+    <div id="clock"><span class="tm" id="cTm"></span><span class="dt" id="cDt"></span></div>
     <div class="hd"><b>📅 予定</b><span id="chips"></span><span class="sync" id="sync"></span></div>
     <div id="warn"></div>
     <div class="list" id="calList"></div>
@@ -234,6 +240,7 @@ var C={v:0,tasks:[],events:[],cals:null,at:0};
 try{var c0=JSON.parse(lsGet(LS_CACHE,"null"));if(c0)C=Object.assign(C,c0)}catch(e){}
 function keep(){lsSet(LS_CACHE,JSON.stringify(C))}
 var hide={};try{hide=JSON.parse(lsGet(LS_HIDE,"{}"))||{}}catch(e){}
+delete hide[0];
 function cals(){return C.cals||[{name:"八幡小",label:"八幡小"},{name:"予定候補",label:"候補"},{name:"RK",label:"R"}]}
 function applyState(j){
   if(!j||j.unchanged)return;
@@ -259,7 +266,7 @@ function showSync(){if(!gasOn()){$("sync").textContent="未接続（⚙）";retu
 function renderChips(){
   $("chips").innerHTML=cals().map(function(c,i){return'<button class="chip '+(hide[i]?"off":"on")+'" type="button" data-g="'+i+'"><i style="background:'+COLORS[i]+'"></i>'+esc(c.label)+"</button>"}).join(" ");
 }
-$("chips").addEventListener("click",function(e){var b=e.target.closest("[data-g]");if(!b)return;var i=b.dataset.g;if(hide[i])delete hide[i];else hide[i]=1;lsSet(LS_HIDE,JSON.stringify(hide));renderChips();renderCal()});
+$("chips").addEventListener("click",function(e){var b=e.target.closest("[data-g]");if(!b)return;var i=b.dataset.g;if(i==="0"){toast("八幡小の予定はいつも出しています");return}if(hide[i])delete hide[i];else hide[i]=1;lsSet(LS_HIDE,JSON.stringify(hide));renderChips();renderCal()});
 function hm(t){var d=new Date(t);return d.getHours()+":"+pad(d.getMinutes())}
 function renderCal(){
   renderChips();
@@ -460,6 +467,11 @@ setInterval(function(){if(document.visibilityState==="visible")pullState(false)}
 setInterval(function(){if(document.visibilityState==="visible")pullCal()},180000);
 var lastDay=ymd(new Date());
 setInterval(function(){showSync();var d=ymd(new Date());if(d!==lastDay){lastDay=d;renderCal();renderTasks();pullCal()}},60000);
+
+/* ---------- 時計 ---------- */
+function tick(){var d=new Date();$("cTm").textContent=d.getHours()+":"+pad(d.getMinutes());var w=d.getDay();
+  $("cDt").innerHTML=(d.getMonth()+1)+"月"+d.getDate()+'日<span class="w'+w+'">（'+WD[w]+"）</span>"}
+tick();setInterval(tick,5000);
 
 renderCal();renderTasks();showSync();wakeLock();
 if(gasOn()){ping().catch(function(e){ngSync(e)});refreshAll(true)}
