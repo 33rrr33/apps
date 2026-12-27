@@ -37,7 +37,10 @@
   .tt tbody th small{display:block;font-weight:400;font-size:.7em}
   .tt td{background:var(--panel2);font-weight:700}
   .tt td.e{background:transparent}
-  .tt .td{background:#3a2e17}
+  .tt td.s{background:var(--sb);color:var(--sf)}
+  .tt td.lg{font-size:.8em;letter-spacing:-.05em}
+  .tt td.td{box-shadow:inset 0 0 0 2px var(--accent)}
+  .tt td.e.td{box-shadow:none;background:#3a2e1755}
   .tt thead th.td{background:transparent;color:var(--accent)}
   .tt td.now{background:var(--accent);color:#1a1205}
   .tt td.off{background:transparent;color:var(--faint);font-weight:400;font-size:.85em;vertical-align:middle}
@@ -321,6 +324,12 @@ $("calList").addEventListener("click",function(ev){
 /* ---------- 時間割（Googleドライブの timetable-widget.json） ---------- */
 var BELL=[["8:50","9:35"],["9:40","10:25"],["10:45","11:30"],["11:35","12:20"],["13:45","14:30"],["14:35","15:20"]];
 function mins(s){var a=s.split(":");return +a[0]*60+ +a[1]}
+/* 教科の色 [背景, 文字] */
+var SUBC=[["国語","#5a1f24","#ffb3b8"],["書写","#5a1f24","#ffb3b8"],["算数","#173a63","#9fcbff"],["理科","#164a2a","#97e6b0"],
+  ["社会","#5a3a12","#ffcf8a"],["外国語","#3d2463","#d2b5ff"],["英語","#3d2463","#d2b5ff"],["音楽","#5c1f4b","#ffaee6"],
+  ["図工","#5a4a10","#ffe680"],["体育","#0f4b4b","#8ee8e8"],["家庭","#4a2a1a","#f2b99a"],["道徳","#21424f","#a7dcf0"],
+  ["学活","#3a3f47","#d6dbe2"],["総合","#2f4a17","#c6ec9a"],["図書","#2e3560","#b7c0ff"],["学行","#4a4a4a","#ececec"],["行事","#4a4a4a","#ececec"]];
+function subCol(s){for(var i=0;i<SUBC.length;i++)if(s.indexOf(SUBC[i][0])>=0)return SUBC[i];return["#30353d","#f1f3f5"]}
 function subj(x){if(x==null)return"";x=String(x).replace(/[（(].*$/,"").trim();return x==="なし"?"":x}
 function pullTT(){
   if(!gasOn())return Promise.resolve();
@@ -336,14 +345,14 @@ function renderTT(){
   days.forEach(function(x){var dt=new Date(x.date+"T00:00:00");h+='<th class="'+(x.date===today?"td":"")+'">'+WD[dt.getDay()]+"<small>"+(dt.getMonth()+1)+"/"+dt.getDate()+"</small></th>"});
   h+="</tr></thead><tbody>";
   var hasMod=days.some(function(x){return x.module}),hasBl=days.some(function(x){return x.belongings});
-  if(hasMod){h+="<tr><th>朝</th>";days.forEach(function(x){h+='<td class="'+(x.module?"":"e")+(x.date===today?" td":"")+'">'+esc(subj(x.module))+"</td>"});h+="</tr>"}
+  if(hasMod){h+="<tr><th>朝</th>";days.forEach(function(x){var ms=subj(x.module),mc=ms?subCol(ms):null;h+='<td class="'+(ms?"s":"e")+(x.date===today?" td":"")+'"'+(mc?' style="--sb:'+mc[1]+";--sf:"+mc[2]+'"':"")+">"+esc(ms)+"</td>"});h+="</tr>"}
   for(var p=0;p<6;p++){
     h+="<tr><th>"+(p+1)+"<small>"+BELL[p][0]+"</small></th>";
     days.forEach(function(x){
       if(x.noSchool||x.holiday){if(p===0)h+='<td class="off" rowspan="6">'+esc(x.holiday||"休み")+"</td>";return}
-      var s=subj((x.periods||[])[p]),c=s?"":"e";
+      var s=subj((x.periods||[])[p]),c=s?"s":"e",sc=s?subCol(s):null;if(s.length>=3)c+=" lg";
       if(x.date===today){c+=" td";if(s&&nm>=mins(BELL[p][0])-5&&nm<mins(BELL[p][1]))c+=" now"}
-      h+='<td class="'+c+'">'+esc(s)+"</td>";
+      h+='<td class="'+c+'"'+(sc?' style="--sb:'+sc[1]+";--sf:"+sc[2]+'"':"")+">"+esc(s)+"</td>";
     });
     h+="</tr>";
   }
