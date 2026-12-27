@@ -63,8 +63,8 @@
     const formatTime = (sec) => { const t = Math.max(0, Math.floor(sec || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
     const bankOf = (over) => {
       if (over == null) return { tw: 'bg-slate-200 text-slate-400', text: '--', color: 'text-slate-400' };
-      if (over <= 0) return { tw: 'bg-emerald-500 text-white', text: over === 0 ? 'ぴったり' : `貯金${-over}秒`, color: 'text-emerald-600' };
-      return { tw: 'bg-rose-500 text-white', text: `借金${over}秒`, color: 'text-rose-600' };
+      if (over <= 0) return { tw: 'bg-emerald-500 text-white', text: over === 0 ? 'ぴったり' : `${-over}秒 はやい`, color: 'text-emerald-600' };
+      return { tw: 'bg-rose-500 text-white', text: `${over}秒 おそい`, color: 'text-rose-600' };
     };
     const keyOf = (si) => `${si.grade}-${si.class}-${si.number}`;
     const labelOf = (si) => `${si.grade}年${si.class}組${si.number}番`;
@@ -278,10 +278,8 @@
 
     // ---- リアルタイム：走っている子のカード ----
     const STATE_SHORT = { info: '準備', ready: '待ち', run: '走', pause: '停止', goal: 'ゴール', saved: 'ゴール' };
-    // 同じ内容の「送り直し」かどうかを見分けるための目印（時刻は含めない）
-    const liveSig = (e) => JSON.stringify({ ...e, el: undefined, at: undefined, recvAt: undefined, g: undefined });
     const ROSTER = 40; // 1クラスの名簿番号（1〜40）
-    const LiveCard = ({ e, now, abc, dup, onOpen, onRemove }) => {
+    const LiveCard = ({ e, now, abc, dup, onOpen }) => {
       const running = e.state === 'run';
       const el = running ? e.el + Math.max(0, (now - e.recvAt) / 1000) : e.el;
       const quiet = now - e.recvAt > 20 * 60 * 1000;
@@ -307,7 +305,7 @@
           <React.Fragment>
             <div className="flex items-baseline justify-between">
               <span className="font-mono font-black text-3xl leading-none">{formatTime(el)}</span>
-              <span className="font-mono font-black text-2xl leading-none">{n}<small className={`text-xs ${grade ? 'text-black' : 'text-slate-400'}`}>/{t.length}周</small></span>
+              <span className={`font-mono font-black leading-none whitespace-nowrap ${t.length > 9 ? 'text-xl' : 'text-2xl'}`}>{n}<small className={`text-xs ${grade ? 'text-black' : 'text-slate-400'}`}>/{t.length}{t.length > 9 ? '' : '周'}</small></span>
             </div>
             <div className={`h-5 mt-1 text-sm leading-5 font-black ${!n ? '' : grade ? 'text-black' : bankOf(-bank).color}`}>{n ? bankOf(-bank).text : ''}</div>
           </React.Fragment>
@@ -315,17 +313,14 @@
       }
       const waiting = e.state === 'info' || e.state === 'ready', done = e.state === 'goal' || e.state === 'saved';
       return (
-        <div className="relative">
         <button onClick={onOpen} className={`w-full h-full flex flex-col text-left rounded-xl px-2.5 py-1.5 ${grade ? GRADE_CARD[grade] : goalMet ? GRADE_CARD.A : waiting ? 'bg-slate-300 text-slate-500' : 'bg-white'} ${quiet && !done ? 'opacity-40' : ''} active:scale-[0.98]`}>
-          <div className="w-full flex items-center gap-1.5 h-8 pr-6 whitespace-nowrap">
+          <div className="w-full flex items-center gap-1.5 h-8 whitespace-nowrap">
             <span className="font-mono font-black text-2xl leading-none">{e.si.number}<small className="text-xs">番</small></span>
             {dup && <span className="text-[10px] font-black text-rose-600">番号かぶり</span>}
             {grade ? <GradeBadge g={grade} /> : !running && !dup && <span className="text-xs font-black text-slate-500">{STATE_SHORT[e.state] || ''}</span>}
           </div>
           <div className="w-full">{body}</div>
         </button>
-        <button onClick={onRemove} aria-label={`${labelOf(e.si)} をボードから消す`} className="absolute top-0 right-0 w-9 h-9 rounded-full text-sm font-black text-slate-400 active:bg-slate-200">✕</button>
-        </div>
       );
     };
 
@@ -422,11 +417,6 @@
       const recordsRef = useRef(records);
       recordsRef.current = records;
       const [liveMap, setLiveMap] = useState({});
-      const removedLive = useRef({}); // ボードから消したカード（つなぎ直しで同じものが届いても戻さない。子どもが次の操作をしたら、また出す）
-      const removeLive = (devs) => {
-        devs.forEach(d => { if (liveMap[d]) removedLive.current[d] = liveSig(liveMap[d]); });
-        setLiveMap(m => { const o = { ...m }; devs.forEach(d => { delete o[d]; }); return o; });
-      };
       const [connCount, setConnCount] = useState(0);
       const [now, setNow] = useState(Date.now());
       const [boardClass, setBoardClass] = useState(null); // 一覧に出すクラス（選んでいなければ、人数がいちばん多いクラス）
@@ -458,7 +448,7 @@
       const switchRoom = (r, after) => {
         const open = connsRef.current.size > 0;
         sendAll({ k: 'reset' });
-        setConfirmNewRoom(false); setInbox([]); setLiveMap({}); removedLive.current = {}; setBoardClass(null);
+        setConfirmNewRoom(false); setInbox([]); setLiveMap({}); setBoardClass(null);
         setTimeout(() => { store.set(KEY_ROOM, r); setRoom(r); setLiveMap({}); after(); }, open ? 500 : 0);
       };
       // 評価に使った設定タイムを、記録に書きこんでおく（あとで設定が変わっても評価が変わらないように）
@@ -539,8 +529,6 @@
               msg(`${labelOf(full.studentInfo)}（${EVENT_SHORT[full.event]} 第${full.round}回）の記録が届きました`);
             }
           } else if (d.k === 'live' && obj.dev) {
-            if (removedLive.current[obj.dev] === liveSig(obj)) return;
-            delete removedLive.current[obj.dev];
             setLiveMap(m => {
               const cur = m[obj.dev], done = cur && cur.state === 'saved' && cur.uid !== obj.uid;
               if (done && obj.state === 'info') return m; // 子どもが「リセット」しても、保存した結果は一覧に残す
@@ -750,7 +738,7 @@
         }
         if (!shown.length) return msg('書き出す記録がありません');
         const maxLaps = Math.max(0, ...shown.map(r => r.lapCount));
-        const head = ['学年', '組', '番', '回', '日時', '周数', '目標タイム', '合計タイム', '合計秒', '目標との差(秒)', '貯金・借金', `目標どおり(±${OK_RANGE}秒)の周`, 'いちばんずれた周(秒)', 'ペースの評価', '設定タイム', '設定タイムでゴール', '総合評価'];
+        const head = ['学年', '組', '番', '回', '日時', '周数', '目標タイム', '合計タイム', '合計秒', '目標との差(秒)', 'はやい・おそい', `目標どおり(±${OK_RANGE}秒)の周`, 'いちばんずれた周(秒)', 'ペースの評価', '設定タイム', '設定タイムでゴール', '総合評価'];
         for (let i = 1; i <= maxLaps; i++) head.push(`${i}周 目標`, `${i}周 タイム`);
         const sorted = [...shown].sort((a, b) => num(a.studentInfo.grade) - num(b.studentInfo.grade) || num(a.studentInfo.class) - num(b.studentInfo.class) || num(a.studentInfo.number) - num(b.studentInfo.number) || a.round - b.round);
         const body = sorted.map(r => {
@@ -850,8 +838,8 @@
                       <span className="text-slate-900">━ 記録</span>
                       <span className="px-1.5 rounded text-green-800" style={{ background: 'rgba(74,222,128,0.6)' }}>±{bandsOf(detail, abc).lapA}秒＝A</span>
                       <span className="px-1.5 rounded text-yellow-800" style={{ background: 'rgba(250,204,21,0.5)' }}>±{bandsOf(detail, abc).lapB}秒＝B</span>
-                      <span className="text-emerald-600">● 余裕（貯金）</span>
-                      <span className="text-rose-600">● 急ぎ（借金）</span>
+                      <span className="text-emerald-600">● 予定よりはやい</span>
+                      <span className="text-rose-600">● 予定よりおそい</span>
                     </div>
                   </div>
                   <LineChart r={detail} bandA={bandsOf(detail, abc).lapA} bandB={bandsOf(detail, abc).lapB} />
@@ -1141,7 +1129,6 @@
               const all = mine.map(([, e]) => e);
               const byNo = {}; mine.forEach(x => { const n = num(x[1].si.number); (byNo[n] = byNo[n] || []).push(x); });
               const card = ([k, e]) => <LiveCard key={k} e={e} now={now} abc={abc} dup={byNo[num(e.si.number)].length > 1}
-                onRemove={() => { if (e.state === 'run' && !window.confirm(`${labelOf(e.si)} は走っています。ボードから消しますか？`)) return; removeLive([k]); msg(`${labelOf(e.si)} をボードから消しました`); }}
                 onOpen={() => { const r = e.uid && records.find(x => x.uid === e.uid); if (r) (isTT(r.event) ? setTtDetail(r.studentInfo) : setDetail(r)); }} />;
               return (
                 <div className="bg-slate-900 rounded-3xl p-3 space-y-3">
@@ -1154,8 +1141,6 @@
                     <span className="text-xs font-black text-emerald-300">走っている {all.filter(e => e.state === 'run').length}人</span>
                     <span className="text-xs font-black text-indigo-300">ゴール {all.filter(e => ['goal', 'saved'].includes(e.state)).length}人</span>
                     {typing > 0 && <span className="text-xs font-black text-slate-400">番号入力中 {typing}人</span>}
-                    <span className="flex-1"></span>
-                    {entries.length > 0 && <button onClick={() => removeLive(Object.keys(liveMap))} className="px-3 py-1 rounded-full text-xs font-black bg-slate-700 text-slate-300">ボードを空にする</button>}
                   </div>
                   <div className="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-8 gap-1.5">
                     {Array.from({ length: ROSTER }, (_, i) => i + 1).map(n => byNo[n] ? byNo[n].map(card) : (
