@@ -911,6 +911,7 @@ $("sayForm").addEventListener("submit",function(e){
 function calLabel(n){n=n||"";if(/@/.test(n))return "メイン";return n.length>8?n.slice(0,8)+"…":n}
 function isStar(e){var k=(S.calStar||"").trim();return !!k&&(e.cal||"").toUpperCase().indexOf(k.toUpperCase())>=0}
 function isTent(e){return /候補|仮/.test(e.cal||"")}
+function isGarbageEv(e){return /🗑|🚮|ごみ|ゴミ|プラスチック資源|ペットボトル|資源回収|粗大/.test((e.title||"")+" "+(e.cal||""))}
 function isTask(e){return /タスク|task/i.test(e.cal||"")}
 function calBadge(e){return'<span class="cb'+(isStar(e)?" star":"")+'"><i style="background:'+esc(e.color||"#888")+'"></i>'+esc(calLabel(e.cal))+"</span>"}
 var LS_EVDONE="niche_evdone_v1",evDone={};try{evDone=JSON.parse(lsGet(LS_EVDONE,"{}"))||{}}catch(e){}
@@ -924,6 +925,8 @@ function renderCal(){
   // このボードには RK（夫婦2人）の予定だけを出す
   var evs=(S.calStar||"").trim()?calEvents.filter(isStar):calEvents;
   var nDone=0;
+  // ごみの予定は右の「ゴミ出し」に出ているので、カレンダーの欄には出さない（Googleカレンダーにはそのまま）
+  evs=evs.filter(function(e){return!isGarbageEv(e)});
   var now=Date.now(),today=ymd(new Date()),tmr=ymd(new Date(now+864e5)),next=null;
   // カレンダーの見分け（いま出ているもの）
   var seenCal={},leg=[];evs.forEach(function(e){if(!seenCal[e.cal]){seenCal[e.cal]=1;leg.push(e)}});
@@ -1397,7 +1400,7 @@ function openSet(){fillSet();$("otherDev").hidden=gasOn();loadGs().catch(functio
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
 var GAS_VER=13;
 // 新しい版が公開されたら、自分で読みこみ直す（Surface・iPadをつけっぱなしでも最新に）
-var BUILD="2026-12-27j";
+var BUILD="2026-12-27k";
 function checkUpdate(){
   if(location.protocol==="file:")return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
