@@ -150,7 +150,8 @@
   /* 時計 */
   #clock{display:flex;align-items:baseline;gap:8px;padding:8px 10px 2px;flex:none;min-width:0}
   #clock .tm{font-family:Quicksand,"Zen Maru Gothic",sans-serif;font-size:clamp(2em,4.4vw,2.8em);font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1;letter-spacing:.02em}
-  #clock .dt{font-size:1em;font-weight:700;color:var(--sub);white-space:nowrap}
+  #clock .dt{font-size:1em;font-weight:700;color:var(--sub);white-space:nowrap;display:flex;align-items:center;align-self:center}
+  #clock .dt .md{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
   #clock .setb{flex:none;align-self:center;border:0;background:var(--panel2);color:var(--sub);border-radius:10px;font-size:1.15em;padding:4px 9px;cursor:pointer}
   #clock .dt .w0{color:#e5484d}#clock .dt .w6{color:#2f7de1}
 </style>
@@ -447,7 +448,7 @@ setInterval(function(){showSync();var d=ymd(new Date());if(d!==lastDay){lastDay=
 
 /* ---------- 時計 ---------- */
 function tick(){var d=new Date();$("cTm").textContent=d.getHours()+":"+pad(d.getMinutes());var w=d.getDay();
-  $("cDt").innerHTML=(d.getMonth()+1)+"月"+d.getDate()+'日<span class="w'+w+'">（'+WD[w]+"）</span>"}
+  $("cDt").innerHTML='<span class="md"><span>'+(d.getMonth()+1)+"月</span><span>"+d.getDate()+'日</span></span><span class="wd w'+w+'">（'+WD[w]+"）</span>"}
 tick();setInterval(tick,5000);
 
 renderCal();renderTT();showSync();wakeLock();
