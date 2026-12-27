@@ -13,7 +13,7 @@
  * Googleの中（スクリプト プロパティ）にしまいます。
  */
 const KEY = '__KEY__';
-const VERSION = 12;
+const VERSION = 13;
 const MAX_MSGS = 80;
 
 /* ===================== 入口 ===================== */
@@ -187,7 +187,7 @@ function ensureTrigger() {
 function minuteTick() {
   const now = Date.now();
   try { morningCheck(); } catch (e) { console.error(e); }
-  // 八幡小の予定のタイトルに ⬜まだ／⌛過ぎた を付ける（15分ごと）
+  // 八幡小の予定のタイトルに 🔲まだ／⚠️過ぎたが未確認 を付ける（15分ごと。✅は付けない）
   if (new Date().getMinutes() % 15 === 0) { try { markSchool(); } catch (e) { console.error(e); } }
   const d0 = load();
   if (!d0.rems.some(function (r) { return r.at <= now; })) return;
@@ -721,7 +721,7 @@ function schoolEvents(days) {
       evs.forEach(function (ev) {
         const k = gi + '|' + ev.getId() + '|' + ev.getStartTime().getTime(); if (seen[k]) return; seen[k] = 1;
         const sp = splitMark(ev.getTitle());
-        res.push({ title: sp.title, st: gi === 0 ? (sp.mark === '✅' ? 'done' : (ev.getEndTime().getTime() < Date.now() ? 'past' : 'todo')) : '',
+        res.push({ title: sp.title, st: gi === 0 ? (sp.mark === MARK_DONE ? 'done' : (sp.mark === MARK_LATE || ev.getEndTime().getTime() < Date.now() ? 'past' : 'todo')) : '',
           id: ev.getId(), start: ev.getStartTime().getTime(), end: ev.getEndTime().getTime(), allDay: ev.isAllDayEvent(),
           g: gi, cal: c.getName(), where: ev.getLocation() || '' });
       });
@@ -787,7 +787,7 @@ function schoolApply(events, tasks, by) {
       const c = order[i];
       try {
         if (c.getEventsForDay(day).some(function (x) { return splitMark(x.getTitle()).title === title; })) { dup = true; ok = true; break; }
-        const mk = (sc === cals[0]) ? '⬜ ' : '';
+        const mk = (sc === cals[0]) ? MARK_TODO + ' ' : '';
         if (ev.start) {
           const st = Utilities.parseDate(date + ' ' + ev.start, 'Asia/Tokyo', 'yyyy-MM-dd HH:mm');
           let en = ev.end ? Utilities.parseDate(date + ' ' + ev.end, 'Asia/Tokyo', 'yyyy-MM-dd HH:mm') : new Date(st.getTime() + 3600e3);
@@ -808,28 +808,38 @@ function schoolApply(events, tasks, by) {
   return Object.assign({ done: done, errors: errs }, r || {});
 }
 
-/* ----- 八幡小の予定：タイトルの最初に ⬜まだ／✅おわった／⌛過ぎた ----- */
-const MARKS = ['⬜', '✅', '⌛'];
+/* ----- 八幡小の予定：タイトルの先頭に状態の絵文字を1個だけ（Muse と共通のルール） -----
+   🔲 まだ ／ ⚠️ 時間は過ぎたが終わった確認がまだ ／ ✅ 終わった
+   ・✅ にするのは、学校ミニでチェックした時（と、Muse で本人が「終わった」と答えた時）だけ。時間が過ぎただけでは ✅ にしない
+   ・記録は Google カレンダーのタイトルだけ。付け替えは先頭の絵文字1個だけを置きかえる
+   ・自動で付け替えるのは、きょう以降の予定だけ（過去の予定はさわらない） */
+const MARK_TODO = '🔲', MARK_LATE = '⚠️', MARK_DONE = '✅';
+const MARK_RE = /^(?:\s*(?:🔲|⚠️|⚠|✅|⬜|⌛)\uFE0F?)+\s*/; // 古い ⬜・⌛ や、重なってしまったものもまとめて読む
 function splitMark(t) {
   t = String(t || '');
-  for (let i = 0; i < MARKS.length; i++) if (t.indexOf(MARKS[i]) === 0) return { mark: MARKS[i], title: t.slice(MARKS[i].length).replace(/^\s+/, '') };
-  return { mark: '', title: t };
+  const m = t.match(MARK_RE);
+  if (!m) return { mark: '', title: t };
+  const first = m[0].trim().charAt(0) === '✅' ? MARK_DONE : (m[0].trim().indexOf('⚠') === 0 || m[0].trim().indexOf('⌛') === 0 ? MARK_LATE : MARK_TODO);
+  return { mark: first, title: t.slice(m[0].length) };
 }
+function withMark(mark, t) { return mark + ' ' + splitMark(t).title; }
 function schoolCalList() { const sc = schoolCals()[0]; return sc ? calsFor(sc.name) : []; }
+function todayStart() { return Utilities.parseDate(fmt(new Date(), 'yyyy-MM-dd') + ' 00:00', 'Asia/Tokyo', 'yyyy-MM-dd HH:mm'); }
 function markSchool() {
-  const now = Date.now(), s = new Date(now - 60 * 864e5), e = new Date(now + 180 * 864e5);
+  const now = Date.now(), s = todayStart(), e = new Date(s.getTime() + 180 * 864e5);
   schoolCalList().forEach(function (c) {
     let evs; try { evs = c.getEvents(s, e); } catch (err) { return; }
     evs.forEach(function (ev) {
-      const sp = splitMark(ev.getTitle());
-      if (sp.mark === '✅') return;
-      const want = ev.getEndTime().getTime() < now ? '⌛' : '⬜';
-      if (sp.mark === want) return;
-      try { ev.setTitle(want + ' ' + sp.title); } catch (err) { /* 書きこめないカレンダー */ }
+      if (ev.getStartTime().getTime() < s.getTime()) return; // きのう以前に始まったものはさわらない
+      const old = ev.getTitle(), sp = splitMark(old);
+      const want = sp.mark === MARK_DONE ? MARK_DONE : (ev.getEndTime().getTime() < now ? MARK_LATE : MARK_TODO);
+      const nt = want + ' ' + sp.title;
+      if (nt === old) return;
+      try { ev.setTitle(nt); } catch (err) { /* 書きこめないカレンダー */ }
     });
   });
 }
-// 学校ミニでチェックしたら ✅、はずしたら ⬜ か ⌛ に戻す
+// 学校ミニでチェックしたら ✅、はずしたら 🔲 か ⚠️ に戻す（すぐタイトルに書く）
 function schoolDone(id, start, done) {
   if (!id) throw new Error('予定がわかりません');
   const day = new Date(start || Date.now()), s = new Date(day.getTime() - 864e5), e = new Date(day.getTime() + 2 * 864e5);
@@ -838,11 +848,9 @@ function schoolDone(id, start, done) {
     let evs; try { evs = list[i].getEvents(s, e); } catch (err) { continue; }
     const ev = evs.filter(function (x) { return x.getId() === id && (!start || x.getStartTime().getTime() === start); })[0] || evs.filter(function (x) { return x.getId() === id; })[0];
     if (!ev) continue;
-    const sp = splitMark(ev.getTitle());
-    const mk = done ? '✅' : (ev.getEndTime().getTime() < Date.now() ? '⌛' : '⬜');
-    try { ev.setTitle(mk + ' ' + sp.title); } catch (err) { throw new Error('このカレンダーには書きこめません（見るだけの共有かもしれません）'); }
+    const mk = done ? MARK_DONE : (ev.getEndTime().getTime() < Date.now() ? MARK_LATE : MARK_TODO);
+    try { ev.setTitle(withMark(mk, ev.getTitle())); } catch (err) { throw new Error('このカレンダーには書きこめません（見るだけの共有かもしれません）'); }
     return true;
   }
   throw new Error('予定が見つかりませんでした');
 }
-

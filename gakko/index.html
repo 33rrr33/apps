@@ -45,7 +45,7 @@
   .ev.g1{border-left-style:dashed;background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
   .ev.g1 .n{font-style:italic;color:#e6dccb}
   .ev.past{opacity:.4}
-  /* 八幡小の予定：⬜まだ／✅おわった／⌛過ぎた（Googleカレンダーのタイトルにも付く） */
+  /* 八幡小の予定：🔲まだ／⚠️過ぎたが確認まだ／✅おわった（Googleカレンダーのタイトルが正。Museと同じルール） */
   .ev .ck{flex:none;width:26px;height:26px;border-radius:7px;border:2px solid var(--sub);background:transparent;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:transparent;cursor:pointer;padding:0}
   .ev.done .ck{background:var(--g0);border-color:var(--g0);color:#fff}
   .ev.done .n{text-decoration:line-through;color:var(--faint)}
@@ -190,7 +190,7 @@
 
 <script>
 "use strict";
-var GAS_VER=12;
+var GAS_VER=13;
 var LS_GAS="gakko_gas_v1",LS_KEY="gakko_key_v1",LS_CACHE="gakko_cache_v1",LS_HIDE="gakko_hide_v1";
 var COLORS=["var(--g0)","var(--g1)","var(--g2)","#6fb1ff","#b58cff"];
 function $(id){return document.getElementById(id)}
@@ -279,7 +279,7 @@ function renderCal(){
     var past=!e.allDay&&e.end<now&&e.g!==0;
     var ck=e.g===0&&e.id?'<button type="button" class="ck" data-i="'+C.events.indexOf(e)+'">✓</button>':"";
     var stc=e.st==="done"?" done":e.st==="past"?" over":"";
-    h+='<div class="ev g'+e.g+(past?" past":"")+stc+'" style="--c:'+COLORS[e.g]+'">'+ck+'<div class="t">'+t+'</div><div class="n">'+esc(e.title)+(e.where?"<small>📍"+esc(e.where)+"</small>":"")+'</div>'+(e.st==="past"?'<span class="ov">⌛過ぎた</span>':"")+'<span class="tag">'+esc((cl[e.g]||{}).label||"")+"</span></div>";
+    h+='<div class="ev g'+e.g+(past?" past":"")+stc+'" style="--c:'+COLORS[e.g]+'">'+ck+'<div class="t">'+t+'</div><div class="n">'+esc(e.title)+(e.where?"<small>📍"+esc(e.where)+"</small>":"")+'</div>'+(e.st==="past"?'<span class="ov">⚠️確認まだ</span>':"")+'<span class="tag">'+esc((cl[e.g]||{}).label||"")+"</span></div>";
   });
   $("calList").innerHTML=h;
 }
@@ -288,7 +288,7 @@ $("calList").addEventListener("click",function(ev){
   var b=ev.target.closest(".ck");if(!b)return;var e=C.events[+b.dataset.i];if(!e)return;
   var done=e.st!=="done",old=e.st;
   e.st=done?"done":(e.end<Date.now()?"past":"todo");keep();renderCal();
-  gas("schoolDone",{id:e.id,start:e.start,done:done},60000).then(function(){toast(done?"✅ おわったにしました（カレンダーにも✅）":"⬜ もどしました")},
+  gas("schoolDone",{id:e.id,start:e.start,done:done},60000).then(function(){toast(done?"✅ おわったにしました（カレンダーにも✅）":"もどしました（🔲か⚠️）")},
     function(er){e.st=old;keep();renderCal();toast("⚠ "+er.message,5000)});
 });
 /* ---------- タスク ---------- */
