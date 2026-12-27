@@ -55,6 +55,16 @@
   .day:first-child{margin-top:2px}
   .day.today{color:var(--accent)}
   .day .w0{color:#ff7a7a}.day .w6{color:#6fb1ff}
+  .dg{display:flex;gap:6px;padding:4px 0}
+  .dg+.dg{border-top:1px solid var(--line)}
+  .dd{flex:none;width:3.2em;text-align:center;padding-top:4px;line-height:1.15;color:var(--sub)}
+  .dd b{display:block;font-size:.98em;color:var(--ink)}
+  .dd small{display:block;font-size:.74em}
+  .dd .w0{color:#ff7a7a}.dd .w6{color:#6fb1ff}
+  .dd i{display:block;font-style:normal;font-size:.68em;font-weight:700;color:var(--accent);margin-top:1px}
+  .dd.today b{color:var(--accent)}
+  .des{flex:1;min-width:0}
+  .des .ev:last-child{margin-bottom:0}
   .ev{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:9px;background:var(--panel2);margin-bottom:4px;border-left:4px solid var(--c)}
   .ev .t{flex:none;min-width:3.1em;font-variant-numeric:tabular-nums;color:var(--sub);font-size:.88em;line-height:1.15}
   .ev .t small{display:block;font-size:.8em;color:var(--faint)}
@@ -70,7 +80,7 @@
   .ev.done .n{text-decoration:line-through;color:var(--faint)}
   .ev.done{opacity:.55}
   .ev.over .ck{border-color:var(--red)}
-  .ev .ov{flex:none;font-size:.7em;font-weight:700;color:var(--red)}
+  .ev .ovd{flex:none;font-size:.7em;font-weight:700;color:var(--red)}
   .empty{color:var(--faint);padding:14px 4px;font-size:.92em;line-height:1.6}
   .add{display:flex;gap:6px;padding:0 10px 8px;flex:none}
   .add input{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;outline:0}
@@ -255,21 +265,22 @@ function renderCal(){
   var now=Date.now(),t0=new Date();t0.setHours(0,0,0,0);
   var evs=C.events.filter(function(e){return!hide[e.g]&&(e.allDay?e.end>t0.getTime():e.end>t0.getTime())});
   if(!evs.length){$("calList").innerHTML='<div class="empty">'+(C.at?"これから4週間の予定はありません。":"読みこみ中…")+"</div>";return}
+  evs.sort(function(a,b){var x=Math.max(a.start,t0.getTime()),y=Math.max(b.start,t0.getTime());var dx=new Date(x).setHours(0,0,0,0),dy=new Date(y).setHours(0,0,0,0);return dx-dy||(b.allDay-a.allDay)||a.start-b.start});
   var h="",cur="",cl=cals();
   evs.forEach(function(e){
     var sd=new Date(e.allDay?Math.max(e.start,t0.getTime()):e.start);sd.setHours(0,0,0,0);
     if(!e.allDay&&e.start<t0.getTime())sd=new Date(t0);
     var k=ymd(sd);
-    if(k!==cur){cur=k;var diff=Math.round((sd-t0)/864e5),w=sd.getDay();
-      h+='<div class="day'+(diff===0?" today":"")+'">'+(diff===0?"きょう":diff===1?"あした":"")+' <span class="w'+w+'">'+(sd.getMonth()+1)+"/"+sd.getDate()+"（"+WD[w]+"）</span></div>"}
+    if(k!==cur){if(cur)h+="</div></div>";cur=k;var diff=Math.round((sd-t0)/864e5),w=sd.getDay();
+      h+='<div class="dg"><div class="dd'+(diff===0?" today":"")+'"><b>'+(sd.getMonth()+1)+"/"+sd.getDate()+'</b><small class="w'+w+'">（'+WD[w]+"）</small>"+(diff===0?"<i>きょう</i>":diff===1?"<i>あした</i>":"")+'</div><div class="des">'}
     var multi=e.allDay&&(e.end-e.start)>864e5+1000;
     var t=e.allDay?(multi?"〜"+(new Date(e.end-1).getMonth()+1)+"/"+new Date(e.end-1).getDate():"終日"):hm(e.start)+"<small>"+hm(e.end)+"</small>";
     var past=!e.allDay&&e.end<now&&e.g!==0;
     var ck=e.g===0&&e.id?'<button type="button" class="ck" data-i="'+C.events.indexOf(e)+'">✓</button>':"";
     var stc=e.st==="done"?" done":e.st==="past"?" over":"";
-    h+='<div class="ev g'+e.g+(past?" past":"")+stc+'" style="--c:'+COLORS[e.g]+'">'+ck+'<div class="t">'+t+'</div><div class="n">'+esc(e.title)+(e.where?"<small>📍"+esc(e.where)+"</small>":"")+'</div>'+(e.st==="past"?'<span class="ov">⚠️確認まだ</span>':"")+"</div>";
+    h+='<div class="ev g'+e.g+(past?" past":"")+stc+'" style="--c:'+COLORS[e.g]+'">'+ck+'<div class="t">'+t+'</div><div class="n">'+esc(e.title)+(e.where?"<small>📍"+esc(e.where)+"</small>":"")+'</div>'+(e.st==="past"?'<span class="ovd">⚠️確認まだ</span>':"")+"</div>";
   });
-  $("calList").innerHTML=h;
+  $("calList").innerHTML=h+"</div></div>";
 }
 
 $("calList").addEventListener("click",function(ev){
