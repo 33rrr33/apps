@@ -95,7 +95,7 @@
   .gRow{display:flex;align-items:center;gap:.4em;margin-top:.3em;flex-wrap:wrap}
   /* ごみ：右の残りを全部使って大きく */
   #garbageCard{flex:none;display:flex;flex-direction:column}
-  .gGrid{display:grid;grid-template-columns:1fr 1fr;gap:.6em;height:11em}
+  .gGrid{display:grid;grid-template-columns:1fr 1fr;gap:.6em;height:7.6em}
   .gDay{background:var(--panel2);border-radius:.9em;padding:.6em .8em;min-width:0;display:flex;flex-direction:column;overflow:hidden;container-type:inline-size}
   .gDay.first{outline:3px solid var(--accent)}
   .gLbl{color:var(--ink);font-size:1.6em;white-space:nowrap;font-weight:700;margin-bottom:.4em}
@@ -105,7 +105,7 @@
   .gChips .chip{flex:1 1 0;min-height:0;min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.12;
     padding:.08em .2em;border-radius:.3em;font-weight:800;white-space:nowrap;letter-spacing:.02em}
   .gChips .chip.none{background:transparent;color:var(--faint);font-weight:700}
-  .gChips.two{flex-direction:row}
+  /* 名前は1行。2種類の日は上下に並べる */
   @media (max-width:600px){.gGrid{height:8.5em}.gLbl{font-size:1.1em}}
   /* 伝言メモ・アラーム、太陽光・AIに聞くの欄は出さない */
   #memoCard,#home{display:none!important}
@@ -823,7 +823,7 @@ function biweekOk(g,d){
 }
 function chips(list){
   if(!list.length)return'<span class="chip none">なし</span>';
-  return list.map(function(g){return'<span class="chip" style="background:'+g.color+'">'+esc(g.name).replace(/・/g,"・<br>").replace(/(.)(ごみ)$/,"$1<br>$2")+"</span>"}).join(" ");
+  return list.map(function(g){return'<span class="chip" style="background:'+g.color+'">'+esc(g.name)+"</span>"}).join(" ");
 }
 // ゴミ出し：朝9時を過ぎたら、次の日の分からを表示
 function renderGarbage(){
@@ -1400,7 +1400,7 @@ function openSet(){fillSet();$("otherDev").hidden=gasOn();loadGs().catch(functio
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
 var GAS_VER=13;
 // 新しい版が公開されたら、自分で読みこみ直す（Surface・iPadをつけっぱなしでも最新に）
-var BUILD="2026-12-27k";
+var BUILD="2026-12-27l";
 function checkUpdate(){
   if(location.protocol==="file:")return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
