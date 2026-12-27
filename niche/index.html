@@ -188,6 +188,13 @@
   .dEvs .noEv{padding:.2em 0}
   .evDay{font-size:1.45em;color:var(--ink)!important;color:var(--sub);font-weight:700;margin:.8em 0 .25em;border-top:1px solid var(--line);padding-top:.45em}
   .ev{display:flex;gap:.5em;align-items:center;padding:.25em 0;font-size:1.7em}
+  /* 予定のチェック：つけると少しして消える（この端末に記録） */
+  .eck{flex:none;width:1.05em;height:1.05em;border:.12em solid var(--sub);border-radius:.25em;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:1em;line-height:1;color:transparent;background:transparent;padding:0}
+  .tEv .eck{font-size:1.6em}
+  .eck.on{background:var(--green);border-color:var(--green);color:#fff}
+  .gone{transition:opacity .6s,transform .6s;opacity:0;transform:translateX(1.5em)}
+  .doneBar{margin-top:.5em;text-align:right}
+  .doneBar button{border:0;background:var(--panel2);color:var(--sub);border-radius:999px;padding:.3em .9em;font-size:.95em;cursor:pointer}
   .ev .t{flex:none;width:3.2em;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;font-size:1em}
   .ev .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ev .c{width:.55em;height:.55em;border-radius:50%;flex:none}
@@ -907,11 +914,17 @@ function isStar(e){var k=(S.calStar||"").trim();return !!k&&(e.cal||"").toUpperC
 function isTent(e){return /候補|仮/.test(e.cal||"")}
 function isTask(e){return /タスク|task/i.test(e.cal||"")}
 function calBadge(e){return'<span class="cb'+(isStar(e)?" star":"")+'"><i style="background:'+esc(e.color||"#888")+'"></i>'+esc(calLabel(e.cal))+"</span>"}
+var LS_EVDONE="niche_evdone_v1",evDone={};try{evDone=JSON.parse(lsGet(LS_EVDONE,"{}"))||{}}catch(e){}
+function evKey(e){return(e.cal||"")+"|"+e.start+"|"+e.title}
+function eck(e){return'<button type="button" class="eck" data-ek="'+esc(evKey(e))+'" title="おわったらチェック">✓</button>'}
+function saveEvDone(){var lim=Date.now()-14*864e5;for(var k in evDone)if(evDone[k]<lim)delete evDone[k];lsSet(LS_EVDONE,JSON.stringify(evDone))}
 function renderCal(){
   var box=$("evs");
   if(!gasOn()){box.innerHTML='<div class="muted" style="line-height:1.7;font-size:1.05em">Googleカレンダーの予定をここに大きく出せます。<br>⚙ 設定 →「つなぐ」の①をしてください。</div>';$("nextEv").textContent="";$("calLegend").innerHTML="";return}
   // このボードには RK（夫婦2人）の予定だけを出す
   var evs=(S.calStar||"").trim()?calEvents.filter(isStar):calEvents;
+  var nDone=evs.filter(function(e){return evDone[evKey(e)]}).length;
+  evs=evs.filter(function(e){return!evDone[evKey(e)]});
   var now=Date.now(),today=ymd(new Date()),tmr=ymd(new Date(now+864e5)),next=null;
   // カレンダーの見分け（いま出ているもの）
   var seenCal={},leg=[];evs.forEach(function(e){if(!seenCal[e.cal]){seenCal[e.cal]=1;leg.push(e)}});
@@ -924,13 +937,13 @@ function renderCal(){
   // 1日ずつ「左：日にち（2行）／右：その日の予定（上下まんなか）」の行にする。きょうは予定がなくても必ず出す
   var tEvs="";
   if(all.length)tEvs+='<div class="tAll">'+all.map(function(e){
-    return'<span class="ad'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'" style="--c:'+esc(e.color||"#888")+'">'+(isTask(e)?"☐ ":"")+esc(e.title)+"</span>"}).join("")+"</div>";
+    return'<span class="ad'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'" style="--c:'+esc(e.color||"#888")+'">'+eck(e)+esc(e.title)+"</span>"}).join("")+"</div>";
   timed.forEach(function(e){
     var cls=e.end<now?" past":(e.start<=now?" now":"");
     if(e.start>now&&!next)next=e;
     tEvs+='<div class="tEv'+cls+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'" style="--c:'+esc(e.color||"#888")+'">'+
-      '<span class="t">'+hm(new Date(e.start))+'<small>〜'+hm(new Date(e.end))+'</small></span>'+
-      '<span class="n">'+(isTask(e)?"☐ ":"")+(isTent(e)?"（候補）":"")+esc(e.title)+(e.where?'<span class="wh">📍'+esc(e.where)+"</span>":"")+"</span>"+"</div>";
+      eck(e)+'<span class="t">'+hm(new Date(e.start))+'<small>〜'+hm(new Date(e.end))+'</small></span>'+
+      '<span class="n">'+(isTent(e)?"（候補）":"")+esc(e.title)+(e.where?'<span class="wh">📍'+esc(e.where)+"</span>":"")+"</span>"+"</div>";
   });
   if(!todays.length)tEvs+='<div class="noEv">予定はありません 🌿</div>';
   function dayRow(d,rel,inner,isToday){
@@ -943,15 +956,23 @@ function renderCal(){
     var d=new Date(e.start),dk=ymd(d);
     if(!next&&!e.allDay)next=e;
     if(!groups.length||groups[groups.length-1].k!==dk)groups.push({k:dk,d:d,items:[]});
-    groups[groups.length-1].items.push('<div class="ev'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'"><span class="c" style="background:'+esc(e.color||"#888")+'"></span><span class="t">'+(e.allDay?"終日":hm(d))+'</span><span class="n">'+(isTask(e)?"☐ ":"")+esc(e.title)+"</span></div>");
+    groups[groups.length-1].items.push('<div class="ev'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'">'+eck(e)+'<span class="t">'+(e.allDay?"終日":hm(d))+'</span><span class="n">'+esc(e.title)+"</span></div>");
   });
   var t2=ymd(new Date(now+2*864e5));
   groups.forEach(function(g){html+=dayRow(g.d,g.k===tmr?"あした":g.k===t2?"あさって":"",g.items.join(""),false)});
+  if(nDone)html+='<div class="doneBar"><button type="button" id="evUndo">✓ 済みにした予定 '+nDone+'件を戻す</button></div>';
   box.innerHTML=html;
   if(next&&next.start-now<6*36e5&&next.start>now){var mm=Math.round((next.start-now)/6e4);$("nextEv").textContent="次は "+hm(new Date(next.start))+" "+next.title+"（あと"+(mm<60?mm+"分":Math.floor(mm/60)+"時間"+(mm%60)+"分")+"）"}
   else $("nextEv").textContent="";
 }
 
+$("evs").addEventListener("click",function(ev){
+  var b=ev.target.closest(".eck");
+  if(b){b.classList.add("on");evDone[b.dataset.ek]=Date.now();saveEvDone();
+    var row=b.closest(".tEv,.ad,.ev");if(row)row.classList.add("gone");
+    setTimeout(renderCal,900);toast("おつかれさま！済みにしました");return}
+  if(ev.target.id==="evUndo"){evDone={};saveEvDone();renderCal();toast("済みにした予定を戻しました")}
+});
 /* ---------- メモ・アラーム ---------- */
 var curTab="memo";
 document.querySelectorAll(".tab").forEach(function(t){t.addEventListener("click",function(){
@@ -1377,7 +1398,7 @@ function openSet(){fillSet();$("otherDev").hidden=gasOn();loadGs().catch(functio
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
 var GAS_VER=11;
 // 新しい版が公開されたら、自分で読みこみ直す（Surface・iPadをつけっぱなしでも最新に）
-var BUILD="2026-12-27e";
+var BUILD="2026-12-27f";
 function checkUpdate(){
   if(location.protocol==="file:")return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
