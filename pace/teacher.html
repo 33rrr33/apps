@@ -399,7 +399,7 @@
       );
     };
 
-    const App = ({ onLock }) => {
+    const App = () => {
       const [records, setRecords] = useState(() => (store.get(KEY, []) || []).map(toRec));
       const [klass, setKlass] = useState('all'); // 'all' か '5-6'（年-組）
       // 過去の回の記録。前の作りで「1つ前」にだけ残っていた分も、ここに入れる
@@ -431,7 +431,6 @@
       const [boardClass, setBoardClass] = useState(null); // 一覧に出すクラス（選んでいなければ、人数がいちばん多いクラス）
       const [room, setRoom] = useState(() => store.get(KEY_ROOM, null));
       const [showRoom, setShowRoom] = useState(false);
-      const [confirmNewRoom, setConfirmNewRoom] = useState(false);
       const [live, setLive] = useState('off');
       const [inbox, setInbox] = useState([]);
       const [abc, setAbc] = useState(() => cleanGrading(store.get(KEY_GRADING, null)));
@@ -453,11 +452,12 @@
       const [chosen, setChosen] = useState(false);   // 最初に種目を決めてから、一覧や受付QRへ進む
       const [pickMin, setPickMin] = useState(curMin);
       const [pickRound, setPickRound] = useState(curRound);
+      const [startStep, setStartStep] = useState('top'); // top＝2択 → round＝第何回 → kind＝種目
       // 新しい受付に切りかえる：つながっている子どもの iPad に「リセット」が届いてから
       const switchRoom = (r, after) => {
         const open = connsRef.current.size > 0;
         sendAll({ k: 'reset' });
-        setConfirmNewRoom(false); setInbox([]); setLiveMap({}); removedLive.current = {}; setMinusKey(null); setBoardClass(null);
+        setInbox([]); setLiveMap({}); removedLive.current = {}; setMinusKey(null); setBoardClass(null);
         setTimeout(() => { store.set(KEY_ROOM, r); setRoom(r); setLiveMap({}); after(); }, open ? 500 : 0);
       };
       // 評価に使った設定タイムを、記録に書きこんでおく（あとで設定が変わっても評価が変わらないように）
@@ -478,7 +478,7 @@
           if (isTT(m)) store.set(KEY_GOALS, { ...store.get(KEY_GOALS, {}), [m]: goal });
           setSetup(null);
           setView(isTT(m) ? 'tt' : 'pace'); setKlass('all'); setAbc(x => (isTT(m) ? { ...x, setTime: null } : { lapA, lapB, setTime: null })); setChosen(true);
-          msg('新しく始めます。受付QRを子どもに読んでもらってください');
+          msg('新しく始めます。QRを子どもに読んでもらってください');
         });
       };
       const backToPrev = () => {
@@ -516,8 +516,8 @@
       };
 
       // ---- 子どもから届く記録を受け取る（この画面を開いている間ずっと） ----
+      const copyUrl = async () => { try { await navigator.clipboard.writeText(joinUrlOf(room, abc)); msg('URLをコピーしました（Classroom などに貼れます）'); } catch (e) { msg('コピーできませんでした'); } };
       const openRoom = () => { let r = store.get(KEY_ROOM, null); if (!r) { r = newRoom(); store.set(KEY_ROOM, r); setRoom(r); } setShowRoom(true); };
-      const resetRoom = () => switchRoom({ ...newRoom(), mode: curMode, minutes: curMin, round: curRound, goal: curGoal }, () => { setShowRoom(true); msg('受付をリセットしました。新しいQRを読んでもらってください'); });
       // 子どもの iPad と直接つながる（先生の iPad が「受付」になる。この画面を開いている間ずっと）
       useEffect(() => {
         if (!room || !window.Peer) return;
@@ -877,17 +877,6 @@
             </div>
           )}
 
-          {confirmNewRoom && (
-            <div className="fixed inset-0 bg-slate-900/70 z-[70] flex items-center justify-center p-4" onClick={() => setConfirmNewRoom(false)}>
-              <div className="bg-white rounded-3xl p-6 w-full max-w-md space-y-3 text-center" onClick={e => e.stopPropagation()}>
-                <div className="text-xl font-black">受付をリセットしますか？</div>
-                <div className="text-sm font-bold text-slate-500 leading-relaxed">一覧が空になり、QRが新しくなります。子どもはもう一度QRを読みます。<br />届いた記録は消えません。</div>
-                {anyRunning && <div className="text-sm font-black text-rose-600">いま走っている子がいます</div>}
-                <button onClick={resetRoom} className="w-full py-4 bg-rose-600 text-white rounded-2xl font-black text-lg">リセットする</button>
-                <button onClick={() => setConfirmNewRoom(false)} className="w-full py-3 text-slate-500 font-black">やめる</button>
-              </div>
-            </div>
-          )}
 
           {holdDel && (
             <div className="fixed inset-0 bg-slate-900/70 z-[70] flex items-center justify-center p-4" onClick={() => setHoldDel(null)}>
@@ -1054,6 +1043,44 @@
         );
       }
 
+      // いちばん最初の画面：今日の回を始めるか、過去回を調べるか
+      if (!chosen && startStep === 'top') return (
+        <div className="min-h-screen bg-slate-900 text-white flex flex-col p-5">
+          <div><button onClick={leave} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">← もどる</button></div>
+          <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-5xl mx-auto content-center">
+            <button onClick={() => setStartStep('round')} className="bg-indigo-600 rounded-3xl min-h-[16rem] text-5xl font-black active:bg-indigo-500">第何回？</button>
+            <button onClick={() => setHistory({})} className="bg-white text-slate-900 rounded-3xl min-h-[16rem] text-5xl font-black active:bg-slate-200">過去回を調べる</button>
+          </div>
+        </div>
+      );
+
+      // 今日は第何回かを決める
+      if (!chosen && startStep === 'round') return (
+        <div className="min-h-screen bg-slate-900 text-white flex flex-col p-5">
+          <div><button onClick={() => setStartStep('top')} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">← もどる</button></div>
+          <div className="flex-1 flex flex-col items-center justify-center gap-8">
+            <h1 className="text-3xl font-black">今日は第何回？</h1>
+            <div className="grid grid-cols-5 gap-4 w-full max-w-4xl">
+              {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
+                <button key={n} onClick={() => { setPickRound(n); setStartStep('kind'); }} className="bg-indigo-600 rounded-3xl h-28 text-3xl font-black whitespace-nowrap active:bg-indigo-500">第{n}回</button>
+              ))}
+            </div>
+            {(() => {
+              const prev = records.length ? null : store.get(KEY_PREV, null);
+              const prevN = prev ? archive.filter(x => (prev.uids || []).includes(x.uid)).length : 0;
+              const b = 'bg-slate-700 px-6 py-3 rounded-full font-black active:scale-95';
+              return (
+                <div className="flex flex-col items-center gap-4">
+                  <div className="flex flex-wrap justify-center gap-3">
+                    {prevN > 0 && <button onClick={backToPrev} className={b}>1つ前の記録にもどす（{prevN}件）</button>}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      );
+
       // 種目を選んだあと：ペース走は評価の ±秒、1000m走・800m走は目標タイムを決めてから進む
       if (!chosen && setup) return (
         <div className="min-h-screen bg-slate-900 text-white flex flex-col p-5">
@@ -1071,14 +1098,10 @@
 
       if (!chosen) return (
         <div className="min-h-screen bg-slate-900 text-white flex flex-col p-5">
-          <div><button onClick={leave} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">← もどる</button></div>
+          <div><button onClick={() => setStartStep('round')} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">← もどる</button></div>
           <div className="flex-1 flex flex-col items-center justify-center gap-8">
+            <div className="text-xl font-black text-slate-400">第{pickRound}回</div>
             <h1 className="text-3xl font-black">今日は何を走りますか？</h1>
-            <div className="flex items-center gap-3 bg-slate-800 rounded-3xl p-2">
-              <button onClick={() => setPickRound(n => Math.max(1, n - 1))} aria-label="回をへらす" className="w-16 h-14 rounded-2xl bg-slate-700 text-3xl font-black active:scale-95">−</button>
-              <span className="text-3xl font-black w-32 text-center">第{pickRound}回</span>
-              <button onClick={() => setPickRound(n => Math.min(10, n + 1))} aria-label="回をふやす" className="w-16 h-14 rounded-2xl bg-slate-700 text-3xl font-black active:scale-95">＋</button>
-            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-5xl">
               <div className="bg-indigo-600 rounded-3xl overflow-hidden flex flex-col">
                 <button onClick={() => openSetup('pace', pickMin)} className="flex-1 min-h-[11rem] text-4xl font-black active:bg-indigo-500">ペース走<div className="text-2xl mt-2">{pickMin}分間</div></button>
@@ -1092,20 +1115,7 @@
                 <button key={m} onClick={() => openSetup(m)} className="bg-sky-600 rounded-3xl min-h-[11rem] text-4xl font-black active:bg-sky-500">{EVENTS[m]}</button>
               ))}
             </div>
-            {(() => {
-              const prev = records.length ? null : store.get(KEY_PREV, null);
-              const prevN = prev ? archive.filter(x => (prev.uids || []).includes(x.uid)).length : 0;
-              const b = 'bg-slate-700 px-6 py-3 rounded-full font-black active:scale-95';
-              return (
-                <div className="flex flex-col items-center gap-4">
-                  <button onClick={() => setHistory({})} className="bg-white text-slate-900 px-12 py-5 rounded-3xl font-black text-2xl active:scale-95">過去回を調べる</button>
-                  <div className="text-sm font-bold text-slate-400">選ぶと、新しく始まります（前回の記録は「過去回」に残ります）</div>
-                  <div className="flex flex-wrap justify-center gap-3">
-                    {prevN > 0 && <button onClick={backToPrev} className={b}>1つ前の記録にもどす（{prevN}件）</button>}
-                  </div>
-                </div>
-              );
-            })()}
+            <div className="text-sm font-bold text-slate-400">選ぶと、新しく始まります（前回の記録は「過去回」に残ります）</div>
           </div>
         </div>
       );
@@ -1115,18 +1125,16 @@
           <header className="bg-slate-900 text-white sticky top-0 z-40 shadow-xl">
             <div className="max-w-6xl mx-auto h-16 px-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <button onClick={() => { if (connCount > 0 && !window.confirm('子どもの iPad がつながっています。はじめの画面にもどると、次は新しく始めることになります。もどりますか？')) return; setPickMin(curMin); setPickRound(curRound); setChosen(false); }} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">← もどる</button>
-                <h1 className="text-xl font-black whitespace-nowrap">{modeName(curMode, curMin)}</h1>
-                {room && <span className="text-xl font-black whitespace-nowrap text-slate-300">第{curRound}回</span>}
+                <button onClick={() => { if (connCount > 0 && !window.confirm('子どもの iPad がつながっています。はじめの画面にもどると、次は新しく始めることになります。もどりますか？')) return; setPickMin(curMin); setPickRound(curRound); setStartStep('top'); setChosen(false); }} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">← もどる</button>
+                <h1 className="text-xl font-black whitespace-nowrap">{room ? `第${curRound}回　` : ''}{modeName(curMode, curMin)}</h1>
               </div>
               <div className="flex gap-1.5 lg:gap-2">
                 {room && <span className={`self-center text-xs font-black whitespace-nowrap px-2 lg:px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700 text-slate-300'}`}>{live === 'on' ? `● 受付中（${connCount}台）` : '○ 準備中…'}</span>}
-                <button onClick={() => { beep(); openRoom(); }} className="bg-indigo-600 px-4 lg:px-6 py-2 rounded-full font-black whitespace-nowrap active:scale-95">受付QRを出す</button>
-                {room && <button onClick={() => setConfirmNewRoom(true)} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">受付リセット</button>}
+                <button onClick={() => { beep(); openRoom(); }} className="bg-indigo-600 px-4 lg:px-6 py-2 rounded-full font-black whitespace-nowrap active:scale-95">QRを出す</button>
+                {room && <button onClick={copyUrl} className="bg-indigo-600 px-4 lg:px-6 py-2 rounded-full font-black whitespace-nowrap active:scale-95">URLをコピー</button>}
                 {isTT(curMode)
                   ? curGoal && <span className="self-center px-2 text-lg font-black whitespace-nowrap text-green-300">目標 {formatTime(curGoal)}</span>
                   : <span className="self-center px-2 text-lg font-black whitespace-nowrap text-green-300">A ±{abc.lapA}秒　<span className="text-blue-300">B ±{abc.lapB}秒</span></span>}
-                <button onClick={onLock} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95" title="画面にカギをかける">🔒</button>
               </div>
             </div>
           </header>
@@ -1205,7 +1213,7 @@
             </div>
 
             {view === 'tt' ? (ttRows.length === 0 ? (
-              <div className="text-center text-slate-400 font-bold py-24">まだ {EVENTS[curMode]} の記録がありません。「受付QRを出す」を押して、子どもに読んでもらってください。</div>
+              <div className="text-center text-slate-400 font-bold py-24">まだ {EVENTS[curMode]} の記録がありません。「QRを出す」を押して、子どもに読んでもらってください。</div>
             ) : (
               <div className="bg-white rounded-2xl shadow overflow-x-auto">
                 <table className="w-full text-center border-collapse">
@@ -1235,7 +1243,7 @@
                 </table>
               </div>
             )) : rows.length === 0 ? (
-              <div className="text-center text-slate-400 font-bold py-24">まだ記録がありません。「受付QRを出す」を押して、子どもに読み取ってもらってください。</div>
+              <div className="text-center text-slate-400 font-bold py-24">まだ記録がありません。「QRを出す」を押して、子どもに読み取ってもらってください。</div>
             ) : (
               <div className="bg-white rounded-2xl shadow overflow-x-auto">
                 <table className="w-full text-center border-collapse">
@@ -1288,7 +1296,7 @@
           {showRoom && room && (
             <div className="fixed inset-0 bg-white z-50 flex">
               <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6">
-                <div className="text-3xl font-black">{modeName(curMode, curMin)} 受付</div>
+                <div className="text-3xl font-black">第{curRound}回　{modeName(curMode, curMin)}</div>
                 <div className="font-black text-slate-500">iPad のカメラでこの QR を読み取ってね</div>
                 <div className="w-[min(68vh,60vw)] h-[min(68vh,60vw)]"><QRImage text={joinUrlOf(room, abc)} /></div>
               </div>
@@ -1306,8 +1314,6 @@
                   ))}
                 </div>
                 <div className="p-4 space-y-2">
-                  <button onClick={async () => { try { await navigator.clipboard.writeText(joinUrlOf(room, abc)); msg('リンクをコピーしました（Classroom などに貼れます）'); } catch (e) { msg('コピーできませんでした'); } }} className="w-full bg-slate-700 py-3 rounded-2xl font-black text-sm">リンクをコピー</button>
-                  <button onClick={() => setConfirmNewRoom(true)} className="w-full text-slate-400 py-2 font-black text-xs">受付をリセット</button>
                   <button onClick={() => setShowRoom(false)} className="w-full bg-white text-slate-900 py-4 rounded-2xl font-black text-lg">← もどる（受信は続きます）</button>
                 </div>
               </div>
@@ -1355,7 +1361,7 @@
     };
     const Root = () => {
       const [ok, setOk] = useState(false);
-      return ok ? <App onLock={() => setOk(false)} /> : <PinGate onOk={() => setOk(true)} />;
+      return ok ? <App /> : <PinGate onOk={() => setOk(true)} />;
     };
 
     ReactDOM.createRoot(document.getElementById('root')).render(<Root />);
