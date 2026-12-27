@@ -158,7 +158,7 @@
 <body>
 <div id="app">
   <section class="panel" id="cal">
-    <div id="clock"><span class="tm" id="cTm"></span><span class="dt" id="cDt"></span><button class="donebtn" type="button" id="bDone">✅ おわったもの <span id="doneN">0</span></button><button class="setb" type="button" id="bSet" title="設定">⚙</button></div>
+    <div id="clock"><span class="dt" id="cDt"></span><span class="tm" id="cTm"></span><button class="donebtn" type="button" id="bDone">✅ 終了 <span id="doneN">0</span></button><button class="setb" type="button" id="bSet" title="設定">⚙</button></div>
     <div class="hd"><b>📅 予定</b><span class="sync" id="sync"></span></div>
     <div id="warn"></div>
     <div class="list" id="calList"></div>
@@ -168,9 +168,9 @@
   </section>
 </div>
 
-<!-- おわったもの -->
+<!-- 終了 -->
 <div class="ov" id="ovDone"><div class="sheet">
-  <div class="shd"><b>✅ おわったもの</b><button class="btn sub" type="button" data-close>とじる</button></div>
+  <div class="shd"><b>✅ 終了</b><button class="btn sub" type="button" data-close>とじる</button></div>
   <div class="sbd" id="doneList"></div>
 </div></div>
 
@@ -306,10 +306,10 @@ $("calList").addEventListener("click",function(ev){
   var done=e.st!=="done",old=e.st;
   e.st=done?"done":(e.end<Date.now()?"past":"todo");keep();renderCal();
   if(done)C.done.unshift({id:e.id,start:e.start,allDay:e.allDay,title:e.title,ts:Date.now()});
-  gas("schoolDone",{id:e.id,start:e.start,done:done},60000).then(function(j){applyState(j);toast(done?"✅ おわったものに入れました（カレンダーにも✅）":"もどしました（🔲か⚠️）")},
+  gas("schoolDone",{id:e.id,start:e.start,done:done},60000).then(function(j){applyState(j);toast(done?"✅ 終了に入れました（カレンダーにも✅）":"もどしました（🔲か⚠️）")},
     function(er){e.st=old;if(done)C.done=C.done.filter(function(x){return!(x.id===e.id&&x.start===e.start)});keep();renderCal();toast("⚠ "+er.message,5000)});
 });
-/* ---------- おわったもの（チェックした日時・タイトル） ---------- */
+/* ---------- 終了（チェックした日時・タイトル） ---------- */
 function md(t){var d=new Date(t);return(d.getMonth()+1)+"/"+d.getDate()+"（"+WD[d.getDay()]+"）"}
 function renderDone(){
   var L=C.done||[];$("doneN").textContent=L.length;
