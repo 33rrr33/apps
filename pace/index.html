@@ -337,7 +337,7 @@
       const range = Math.min(g.lapB * 3, Math.max(g.lapB * 1.5, far * 1.3)); // とても大きいずれは、はしに点を打つ（数字はそのまま出す）
       const X = (i) => L + ((i + 0.5) * (R - L)) / count;
       const Y = (d) => mid - (Math.max(-range, Math.min(range, d)) / range) * ((floor - top) / 2);
-      const many = count > 12, size = many ? 22 : 30, rad = many ? 8 : 11, edge = size + rad + 6;
+      const many = count > 12, size = many ? 20 : 26, rad = many ? 7 : 10, edge = size + rad + 18;
       return {
         width, height, L, R, mid, size, rad, X, count, floor, top,
         bands: [[g.lapA, '#dcfce7', '#16a34a'], [g.lapB, '#dbeafe', '#2563eb']].reverse().map(([d, fill, line]) => ({ d, y: Y(d), h: Y(-d) - Y(d), fill, line })),
@@ -380,19 +380,19 @@
       const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 1000;
       const c = cv.getContext('2d'), si = s.studentInfo, NUM = '"BIZ UDGothic", sans-serif', TXT = '"Noto Sans JP", sans-serif';
       const text = (t, x, y, size, color, align = 'left', font = TXT, max) => { c.font = `900 ${size}px ${font}`; c.fillStyle = color; c.textAlign = align; c.fillText(t, x, y, max); };
-      const box = (x, y, w, h, fill, stroke) => { const R = 28; c.beginPath(); c.moveTo(x + R, y); c.arcTo(x + w, y, x + w, y + h, R); c.arcTo(x + w, y + h, x, y + h, R); c.arcTo(x, y + h, x, y, R); c.arcTo(x, y, x + w, y, R); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 3; c.stroke(); } };
+      const box = (x, y, w, h, fill, stroke, R = 32) => { c.beginPath(); c.moveTo(x + R, y); c.arcTo(x + w, y, x + w, y + h, R); c.arcTo(x + w, y + h, x, y + h, R); c.arcTo(x, y + h, x, y, R); c.arcTo(x, y, x + w, y, R); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 3; c.stroke(); } };
       const path = (pts, color, w, dash = []) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.setLineDash(dash); c.strokeStyle = color; c.lineWidth = w; c.lineJoin = c.lineCap = 'round'; c.stroke(); c.setLineDash([]); };
-      c.fillStyle = '#fff'; c.fillRect(0, 0, 1600, 1000);
+      c.fillStyle = '#f1f5f9'; c.fillRect(0, 0, 1600, 1000);
       c.fillStyle = '#0f172a'; c.fillRect(0, 0, 1600, 100);
-      text(`第${s.round || 1}回　${si.grade}年${si.class}組${si.number}番`, 32, 68, 48, '#fff');
-      text(String(s.date), 1568, 66, 38, '#cbd5e1', 'right', NUM);
+      text(`第${s.round || 1}回　${si.grade}年${si.class}組${si.number}番`, 48, 68, 46, '#fff');
+      text(String(s.date), 1552, 66, 34, '#cbd5e1', 'right', NUM);
       // グラフ
-      box(24, 124, 1040, 420, null, '#e2e8f0');
-      const chip = (x, fill, edge, label) => { c.fillStyle = fill; c.fillRect(x, 144, 36, 26); if (edge) { path([[x, 144], [x + 36, 144]], edge, 3); path([[x, 170], [x + 36, 170]], edge, 3); } text(label, x + 48, 167, 26, '#475569'); };
-      chip(56, '#dcfce7', '#16a34a', `A ±${g.lapA}秒`); chip(256, '#dbeafe', '#2563eb', `B ±${g.lapB}秒`); chip(466, '#fee2e2', null, 'C それ以外');
-      path([[696, 157], [732, 157]], '#64748b', 5); text('予定', 744, 167, 26, '#475569');
+      box(48, 148, 984, 432, '#fff');
+      const chip = (x, fill, edge, label) => { c.fillStyle = fill; c.fillRect(x, 180, 34, 22); if (edge) { path([[x, 180], [x + 34, 180]], edge, 3); path([[x, 202], [x + 34, 202]], edge, 3); } text(label, x + 46, 200, 24, '#64748b'); };
+      chip(130, '#dcfce7', '#16a34a', `A ±${g.lapA}秒`); chip(330, '#dbeafe', '#2563eb', `B ±${g.lapB}秒`); chip(540, '#fee2e2', null, 'C それ以外');
+      path([[770, 191], [804, 191]], '#64748b', 5); text('予定', 816, 200, 24, '#64748b');
       const o = chartGeo(s, g), n = o.count;
-      c.save(); c.translate(44, 194); c.scale(1000 / o.width, 1000 / o.width);
+      c.save(); c.translate(72, 244); c.scale(920 / o.width, 920 / o.width);
       const fillRect = (x, y, w, h, color) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
       fillRect(o.L, o.top, o.R - o.L, o.floor - o.top, '#fee2e2');
       o.bands.forEach(b => { fillRect(o.L, b.y, o.R - o.L, b.h, b.fill); [b.y, b.y + b.h].forEach(y => path([[o.L, y], [o.R, y]], b.line, 2)); });
@@ -406,26 +406,25 @@
       s.lapTargets.forEach((_, i) => text(`${i + 1}周`, o.X(i), o.height - 8, n > 12 ? 15 : 20, '#64748b', 'center'));
       c.restore();
       // 1周ごとの表
-      const T = 568, H = 102, L = 154, W = 910 / n, fs = n > 10 ? 26 : 48;
+      const T = 636, H = 74, L = 180, W = 820 / n, fs = n > 10 ? 24 : 42;
+      box(48, 620, 984, 332, '#fff');
       ['', '予定', 'タイム', 'ずれ'].forEach((h, k) => {
         const y = T + k * H, base = y + H / 2;
-        if (k === 0) fillRect(24, y, 1040, H, '#f1f5f9');
-        text(h, 44, base + 11, 30, '#64748b');
+        text(h, 84, base + 9, 26, '#64748b');
         for (let i = 0; i < n; i++) {
           const l = s.laps[i], v = k === 0 ? `${i + 1}${n > 10 ? '' : '周'}` : k === 1 ? s.lapTargets[i] : !l ? '' : k === 2 ? l.lapTime : zureText(l.diff);
-          if (k === 3 && l) fillRect(L + i * W, y, W + 1, H, zureOf(l.diff, g).bg);
-          const size = k === 0 ? Math.min(fs, 32) : fs;
-          text(v, L + (i + 0.5) * W, base + size * 0.36, size, k === 0 ? '#64748b' : k === 1 ? '#94a3b8' : '#0f172a', 'center', TXT, W - 4);
+          if (k === 3 && l) { const w = Math.min(W - (n > 10 ? 4 : 20), 170); box(L + (i + 0.5) * W - w / 2, y + 7, w, H - 14, zureOf(l.diff, g).bg, null, n > 10 ? 8 : 20); }
+          const size = k === 0 ? Math.min(fs, 26) : fs;
+          text(v, L + (i + 0.5) * W, base + size * 0.36, size, k < 2 ? '#94a3b8' : '#0f172a', 'center', TXT, W - 4);
         }
       });
-      c.strokeStyle = '#e2e8f0'; c.lineWidth = 3; c.strokeRect(24, T, 1040, H * 4);
       // タイムと評価
-      box(1088, 124, 488, 330, null, '#e2e8f0');
-      text(formatTime(s.totalTime), 1332, 320, 170, '#0f172a', 'center', NUM, 450);
-      text(`予定 ${formatTime(s.baseTotalSec)} ${diffWord(s.totalTime - s.baseTotalSec)}`, 1332, 408, 34, '#475569', 'center', TXT, 450);
+      box(1080, 148, 472, 320, '#fff');
+      text(formatTime(s.totalTime), 1316, 330, 140, '#0f172a', 'center', NUM, 400);
+      text(`予定 ${formatTime(s.baseTotalSec)} ${diffWord(s.totalTime - s.baseTotalSec)}`, 1316, 406, 30, '#64748b', 'center', TXT, 400);
       if (grade) {
-        box(1088, 478, 488, 498, { A: '#bbf7d0', B: '#bfdbfe', C: '#fecaca' }[grade]);
-        text(grade, 1332, 790, 280, '#000', 'center'); text(GRADE_WORD[grade], 1332, 900, 48, '#000', 'center', TXT, 450);
+        box(1080, 508, 472, 444, { A: '#bbf7d0', B: '#bfdbfe', C: '#fecaca' }[grade]);
+        text(grade, 1316, 776, 220, '#000', 'center'); text(GRADE_WORD[grade], 1316, 872, 42, '#000', 'center', TXT, 400);
       }
       return cv;
     };
@@ -443,26 +442,20 @@
     };
 
     // ================== レポート画面（1画面スクショ用・Excelの記録用紙の形） ==================
-    const ReportView = ({ s, abc: nowAbc, records = [], onBack, sendState = null }) => {
+    const ReportView = ({ s, abc: nowAbc, onBack, sendState = null }) => {
       const abc = s.grading || nowAbc;
       const [saved, setSaved] = useState(false);
       const recorded = s.laps.filter(Boolean);
       const totalDiff = s.totalTime - s.baseTotalSec;
       const si = s.studentInfo;
       const round = s.round || 1;
-      // 同じ人の全部の回（伸びを見る）
-      const same = records
-        .filter(r => eventOf(r) === 'pace' && r.studentInfo && String(r.studentInfo.grade) === String(si.grade) && String(r.studentInfo.class) === String(si.class)
-          && String(r.studentInfo.number) === String(si.number))
-        .map(toReport)
-        .sort((a, b) => a.round - b.round || String(a.date).localeCompare(String(b.date)));
       const j = judgeOf(s, abc);
       const many = s.lapTargets.length > 10;
-      const rowHead = 'text-left pl-4 text-base font-black text-slate-500 whitespace-nowrap';
+      const rowHead = 'text-left text-sm font-black text-slate-500 whitespace-nowrap';
 
       return (
         <div className="report-view">
-          <div className="bg-slate-900 text-white px-3 py-2 flex items-center justify-between shadow-lg shrink-0">
+          <div className="bg-slate-900 text-white px-8 py-3 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
               {onBack && <button onClick={onBack} className="bg-slate-700 p-2 rounded-full active:scale-95"><Icon name="ArrowLeft" size={18} /></button>}
               <span className="bg-indigo-600 px-3 py-1.5 rounded-xl text-xl font-black">第{round}回</span>
@@ -476,11 +469,11 @@
             <span className="font-black text-slate-400 whitespace-nowrap">{String(s.date)}</span>
           </div>
 
-          <div className="flex-1 min-h-0 p-3 grid grid-cols-12 gap-3">
+          <div className="flex-1 min-h-0 p-8 grid grid-cols-12 gap-8 bg-slate-100">
             {/* 左：グラフと、1周ごとの表 */}
-            <div className="col-span-8 flex flex-col gap-3 min-h-0">
-              <div className="basis-[46%] shrink-0 min-h-0 flex flex-col gap-2 bg-white border-2 border-slate-200 rounded-3xl p-3">
-                <div className="flex items-center gap-6 px-2 text-base font-black text-slate-600 shrink-0">
+            <div className="col-span-8 flex flex-col gap-8 min-h-0">
+              <div className="basis-[50%] shrink-0 min-h-0 flex flex-col gap-4 bg-white rounded-3xl px-6 py-5">
+                <div className="flex items-center justify-center gap-8 text-sm font-black text-slate-500 shrink-0">
                   <span className="flex items-center gap-2"><span className="w-8 h-5 bg-green-100 border-y-2 border-green-600"></span>A ±{abc.lapA}秒</span>
                   <span className="flex items-center gap-2"><span className="w-8 h-5 bg-blue-100 border-y-2 border-blue-600"></span>B ±{abc.lapB}秒</span>
                   <span className="flex items-center gap-2"><span className="w-8 h-5 bg-red-100"></span>C それ以外</span>
@@ -488,26 +481,26 @@
                 </div>
                 <div className="flex-1 min-h-0"><PaceChart s={s} g={abc} /></div>
               </div>
-              <div className="flex-1 min-h-0 border-2 border-slate-200 rounded-3xl overflow-hidden">
-                <table className={`w-full h-full text-center border-collapse font-black table-fixed ${many ? 'text-base' : 'text-4xl'}`}>
-                  <tbody className="divide-y-2 divide-slate-100">
-                    <tr className="bg-slate-100 text-slate-500 text-base">
-                      <td className="w-24 py-1.5"></td>
-                      {s.lapTargets.map((_, i) => <td key={i} className="py-1.5">{i + 1}{many ? '' : '周'}</td>)}
+              <div className="flex-1 min-h-0 bg-white rounded-3xl px-6 py-4 overflow-hidden">
+                <table className={`w-full h-full text-center border-collapse font-black table-fixed ${many ? 'text-sm' : 'text-3xl'}`}>
+                  <tbody>
+                    <tr className="text-slate-400 text-sm">
+                      <td className="w-20"></td>
+                      {s.lapTargets.map((_, i) => <td key={i}>{i + 1}{many ? '' : '周'}</td>)}
                     </tr>
                     <tr>
                       <td className={rowHead}>予定</td>
-                      {s.lapTargets.map((t, i) => <td key={i} className="py-2 text-slate-400">{t}</td>)}
+                      {s.lapTargets.map((t, i) => <td key={i} className="text-slate-400">{t}</td>)}
                     </tr>
                     <tr>
                       <td className={rowHead}>タイム</td>
-                      {s.lapTargets.map((_, i) => <td key={i} className="py-2">{s.laps[i] ? s.laps[i].lapTime : ''}</td>)}
+                      {s.lapTargets.map((_, i) => <td key={i}>{s.laps[i] ? s.laps[i].lapTime : ''}</td>)}
                     </tr>
                     <tr>
                       <td className={rowHead}>ずれ</td>
                       {s.lapTargets.map((_, i) => {
                         const l = s.laps[i];
-                        return <td key={i} className={`py-2 ${l ? zureOf(l.diff, abc).tw : ''}`}>{l ? zureText(l.diff) : ''}</td>;
+                        return <td key={i} className={many ? 'px-0.5' : 'px-2'}>{l && <div className={`mx-auto max-w-[7rem] ${many ? 'rounded-md py-1' : 'rounded-2xl py-1.5'} ${zureOf(l.diff, abc).tw}`}>{zureText(l.diff)}</div>}</td>;
                       })}
                     </tr>
                   </tbody>
@@ -515,32 +508,19 @@
               </div>
             </div>
 
-            {/* 右：タイム・評価・これまでの記録 */}
-            <div className="col-span-4 flex flex-col gap-3 min-h-0">
-              <div className="border-2 border-slate-200 rounded-3xl p-4 text-center shrink-0">
-                <div className="text-8xl font-mono font-black leading-none">{formatTime(s.totalTime)}</div>
-                <div className="text-xl font-black text-slate-500 mt-3">予定 {formatTime(s.baseTotalSec)} {totalDiff === 0 ? 'ぴったり！' : <React.Fragment>より <span className="text-slate-900">{Math.abs(totalDiff)}秒 {totalDiff < 0 ? 'はやい' : 'おそい'}</span></React.Fragment>}</div>
+            {/* 右：タイム・評価・画像を保存 */}
+            <div className="col-span-4 flex flex-col gap-8 min-h-0">
+              <div className="bg-white rounded-3xl px-4 py-7 text-center shrink-0">
+                <div className="text-7xl font-mono font-black leading-none">{formatTime(s.totalTime)}</div>
+                <div className="text-lg font-black text-slate-500 mt-4">予定 {formatTime(s.baseTotalSec)} {totalDiff === 0 ? 'ぴったり！' : <React.Fragment>より <span className="text-slate-900">{Math.abs(totalDiff)}秒 {totalDiff < 0 ? 'はやい' : 'おそい'}</span></React.Fragment>}</div>
               </div>
               {j && (
-                <div className={`rounded-3xl p-4 flex items-center gap-4 shrink-0 ${GRADE_TW[j.grade]}`}>
-                  <div className="text-8xl font-black leading-none">{j.grade}</div>
-                  <div className="text-3xl font-black leading-snug">{GRADE_WORD[j.grade].replace('、', '、|').split('|').map(t => <span key={t} className="inline-block">{t}</span>)}</div>
+                <div className={`rounded-3xl p-6 flex-1 min-h-0 flex flex-col items-center justify-center gap-6 text-center ${GRADE_TW[j.grade]}`}>
+                  <div className="text-9xl font-black leading-none">{j.grade}</div>
+                  <div className="text-2xl font-black leading-snug">{GRADE_WORD[j.grade].replace('、', '、|').split('|').map(t => <span key={t} className="inline-block">{t}</span>)}</div>
                 </div>
               )}
-              <button onClick={async () => { setSaved(await saveReportImage(s, abc, j && j.grade)); }} className="shrink-0 bg-indigo-600 text-white rounded-3xl py-4 text-2xl font-black active:scale-95">{saved ? '✓ 画像を保存' : '📷 画像を保存'}</button>
-              {same.length > 1 && (
-                <div className="flex-1 min-h-0 flex flex-col border-2 border-slate-200 rounded-3xl overflow-hidden">
-                  <div className="bg-slate-100 text-slate-500 font-black text-center py-1.5 shrink-0">これまでの記録</div>
-                  <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-                    {[...same].reverse().map((r, i) => (
-                      <div key={r.uid || i} className={`flex items-center justify-between px-5 py-2 ${s.uid && r.uid === s.uid ? 'bg-indigo-50' : ''}`}>
-                        <span className="text-lg font-black text-slate-500">第{r.round}回</span>
-                        <span className="text-2xl font-mono font-black">{formatTime(r.totalTime)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <button onClick={async () => { setSaved(await saveReportImage(s, abc, j && j.grade)); }} className="shrink-0 bg-indigo-600 text-white rounded-3xl py-4 text-xl font-black active:scale-95">{saved ? '✓ 画像を保存' : '📷 画像を保存'}</button>
             </div>
           </div>
         </div>
@@ -809,26 +789,15 @@
             )}
 
             {st.step === 'result' && (
-              <div className="flex-1 min-h-0 grid grid-cols-12 gap-4">
-                <div className="col-span-7 bg-white rounded-[2rem] shadow p-6 flex flex-col items-center justify-center gap-3 border-2 border-sky-200">
-                  <div className="font-black text-sky-700 text-xl">{dist}m　第{st.round}回</div>
-                  <div className="text-[7rem] leading-none font-mono font-black">{formatTT(st.total)}</div>
+              <div className="flex-1 min-h-0 flex">
+                <div className="flex-1 bg-white rounded-[2rem] p-8 flex flex-col items-center justify-center gap-8">
+                  <div className="font-black text-sky-700 text-xl">第{st.round}回　{dist}m走</div>
+                  <div className="text-[9rem] leading-none font-mono font-black">{formatTT(st.total)}</div>
                   {goalSec && <div className={`font-black px-5 py-2 rounded-full text-xl ${Number(st.total) <= goalSec ? 'bg-green-300 text-black' : 'text-slate-500'}`}>目標 {formatTime(goalSec)}{Number(st.total) <= goalSec ? '　たっせい！' : ''}</div>}
                   {best != null && Number(st.total) <= best && mine.length > 1 && <div className="bg-amber-400 text-slate-900 font-black px-5 py-2 rounded-full text-xl">★ 自己ベスト！</div>}
                   {sendState === 'sent' && <div className="bg-emerald-600 text-white px-5 py-2 rounded-full font-black">✓ 先生に送りました</div>}
                   {sendState === 'sending' && <div className="bg-slate-600 text-white px-5 py-2 rounded-full font-black">先生に送っています…</div>}
                   {sendState === 'wait' && <div className="bg-amber-500 text-white px-5 py-2 rounded-full font-black">先生とつながったら自動で送ります</div>}
-                </div>
-                <div className="col-span-5 bg-white rounded-[2rem] shadow overflow-hidden flex flex-col">
-                  <div className="bg-slate-800 text-white text-sm font-black text-center py-2">{dist}m これまでの記録</div>
-                  <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-                    {mine.map(r => (
-                      <div key={r.uid} className={`flex items-center justify-between px-4 py-3 ${r.uid === st.savedUid ? 'bg-sky-50' : ''}`}>
-                        <span className="text-sm font-black text-slate-500">第{r.round}回 <span className="text-xs text-slate-400 font-mono">{String(r.date).slice(5, 10)}</span></span>
-                        <span className="font-mono font-black text-2xl">{formatTT(r.totalTime)}{Number(r.totalTime) === best && mine.length > 1 && <span className="text-amber-500 text-sm ml-1">★</span>}</span>
-                      </div>
-                    ))}
-                  </div>
                 </div>
               </div>
             )}
@@ -1188,7 +1157,7 @@
         const sendState = !rr || !rr.toRoom || !room || rr.toRoom !== room.topic ? null
           : sent.has(rr.uid) ? 'sent' : linkOpen ? 'sending' : 'wait';
         const fromHistory = viewMode === 'result' && reportBack === 'history';
-        return <ReportView s={rep} abc={abc} records={allRecords} sendState={sendState}
+        return <ReportView s={rep} abc={abc} sendState={sendState}
           onBack={fromHistory ? () => setViewMode('history') : null} />;
       }
       const mode = room && EVENTS[room.mode] ? room.mode : 'pace';
