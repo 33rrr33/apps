@@ -68,9 +68,10 @@
   .sg .t{flex:1;min-width:0;line-height:1.4;font-size:.95em}
   .sg .go{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:.25em .7em;font-weight:700;cursor:pointer;font-size:.8em;white-space:nowrap;flex:none}
   .sg .x{background:none;border:0;color:var(--faint);cursor:pointer;flex:none;padding:0 .1em}
-  #date{font-size:.4em;font-weight:700;letter-spacing:-.01em}
+  #date{font-size:.56em;font-weight:700;letter-spacing:-.01em}
   #date .sun{color:var(--red)} #date .sat{color:var(--blue)}
-  #holiday{font-weight:700;font-size:.17em;margin-bottom:.15em;min-height:1.2em}
+  #holiday{font-weight:700;font-size:.19em;margin-bottom:.12em;min-height:1.2em;color:var(--sub)}
+  #holiday .hol{color:var(--red);margin-left:.6em}
   #time{flex:none;white-space:nowrap;font-weight:700;line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-left:auto}
   #time .sec{font-size:.25em;color:var(--sub);margin-left:.12em;letter-spacing:0}
   #btnWake.on{background:var(--lineg);color:#fff;border-color:transparent}
@@ -701,13 +702,18 @@ var lastDay="";
 function fitClock(){
   var el=$("clockLine");if(!el)return;
   var portrait=matchMedia("(max-width:760px),(orientation:portrait)").matches;
+  var t=$("time"),db=$("dateBox");db.style.fontSize="";
   el.style.fontSize="100px";
-  var t=$("time"),need;
-  if(portrait){need=Math.max(t.scrollWidth,$("dateBox").scrollWidth)}
-  else{need=$("dateBox").scrollWidth+t.scrollWidth+el.clientWidth*0+parseFloat(getComputedStyle(el).columnGap||0)+40}
-  var fs=100*el.clientWidth/need;
-  var cap=portrait?150:Math.min(innerHeight*0.22,380);
-  el.style.fontSize=Math.max(30,Math.min(fs,cap))+"px";
+  if(portrait){
+    var need=Math.max(t.scrollWidth,db.scrollWidth);
+    el.style.fontSize=Math.max(30,Math.min(100*el.clientWidth/need,150))+"px";return;
+  }
+  // 横向き：時刻を上の段の高さいっぱいに（横幅の6割まで）。日付は残りの幅に合わせる
+  var W=el.clientWidth;
+  var fs=Math.min(innerHeight*0.36,520,100*W*0.58/t.scrollWidth);
+  el.style.fontSize=Math.max(30,fs)+"px";
+  var gap=parseFloat(getComputedStyle(el).columnGap||0)+24,rest=W-t.scrollWidth-gap,dw=db.scrollWidth;
+  if(dw>0)db.style.fontSize=Math.min(1.25,rest/dw)+"em";
 }
 addEventListener("resize",function(){clearTimeout(fitClock.t);fitClock.t=setTimeout(fitClock,150)});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitClock);
@@ -719,9 +725,8 @@ function tick(){
   if(key!==lastDay){
     lastDay=key;
     var w=d.getDay(),cls=w===0||HOL[key]?"sun":(w===6?"sat":"");
-    $("date").innerHTML=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+'日<span class="'+cls+'">（'+DOW[w]+"）</span>";
-    $("holiday").textContent=HOL[key]||("令和"+(d.getFullYear()-2018)+"年");
-    $("holiday").style.color=HOL[key]?"var(--red)":"var(--sub)";
+    $("date").innerHTML=(d.getMonth()+1)+"月"+d.getDate()+'日<span class="'+cls+'">（'+DOW[w]+"）</span>";
+    $("holiday").innerHTML=d.getFullYear()+"年（令和"+(d.getFullYear()-2018)+"年）"+(HOL[key]?'<span class="hol">'+esc(HOL[key])+"</span>":"");
     renderGarbage();fitClock();
   }
   if(d.getSeconds()===0){renderCal();renderRems();fitClock();renderGarbage()}
