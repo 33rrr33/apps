@@ -19,14 +19,30 @@
     font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-size:15px}
   body{overflow:hidden;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
   button,input,select,textarea{font:inherit;color:inherit}
-  #app{display:grid;height:100%;gap:8px;grid-template-columns:1.4fr 1fr 66px;grid-template-areas:"cal task rail"}
-  @media (min-width:1100px){html,body{font-size:18px}#app{grid-template-columns:1.5fr 1fr 84px}}
-  @media (max-aspect-ratio:1/1){#app{grid-template-columns:1fr;grid-template-rows:1.25fr 1fr auto;grid-template-areas:"cal" "task" "rail"}}
+  #app{display:grid;height:100%;gap:8px;grid-template-columns:1.15fr 1.1fr 1fr 66px;grid-template-areas:"cal tt task rail"}
+  @media (min-width:1100px){html,body{font-size:18px}#app{grid-template-columns:1.2fr 1.1fr 1fr 84px}}
+  @media (max-aspect-ratio:1/1){#app{grid-template-columns:1fr;grid-template-rows:1.1fr auto 1fr auto;grid-template-areas:"cal" "tt" "task" "rail"}}
   .panel{background:var(--panel);border-radius:var(--r);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
   .hd{display:flex;align-items:center;gap:6px;padding:8px 10px 6px;flex:none;flex-wrap:wrap}
   .hd b{font-size:1em;white-space:nowrap}
   .list{flex:1;overflow-y:auto;padding:0 10px 10px;-webkit-overflow-scrolling:touch}
-  #cal{grid-area:cal}#task{grid-area:task}
+  #cal{grid-area:cal}#task{grid-area:task}#tt{grid-area:tt}
+  /* 時間割 */
+  #ttBox{flex:1;overflow:auto;padding:0 8px 8px}
+  .tt{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;font-size:.8em}
+  .tt th,.tt td{text-align:center;padding:3px 1px;border-radius:6px;line-height:1.2;overflow:hidden;word-break:break-all}
+  .tt thead th{color:var(--sub);font-weight:700;font-size:.92em}
+  .tt thead th small{display:block;font-weight:400;color:var(--faint);font-size:.85em}
+  .tt tbody th{color:var(--faint);font-weight:700;width:1.7em}
+  .tt tbody th small{display:block;font-weight:400;font-size:.7em}
+  .tt td{background:var(--panel2);font-weight:700}
+  .tt td.e{background:transparent}
+  .tt .td{background:#3a2e17}
+  .tt thead th.td{background:transparent;color:var(--accent)}
+  .tt td.now{background:var(--accent);color:#1a1205}
+  .tt td.off{background:transparent;color:var(--faint);font-weight:400;font-size:.85em;vertical-align:middle}
+  .tt td.bl{background:transparent;color:var(--sub);font-weight:400;font-size:.82em}
+  .ttNote{color:var(--faint);font-size:.75em;padding:2px 4px}
   .chip{border:0;border-radius:999px;padding:3px 10px;font-size:.82em;font-weight:700;background:var(--panel2);color:var(--sub);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
   .chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
   .chip.on{color:var(--ink);background:#323842}
@@ -127,6 +143,10 @@
     <div id="warn"></div>
     <div class="list" id="calList"></div>
   </section>
+  <section class="panel" id="tt">
+    <div class="hd"><b>🗓 時間割</b><span class="sync" id="ttWk"></span></div>
+    <div id="ttBox"></div>
+  </section>
   <section class="panel" id="task">
     <div class="hd"><b>✅ タスク</b><span class="sync" id="tCount"></span><button class="btn ghost" type="button" id="tClear">済みを消す</button></div>
     <form class="add" id="tForm"><input id="tIn" placeholder="やること（＋で追加）" enterkeyhint="done"><button class="btn" type="submit">＋</button></form>
@@ -196,7 +216,7 @@
 
 <script>
 "use strict";
-var GAS_VER=13;
+var GAS_VER=14;
 var LS_GAS="gakko_gas_v1",LS_KEY="gakko_key_v1",LS_CACHE="gakko_cache_v1",LS_HIDE="gakko_hide_v1";
 var COLORS=["var(--g0)","var(--g1)","var(--g2)","#6fb1ff","#b58cff"];
 function $(id){return document.getElementById(id)}
@@ -241,7 +261,7 @@ try{var c0=JSON.parse(lsGet(LS_CACHE,"null"));if(c0)C=Object.assign(C,c0)}catch(
 function keep(){lsSet(LS_CACHE,JSON.stringify(C))}
 var hide={};try{hide=JSON.parse(lsGet(LS_HIDE,"{}"))||{}}catch(e){}
 delete hide[0];
-function cals(){return C.cals||[{name:"八幡小",label:"八幡小"},{name:"予定候補",label:"候補"},{name:"RK",label:"R"}]}
+function cals(){return C.cals||[{name:"八幡小",label:"八幡小"},{name:"候補",label:"候補"},{name:"RK",label:"R"}]}
 function applyState(j){
   if(!j||j.unchanged)return;
   if(j.v!==undefined)C.v=j.v;
@@ -298,6 +318,39 @@ $("calList").addEventListener("click",function(ev){
   gas("schoolDone",{id:e.id,start:e.start,done:done},60000).then(function(){toast(done?"✅ おわったにしました（カレンダーにも✅）":"もどしました（🔲か⚠️）")},
     function(er){e.st=old;keep();renderCal();toast("⚠ "+er.message,5000)});
 });
+/* ---------- 時間割（Googleドライブの timetable-widget.json） ---------- */
+var BELL=[["8:50","9:35"],["9:40","10:25"],["10:45","11:30"],["11:35","12:20"],["13:45","14:30"],["14:35","15:20"]];
+function mins(s){var a=s.split(":");return +a[0]*60+ +a[1]}
+function subj(x){if(x==null)return"";x=String(x).replace(/[（(].*$/,"").trim();return x==="なし"?"":x}
+function pullTT(){
+  if(!gasOn())return Promise.resolve();
+  return gas("timetable",{},60000).then(function(j){C.tt=j.tt||null;C.ttAt=Date.now();C.ttErr="";keep();renderTT()},function(e){C.ttErr=(e&&e.message)||"読めません";renderTT()});
+}
+function renderTT(){
+  var tt=C.tt,box=$("ttBox");
+  if(!gasOn()){box.innerHTML='<div class="empty">つながると出ます。</div>';$("ttWk").textContent="";return}
+  if(!tt||!tt.days){box.innerHTML='<div class="empty">'+(C.ttAt?"Googleドライブに「timetable-widget.json」が見つかりません。":C.ttErr?"時間割を読めません（"+esc(C.ttErr)+"）。GASの貼り直しが必要かもしれません。":"読みこみ中…")+"</div>";$("ttWk").textContent="";return}
+  var today=ymd(new Date()),d=new Date(),nm=d.getHours()*60+d.getMinutes(),days=tt.days.slice(0,5);
+  $("ttWk").textContent=(tt.weekLabel||"")+(tt.weekEnd&&tt.weekEnd<today?"（前の週）":"");
+  var h='<table class="tt"><thead><tr><th></th>';
+  days.forEach(function(x){var dt=new Date(x.date+"T00:00:00");h+='<th class="'+(x.date===today?"td":"")+'">'+WD[dt.getDay()]+"<small>"+(dt.getMonth()+1)+"/"+dt.getDate()+"</small></th>"});
+  h+="</tr></thead><tbody>";
+  var hasMod=days.some(function(x){return x.module}),hasBl=days.some(function(x){return x.belongings});
+  if(hasMod){h+="<tr><th>朝</th>";days.forEach(function(x){h+='<td class="'+(x.module?"":"e")+(x.date===today?" td":"")+'">'+esc(subj(x.module))+"</td>"});h+="</tr>"}
+  for(var p=0;p<6;p++){
+    h+="<tr><th>"+(p+1)+"<small>"+BELL[p][0]+"</small></th>";
+    days.forEach(function(x){
+      if(x.noSchool||x.holiday){if(p===0)h+='<td class="off" rowspan="6">'+esc(x.holiday||"休み")+"</td>";return}
+      var s=subj((x.periods||[])[p]),c=s?"":"e";
+      if(x.date===today){c+=" td";if(s&&nm>=mins(BELL[p][0])-5&&nm<mins(BELL[p][1]))c+=" now"}
+      h+='<td class="'+c+'">'+esc(s)+"</td>";
+    });
+    h+="</tr>";
+  }
+  if(hasBl){h+="<tr><th>持</th>";days.forEach(function(x){h+='<td class="bl">'+esc(x.belongings||"")+"</td>"});h+="</tr>"}
+  box.innerHTML=h+"</tbody></table>";
+}
+
 /* ---------- タスク ---------- */
 function renderTasks(){
   var open=C.tasks.filter(function(t){return!t.done}),done=C.tasks.filter(function(t){return t.done});
@@ -461,10 +514,12 @@ function wakeLock(){if(!navigator.wakeLock||document.visibilityState!=="visible"
 document.addEventListener("click",function once(){wakeLock();document.removeEventListener("click",once)});
 
 /* ---------- 自動で更新（3台をそろえる） ---------- */
-function refreshAll(force){pullState(force);pullCal()}
+function refreshAll(force){pullState(force);pullCal();pullTT()}
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){wakeLock();refreshAll(false)}});
 setInterval(function(){if(document.visibilityState==="visible")pullState(false)},20000);
 setInterval(function(){if(document.visibilityState==="visible")pullCal()},180000);
+setInterval(function(){if(document.visibilityState==="visible")pullTT()},1800000);
+setInterval(renderTT,60000);
 var lastDay=ymd(new Date());
 setInterval(function(){showSync();var d=ymd(new Date());if(d!==lastDay){lastDay=d;renderCal();renderTasks();pullCal()}},60000);
 
@@ -473,7 +528,7 @@ function tick(){var d=new Date();$("cTm").textContent=d.getHours()+":"+pad(d.get
   $("cDt").innerHTML=(d.getMonth()+1)+"月"+d.getDate()+'日<span class="w'+w+'">（'+WD[w]+"）</span>"}
 tick();setInterval(tick,5000);
 
-renderCal();renderTasks();showSync();wakeLock();
+renderCal();renderTT();renderTasks();showSync();wakeLock();
 if(gasOn()){ping().catch(function(e){ngSync(e)});refreshAll(true)}
 </script>
 </body>
