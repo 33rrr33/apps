@@ -81,7 +81,7 @@
     const stamp = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}`; };
     const csvCell = (v) => { const t = String(v == null ? '' : v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
     const saveFile = async (filename, text, mime) => {
-      const blob = new Blob([text], { type: mime });
+      const blob = text instanceof Blob ? text : new Blob([text], { type: mime });
       try {
         const file = new File([blob], filename, { type: mime });
         if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: filename }); return true; }
@@ -121,6 +121,83 @@
       return { uid: p.uid, date: p.date, round: p.round, event: p.e || 'pace', setSec: p.s != null ? p.s : null, goal: p.g || null, studentInfo: p.si, lapTargets: targets, laps,
         totalTime: cums.length ? cums[cums.length - 1] : Number(p.T) || 0, baseTotalSec: p.b != null ? p.b : sum(targets) };
     };
+    // ---- Excel（.xlsx）を作る・読む（外の部品を使わず、このページだけで動く） ----
+    const XL = (() => {
+      const enc = new TextEncoder(), dec = new TextDecoder();
+      const crcT = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+      const crc = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+      const zip = (files) => {
+        const out = [], dir = []; let pos = 0;
+        const head = (sig, n) => { const v = new DataView(new ArrayBuffer(n)); v.setUint32(0, sig, true); return v; };
+        const put = (x) => { out.push(x); pos += x.length; };
+        files.forEach(([name, text]) => {
+          const nm = enc.encode(name), data = enc.encode(text), c = crc(data), at = pos;
+          const common = (v, o) => { v.setUint16(o, 20, true); v.setUint16(o + 2, 0x0800, true); v.setUint16(o + 8, 0x21, true); v.setUint32(o + 10, c, true); v.setUint32(o + 14, data.length, true); v.setUint32(o + 18, data.length, true); v.setUint16(o + 22, nm.length, true); };
+          const l = head(0x04034b50, 30); common(l, 4); put(new Uint8Array(l.buffer)); put(nm); put(data);
+          const d = head(0x02014b50, 46); d.setUint16(4, 20, true); common(d, 6); d.setUint32(42, at, true); dir.push(new Uint8Array(d.buffer), nm);
+        });
+        const start = pos; dir.forEach(put);
+        const e = head(0x06054b50, 22); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, pos - start, true); e.setUint32(16, start, true); put(new Uint8Array(e.buffer));
+        return new Blob(out, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      };
+      const unzip = async (buf) => {
+        const v = new DataView(buf); let e = buf.byteLength - 22;
+        while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+        if (e < 0) throw new Error('zip');
+        const files = {}; let p = v.getUint32(e + 16, true);
+        for (let i = v.getUint16(e + 10, true); i > 0; i--) {
+          const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true);
+          const name = dec.decode(new Uint8Array(buf, p + 46, nl));
+          const from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true);
+          files[name] = async () => { const b = new Blob([new Uint8Array(buf, from, size)]); return method === 0 ? b.text() : new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+          p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+        }
+        return files;
+      };
+      const esc = (t) => String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const col = (i) => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+      const STY = { '': 0, h: 1, A: 2, B: 3, C: 4 }; // h = 見出し / A 緑・B 黄・C 赤
+      // sheets: [{ name, rows, widths, hidden }]　マスは 値 か { v, s }
+      const write = (sheets) => {
+        const ss = [], idx = new Map();
+        const sid = (t) => { if (!idx.has(t)) { idx.set(t, ss.length); ss.push(t); } return idx.get(t); };
+        const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', ns = 'http://schemas.openxmlformats.org/', M = `xmlns="${ns}spreadsheetml/2006/main"`, R = `${ns}officeDocument/2006/relationships`;
+        const body = sheets.map(sh => `${xml}<worksheet ${M}><sheetViews><sheetView workbookViewId="0"><pane${sh.freeze ? ` xSplit="${sh.freeze}"` : ''} ySplit="1" topLeftCell="${col(sh.freeze || 0)}2" activePane="${sh.freeze ? 'bottomRight' : 'bottomLeft'}" state="frozen"/></sheetView></sheetViews><cols>${sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sh.rows.map((row, y) => `<row r="${y + 1}">${row.map((c, x) => {
+          const o = c && typeof c === 'object' ? c : { v: c }, st = STY[o.s || (y === 0 ? 'h' : '')], ref = `${col(x)}${y + 1}`;
+          if (o.v == null || o.v === '') return st ? `<c r="${ref}" s="${st}"/>` : '';
+          return typeof o.v === 'number' ? `<c r="${ref}" s="${st}"><v>${o.v}</v></c>` : `<c r="${ref}" s="${st}" t="s"><v>${sid(String(o.v))}</v></c>`;
+        }).join('')}</row>`).join('')}</sheetData></worksheet>`);
+        const fill = (c) => `<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`;
+        const xf = (f, n) => `<xf numFmtId="0" fontId="${n}" fillId="${f}" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`;
+        return zip([
+          ['[Content_Types].xml', `${xml}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>`],
+          ['_rels/.rels', `${xml}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+          ['xl/workbook.xml', `${xml}<workbook ${M} xmlns:r="${R}"><sheets>${sheets.map((s, i) => `<sheet name="${esc(s.name)}" sheetId="${i + 1}"${s.hidden ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+          ['xl/_rels/workbook.xml.rels', `${xml}<Relationships xmlns="${ns}package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rId${sheets.length + 2}" Type="${R}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`],
+          ['xl/styles.xml', `${xml}<styleSheet ${M}><fonts count="2"><font><sz val="12"/><name val="Yu Gothic"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Yu Gothic"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['1E293B', 'BBF7D0', 'FEF08A', 'FECACA'].map(fill).join('')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">${xf(0, 0)}${xf(2, 1)}${xf(3, 0)}${xf(4, 0)}${xf(5, 0)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+          ...body.map((b, i) => [`xl/worksheets/sheet${i + 1}.xml`, b]),
+          ['xl/sharedStrings.xml', `${xml}<sst ${M} count="${ss.length}" uniqueCount="${ss.length}">${ss.map(t => `<si><t xml:space="preserve">${esc(t)}</t></si>`).join('')}</sst>`]
+        ]);
+      };
+      // 名前のシートの A列を、文字のならびで返す（Excelで開いて保存し直したファイルでも読める）
+      const readColA = async (buf, sheetName) => {
+        const f = await unzip(buf), doc = async (n) => new DOMParser().parseFromString(await f[n](), 'application/xml');
+        const all = (n, t) => [...n.getElementsByTagNameNS('*', t)];
+        const text = (n) => all(n, 't').map(x => x.textContent).join('');
+        const sh = all(await doc('xl/workbook.xml'), 'sheet').find(x => x.getAttribute('name') === sheetName);
+        if (!sh) throw new Error('sheet');
+        const rid = [...sh.attributes].find(a => a.localName === 'id').value;
+        const tg = all(await doc('xl/_rels/workbook.xml.rels'), 'Relationship').find(x => x.getAttribute('Id') === rid).getAttribute('Target');
+        const strs = f['xl/sharedStrings.xml'] ? all(await doc('xl/sharedStrings.xml'), 'si').map(text) : [];
+        return all(await doc(tg.startsWith('/') ? tg.slice(1) : 'xl/' + tg), 'c').filter(c => /^A\d+$/.test(c.getAttribute('r') || '')).map(c => {
+          const val = all(c, 'v')[0];
+          return c.getAttribute('t') === 's' ? strs[Number(val.textContent)] : c.getAttribute('t') === 'inlineStr' ? text(c) : val ? val.textContent : '';
+        });
+      };
+      return { write, readColA };
+    })();
+    const XL_BACK = 'もどす用（さわらない）';
+
     const QRImage = ({ text }) => {
       let svg = '';
       try { const qr = qrcode(0, 'M'); qr.addData(text); qr.make(); svg = qr.createSvgTag({ cellSize: 8, margin: 4, scalable: true }); } catch (e) { svg = ''; }
@@ -443,10 +520,51 @@
 
       // ---- 控え：過去回もふくめた全部の記録を1つのファイルにする／ファイルから戻す（ある記録はとばす） ----
       const [backupAt, setBackupAt] = useState(() => store.get(KEY_BACKUP_AT, null));
+      // 見る用：組ごと・種目ごとの表と、全部の記録。最後に、もどす用のデータを見えないシートで入れる
+      const backupSheets = (list) => {
+        const zure = (d) => { const a = Math.abs(d); return a <= 5 ? 'A' : a <= 10 ? 'B' : 'C'; };
+        const siSort = (a, b) => byNo({ si: a.studentInfo }, { si: b.studentInfo }) || String(a.date).localeCompare(String(b.date));
+        const years = [...new Set(list.map(yearOf))].sort((a, b) => b - a), sheets = [];
+        years.forEach(y => {
+          const inY = list.filter(r => yearOf(r) === y);
+          [...new Set([...inY].sort(siSort).map(classKey))].forEach(k => Object.keys(EVENTS).forEach(ev => {
+            const rs = inY.filter(r => classKey(r) === k && r.event === ev), tt = isTT(ev);
+            if (!rs.length) return;
+            const colOf = (r) => `${String(r.date).slice(0, 10)}|${String(r.round).padStart(2, '0')}`;
+            const cols = [...new Set(rs.map(colOf))].sort();
+            const nos = [...new Set(rs.map(r => num(r.studentInfo.number)))].sort((a, b) => a - b);
+            const fmt = tt ? formatTT : formatTime;
+            const head = ['番号', ...cols.flatMap(c => { const [d, n] = c.split('|'), t = `第${num(n)}回（${num(d.slice(5, 7))}/${num(d.slice(8, 10))}）`; return tt ? [t] : [t, '評価']; }), 'ベスト'];
+            const rows = nos.map(no => {
+              const mine = rs.filter(r => num(r.studentInfo.number) === no);
+              return [no, ...cols.flatMap(c => {
+                const m = mine.filter(r => colOf(r) === c).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+                const t = m.map(r => fmt(r.totalTime)).join(' ・ '), last = m[m.length - 1];
+                if (tt) return [{ v: t, s: m.some(r => r.goal && r.totalTime <= r.goal) ? 'A' : '' }];
+                const g = last && gradeOf(last, abc);
+                return [t, { v: m.map(r => gradeOf(r, abc) || '').join(' ・ '), s: g || '' }];
+              }), fmt(Math.min(...mine.map(r => r.totalTime)))];
+            });
+            const [g, c] = k.split('-');
+            sheets.push({ name: `${years.length > 1 ? `${y}年度 ` : ''}${g}年${c}組 ${EVENTS[ev]}`, rows: [head, ...rows], freeze: 1, widths: head.map((h, i) => (i === 0 ? 8 : h === '評価' ? 8 : 16)) });
+          }));
+        });
+        const maxLaps = Math.max(0, ...list.map(r => r.lapCount));
+        const head = ['日にち', '学年', '組', '番号', '種目', '回', 'タイム', 'タイム（秒）', '予定・目標', '予定・目標との差（秒）', '評価', ...Array.from({ length: maxLaps }, (_, i) => [`${i + 1}周目 予定`, `${i + 1}周目 タイム`]).flat()];
+        const rows = [...list].sort(siSort).map(r => {
+          const tt = isTT(r.event), goal = tt ? r.goal : r.baseTotalSec, g = gradeOf(r, abc);
+          return [String(r.date), num(r.studentInfo.grade), num(r.studentInfo.class), num(r.studentInfo.number), EVENTS[r.event], r.round, tt ? formatTT(r.totalTime) : formatTime(r.totalTime), r.totalTime,
+            goal ? formatTime(goal) : '', goal ? Math.round((r.totalTime - goal) * 10) / 10 : '', { v: g || '', s: g || '' },
+            ...r.lapTargets.flatMap((t, i) => { const l = r.laps[i]; return [t, l ? { v: l.lapTime, s: zure(l.diff) } : '']; })];
+        });
+        sheets.push({ name: '全部の記録', rows: [head, ...rows], widths: head.map((_, i) => (i === 0 ? 20 : i >= 8 && i <= 9 ? 22 : i > 10 ? 14 : 12)) });
+        sheets.push({ name: XL_BACK, hidden: true, widths: [60], rows: [['paceRunner.teacher'], ...list.map(r => [JSON.stringify(r)])] });
+        return sheets;
+      };
       const saveBackup = async () => {
         const list = mergeRecs(recordsRef.current.map(fixGrade), archiveRef.current);
-        const text = JSON.stringify({ app: 'paceRunner.teacher', v: 1, savedAt: new Date().toISOString(), records: list });
-        if (!await saveFile(`持久走の控え_${stamp().slice(0, 8)}.json`, text, 'application/json')) return;
+        const blob = XL.write(backupSheets(list));
+        if (!await saveFile(`持久走の控え_${stamp().slice(0, 8)}.xlsx`, blob, blob.type)) return;
         const at = Date.now(); store.set(KEY_BACKUP_AT, at); setBackupAt(at);
         msg(`${list.length}件の控えを作りました`);
       };
@@ -456,7 +574,10 @@
         if (!f) return;
         let arr;
         try {
-          const data = JSON.parse(await f.text());
+          const buf = await f.arrayBuffer(), z = new Uint8Array(buf);
+          let data;
+          if (z[0] === 0x50 && z[1] === 0x4B) { const a = await XL.readColA(buf, XL_BACK); data = { app: a[0], records: a.slice(1).filter(Boolean).map(t => JSON.parse(t)) }; }
+          else data = JSON.parse(new TextDecoder().decode(buf)); // 前の形（.json）の控え
           if (data.app !== 'paceRunner.teacher' || !Array.isArray(data.records)) throw new Error();
           arr = data.records.filter(x => x && x.uid && x.studentInfo && Array.isArray(x.lapTargets)).map(toRec);
         } catch (err) { msg('このファイルは、持久走の控えではありません'); return; }
@@ -761,9 +882,9 @@
                     <div className="font-black text-lg">記録の控え</div>
                     <div className="text-sm font-bold text-slate-500">記録はこの iPad の中だけにあります。ときどき控えを保存しておくと、消えても戻せます。<br />最後に保存した日：{backupAt ? clockLabel(backupAt) : 'まだありません'}</div>
                   </div>
-                  {allRecs.length > 0 && <button onClick={saveBackup} className="bg-emerald-600 text-white px-6 py-4 rounded-2xl font-black text-lg active:scale-95">控えを保存</button>}
+                  {allRecs.length > 0 && <button onClick={saveBackup} className="bg-emerald-600 text-white px-6 py-4 rounded-2xl font-black text-lg active:scale-95">控えを保存（Excel）</button>}
                   <button onClick={() => fileRef.current.click()} className="bg-slate-200 text-slate-700 px-6 py-4 rounded-2xl font-black text-lg active:scale-95">控えから戻す</button>
-                  <input ref={fileRef} type="file" accept=".json,application/json" onChange={onBackupFile} className="hidden" />
+                  <input ref={fileRef} type="file" accept=".xlsx,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" onChange={onBackupFile} className="hidden" />
                 </section>
               </main>
               {modals}
