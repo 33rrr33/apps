@@ -340,6 +340,20 @@
 
     const readFile = (f) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsText(f); });
 
+    // ---- 長押しできるボタン（0.7秒）。長押ししたあとは、ふつうに押したことにしない。指を動かしたら（スクロール）やめる ----
+    const HoldButton = ({ onHold, onClick, children, ...rest }) => {
+      const t = useRef(null), held = useRef(false), at = useRef(null);
+      const stop = () => { clearTimeout(t.current); at.current = null; };
+      useEffect(() => stop, []);
+      return (
+        <button {...rest} style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }} onContextMenu={e => e.preventDefault()}
+          onPointerDown={e => { stop(); held.current = false; at.current = [e.clientX, e.clientY]; t.current = setTimeout(() => { held.current = true; onHold(); }, 700); }}
+          onPointerMove={e => { if (at.current && Math.hypot(e.clientX - at.current[0], e.clientY - at.current[1]) > 10) stop(); }}
+          onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+          onClick={() => { if (held.current) { held.current = false; return; } onClick && onClick(); }}>{children}</button>
+      );
+    };
+
     // ---- 評価の ±秒／目標タイムを入れる部品（はじめの画面と、あとから直す画面の両方で使う） ----
     const STEP_BTN = 'w-20 h-16 rounded-2xl bg-slate-100 text-4xl font-black active:scale-95 disabled:opacity-30';
     const BandInput = ({ value: { lapA, lapB }, onChange }) => {
@@ -394,13 +408,14 @@
       const archiveRef = useRef(archive); archiveRef.current = archive;
       const saveArchive = (list) => { if (!store.set(KEY_ARCHIVE, list)) { msg('保存できませんでした（容量不足の可能性）'); return false; } archiveRef.current = list; setArchive(list); return true; };
       useEffect(() => { try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} }, []);
-      const [history, setHistory] = useState(null);   // null = 出さない / {} = 年・組をえらぶ / { year, klass, ev } = その組の記録
+      const [history, setHistory] = useState(null);   // null = 出さない / {} = 年・組をえらぶ / { year, klass } = その組の記録
       const [detail, setDetail] = useState(null);
       const [confirmClear, setConfirmClear] = useState(false);
       const [sortBy, setSortBy] = useState('no');     // no = 出席番号順 / grade = 評価順 / time = タイム順
       const [sortRound, setSortRound] = useState(0);  // 評価順・タイム順に使う回（0 = いちばん新しい回）
-      const [ttSort, setTtSort] = useState('no');     // no / time / date（1000m走・800m走の表）
+      const [ttSort, setTtSort] = useState('no');     // no / time（1000m走・800m走の表）
       const [delAsk, setDelAsk] = useState(null);     // { uid, label } か { si }
+      const [holdDel, setHoldDel] = useState(null);   // 過去回の長押し：{ uids, label, sure }（sure = 「本当に？」を出している）
       const [toast, setToast] = useState(null);
       const fileRef = useRef(null);
       const tRef = useRef(null);
@@ -422,7 +437,6 @@
       const [inbox, setInbox] = useState([]);
       const [abc, setAbc] = useState(() => cleanGrading(store.get(KEY_GRADING, null)));
       const [setup, setSetup] = useState(null);       // 種目を選んだあと：{ mode, min, lapA, lapB, goal }
-      const [showGoal, setShowGoal] = useState(false); // 1000m走・800m走の目標タイムを、あとから直す
       const [showAbc, setShowAbc] = useState(false);
       const connsRef = useRef(new Set());   // つながっている子どもの iPad
       const abcRef = useRef(abc); abcRef.current = abc;
@@ -435,15 +449,7 @@
       // 第○回：先生が決めて、つながっている子どもの画面にそのまま出す
       const curRound = (room && room.round) || 1;
       const roundRef = useRef(curRound); roundRef.current = curRound;
-      const changeRound = (n) => { const x = { ...room, round: Math.max(1, Math.min(10, n)) }; store.set(KEY_ROOM, x); setRoom(x); sendAll({ k: 'round', n: x.round }); };
       const curGoal = (room && room.goal) || null;
-      // 目標タイムを直す：もう届いている記録と、つながっている子どもの画面にも使う
-      const changeGoal = (g) => {
-        const x = { ...room, goal: g }; store.set(KEY_ROOM, x); setRoom(x); sendAll({ k: 'goal', n: g });
-        store.set(KEY_GOALS, { ...store.get(KEY_GOALS, {}), [curMode]: g });
-        save(recordsRef.current.map(r => (r.event === curMode ? { ...r, goal: g } : r)));
-        setLiveMap(m => Object.fromEntries(Object.entries(m).map(([k, e]) => [k, e.ev === curMode ? { ...e, g } : e])));
-      };
       const goalRef = useRef(curGoal); goalRef.current = curGoal;
       const modeName = (m, min) => (m === 'pace' ? paceName(min) : EVENTS[m]);
       const [chosen, setChosen] = useState(false);   // 最初に種目を決めてから、一覧や受付QRへ進む
@@ -666,7 +672,6 @@
       const byNo = (a, b) => num(a.si.grade) - num(b.si.grade) || num(a.si.class) - num(b.si.class) || num(a.si.number) - num(b.si.number);
       const bestOf = (list) => (list.length ? Math.min(...list.map(r => r.totalTime)) : Infinity);
       const ttRows = Object.values(ttPeople).sort((a, b) => (ttSort === 'no' ? 0
-        : ttSort === 'date' ? latestDate(b[curMode]).localeCompare(latestDate(a[curMode]))
         : bestOf(a[curMode]) - bestOf(b[curMode])) || byNo(a, b));
 
       // 人ごと × 回ごと（同じ回が2つ以上あれば新しいほう）
@@ -684,9 +689,9 @@
       const G_ORDER = { A: 0, B: 1, C: 2 };
       const gKey = (p) => { const r = p.rounds[sr]; const g = r && gradeOf(r, abc); return g ? G_ORDER[g] : 9; };
       const tKey = (p) => { const r = p.rounds[sr]; return r ? r.totalTime : Infinity; };
-      const dKey = (p) => { const r = p.rounds[sr]; return r ? String(r.date) : ''; };
+
       const rows = Object.values(people).sort((a, b) =>
-        (sortBy === 'grade' ? gKey(a) - gKey(b) || tKey(a) - tKey(b) : sortBy === 'time' ? tKey(a) - tKey(b) : sortBy === 'date' ? dKey(b).localeCompare(dKey(a)) : 0) || byNo(a, b));
+        (sortBy === 'grade' ? gKey(a) - gKey(b) || tKey(a) - tKey(b) : sortBy === 'time' ? tKey(a) - tKey(b) : 0) || byNo(a, b));
 
       // ---- 過去回を調べる：いまの記録と過去の記録を合わせたもの ----
       const allRecs = mergeRecs(records, archive);
@@ -710,6 +715,12 @@
         if (archiveRef.current.some(r => r.uid === uid)) saveArchive(archiveRef.current.filter(r => r.uid !== uid));
         setInbox(l => l.filter(r => r.uid !== uid));
         setDetail(null); setDelAsk(null); msg('記録を消しました');
+      };
+      const deleteMany = (uids) => {
+        const gone = new Set(uids), rest = (l) => l.filter(r => !gone.has(r.uid));
+        if (archiveRef.current.some(r => gone.has(r.uid)) && !saveArchive(rest(archiveRef.current))) return;
+        if (recordsRef.current.some(r => gone.has(r.uid)) && !save(rest(recordsRef.current))) return;
+        setInbox(rest); setHoldDel(null); msg(`${gone.size}件の記録を消しました`);
       };
       const deletePerson = (si, scope) => {
         const k = keyOf(si);
@@ -870,6 +881,29 @@
             </div>
           )}
 
+          {holdDel && (
+            <div className="fixed inset-0 bg-slate-900/70 z-[70] flex items-center justify-center p-4" onClick={() => setHoldDel(null)}>
+              <div className="bg-white rounded-3xl p-6 w-full max-w-md space-y-4 text-center" onClick={e => e.stopPropagation()}>
+                <div className="font-black text-2xl">{holdDel.label}</div>
+                {!holdDel.sure ? (
+                  <React.Fragment>
+                    <button onClick={() => setHoldDel(h => ({ ...h, sure: true }))} className="w-full py-4 bg-rose-100 text-rose-700 rounded-2xl font-black text-xl">削除</button>
+                    <button onClick={() => setHoldDel(null)} className="w-full py-3 text-slate-500 font-black">やめる</button>
+                  </React.Fragment>
+                ) : (
+                  <React.Fragment>
+                    <div className="font-black text-xl text-rose-600">本当に削除しますか？</div>
+                    <div className="font-bold text-slate-500">{holdDel.uids.length}件の記録が消えます。元にはもどせません。</div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button onClick={() => setHoldDel(null)} className="py-4 bg-slate-100 rounded-2xl font-black text-xl">いいえ</button>
+                      <button onClick={() => deleteMany(holdDel.uids)} className="py-4 bg-rose-600 text-white rounded-2xl font-black text-xl">はい</button>
+                    </div>
+                  </React.Fragment>
+                )}
+              </div>
+            </div>
+          )}
+
           {delAsk && (() => {
             const k = delAsk.si && keyOf(delAsk.si);
             const nP = k ? pool.filter(r => keyOf(r.studentInfo) === k && r.event === 'pace').length : 0;
@@ -930,11 +964,11 @@
                       <h2 className="font-black text-slate-500 text-lg">{y ? `${y}年度` : '日にちなし'}</h2>
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                         {ks.map(k => (
-                          <button key={k} onClick={() => { const evs = list.filter(r => classKey(r) === k).sort((a, b) => String(b.date).localeCompare(String(a.date))); setHistory({ year: y, klass: k, ev: evs[0].event }); window.scrollTo(0, 0); }}
+                          <HoldButton key={k} onHold={() => setHoldDel({ uids: list.filter(r => classKey(r) === k).map(r => r.uid), label: `${y ? `${y}年度 ` : ''}${k.replace('-', '年')}組 ぜんぶ` })} onClick={() => { setHistory({ year: y, klass: k }); window.scrollTo(0, 0); }}
                             className="bg-indigo-600 text-white rounded-3xl py-7 active:bg-indigo-500">
                             <div className="text-3xl font-black">{k.split('-')[0]}年{k.split('-')[1]}組</div>
                             <div className="text-sm font-bold text-indigo-200 mt-1">記録 {list.filter(r => classKey(r) === k).length}件</div>
-                          </button>
+                          </HoldButton>
                         ))}
                       </div>
                     </section>
@@ -954,12 +988,10 @@
             </div>
           );
         }
-        const evs = Object.keys(EVENTS).filter(ev => pool.some(r => r.event === ev));
-        const ev = evs.includes(history.ev) ? history.ev : evs[0];
-        const list = pool.filter(r => r.event === ev), tt = isTT(ev);
-        // 列は「日にち＋第○回」。同じ列に同じ子の記録が2つあれば、両方出す
-        const colOf = (r) => `${String(r.date).slice(0, 10)}|${r.round}`;
-        const cols = [...new Set(list.map(colOf))].sort((a, b) => a.split('|')[0].localeCompare(b.split('|')[0]) || num(a.split('|')[1]) - num(b.split('|')[1]));
+        const list = pool;
+        // 種目は選ばせず、全部を1つの表に並べる。列は「日にち＋第○回＋種目」。同じ列に同じ子の記録が2つあれば、両方出す
+        const colOf = (r) => `${String(r.date).slice(0, 10)}|${r.round}|${r.event}`;
+        const cols = [...new Set(list.map(colOf))].sort((a, b) => a.split('|')[0].localeCompare(b.split('|')[0]) || num(a.split('|')[1]) - num(b.split('|')[1]) || a.localeCompare(b));
         const kids = {};
         list.forEach(r => { const k = keyOf(r.studentInfo); (kids[k] = kids[k] || { si: r.studentInfo, all: [] }).all.push(r); });
         const lines = Object.values(kids).sort(byNo);
@@ -968,8 +1000,8 @@
             {top(`${history.year ? `${history.year}年度　` : ''}${history.klass.split('-')[0]}年${history.klass.split('-')[1]}組`, () => setHistory({}))}
             <main className="max-w-6xl mx-auto p-4 space-y-3">
               <div className="flex flex-wrap gap-2 items-center">
-                {evs.map(v => <button key={v} onClick={() => setHistory(h => ({ ...h, ev: v }))} className={`px-6 py-3 rounded-2xl font-black text-lg ${v === ev ? 'bg-slate-900 text-white' : 'bg-white text-slate-500'}`}>{EVENTS[v]}</button>)}
                 <span className="font-black text-slate-500 ml-2">{lines.length}人・{list.length}件</span>
+                <span className="ml-auto text-sm font-bold text-slate-400">タイムや「第○回」を長押しすると消せます</span>
               </div>
               {!list.length ? <div className="text-center text-slate-400 font-bold py-24">記録がありません</div> : (
                 <div className="bg-white rounded-2xl shadow overflow-x-auto">
@@ -977,8 +1009,8 @@
                     <thead>
                       <tr className="bg-slate-800 text-white text-sm">
                         <th className="py-2 px-3 text-left sticky left-0 bg-slate-800">番号</th>
-                        {cols.map(c => { const [d, n] = c.split('|'); return <th key={c} className="py-2 px-3 whitespace-nowrap">第{n}回<div className="text-xs font-bold text-slate-300">{num(d.slice(5, 7))}月{num(d.slice(8, 10))}日</div></th>; })}
-                        <th className="py-2 px-3">ベスト</th>
+                        {cols.map(c => { const [d, n, ev] = c.split('|'); const day = `${num(d.slice(5, 7))}月${num(d.slice(8, 10))}日`;
+                          return <th key={c} className="p-0"><HoldButton onHold={() => setHoldDel({ uids: list.filter(r => colOf(r) === c).map(r => r.uid), label: `${EVENTS[ev]} 第${n}回（${day}）ぜんぶ` })} className="w-full py-2 px-3 whitespace-nowrap active:bg-slate-600"><div className="text-lg font-black">第{n}回</div><div className={`font-black ${isTT(ev) ? 'text-sky-300' : 'text-indigo-300'}`}>{EVENTS[ev]}</div><div className="text-xs font-bold text-slate-400">{day}</div></HoldButton></th>; })}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -986,19 +1018,18 @@
                         <tr key={keyOf(p.si)}>
                           <td className="py-2 px-3 text-left font-mono font-black text-lg whitespace-nowrap sticky left-0 bg-white">{p.si.number}番</td>
                           {cols.map(c => {
-                            const rs = p.all.filter(r => colOf(r) === c).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+                            const rs = p.all.filter(r => colOf(r) === c).sort((a, b) => String(a.date).localeCompare(String(b.date))), tt = isTT(c.split('|')[2]);
                             return (
                               <td key={c} className="py-1 px-1">
                                 {!rs.length ? <span className="text-slate-300">—</span> : rs.map(r => (
-                                  <button key={r.uid} onClick={() => (tt ? setTtDetail(r.studentInfo) : setDetail(r))} className="w-full rounded-xl py-1.5 active:bg-indigo-50 font-mono font-black text-xl flex items-center justify-center gap-1.5">
+                                  <HoldButton key={r.uid} onHold={() => setHoldDel({ uids: [r.uid], label: `${labelOf(r.studentInfo)} 第${r.round}回 ${tt ? formatTT(r.totalTime) : formatTime(r.totalTime)}` })} onClick={() => (tt ? setTtDetail(r.studentInfo) : setDetail(r))} className="w-full rounded-xl py-1.5 active:bg-indigo-50 font-mono font-black text-xl flex items-center justify-center gap-1.5">
                                     <GradeBadge g={gradeOf(r, abc)} />
                                     <span className={tt && r.goal && r.totalTime <= r.goal ? 'bg-green-200 rounded-lg px-2' : ''}>{tt ? formatTT(r.totalTime) : formatTime(r.totalTime)}</span>
-                                  </button>
+                                  </HoldButton>
                                 ))}
                               </td>
                             );
                           })}
-                          <td className="font-mono font-black text-amber-600 text-lg">{(tt ? formatTT : formatTime)(Math.min(...p.all.map(r => r.totalTime)))}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1074,16 +1105,14 @@
               <div className="flex items-center gap-3">
                 <button onClick={() => { if (connCount > 0 && !window.confirm('子どもの iPad がつながっています。はじめの画面にもどると、次は新しく始めることになります。もどりますか？')) return; setPickMin(curMin); setPickRound(curRound); setChosen(false); }} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">← もどる</button>
                 <h1 className="text-xl font-black whitespace-nowrap">{modeName(curMode, curMin)}</h1>
-                {room && <select aria-label="第何回" value={curRound} onChange={e => changeRound(Number(e.target.value))} className="bg-slate-700 text-white rounded-xl px-2 py-1.5 font-black outline-none">
-                  {Array.from({ length: 10 }, (_, i) => i + 1).map(v => <option key={v} value={v}>第{v}回</option>)}
-                </select>}
+                {room && <span className="text-xl font-black whitespace-nowrap text-slate-300">第{curRound}回</span>}
               </div>
               <div className="flex gap-1.5 lg:gap-2">
                 {room && <span className={`self-center text-xs font-black whitespace-nowrap px-2 lg:px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700 text-slate-300'}`}>{live === 'on' ? `● 受付中（${connCount}台）` : '○ 準備中…'}</span>}
                 <button onClick={() => { beep(); openRoom(); }} className="bg-indigo-600 px-4 lg:px-6 py-2 rounded-full font-black whitespace-nowrap active:scale-95">受付QRを出す</button>
                 {room && <button onClick={() => setConfirmNewRoom(true)} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">受付リセット</button>}
                 {isTT(curMode)
-                  ? <button onClick={() => setShowGoal(true)} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">{curGoal ? `目標 ${formatTime(curGoal)}` : '目標タイム'}</button>
+                  ? curGoal && <span className="self-center px-2 text-lg font-black whitespace-nowrap text-green-300">目標 {formatTime(curGoal)}</span>
                   : <button onClick={() => setShowAbc(true)} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">ABC基準</button>}
                 <button onClick={onLock} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95" title="画面にカギをかける">🔒</button>
               </div>
@@ -1155,7 +1184,7 @@
               <div className="font-black text-slate-500">{view === 'tt' ? `${ttRows.length}人・${ttShown.length}件` : `${rows.length}人・${shown.length}件`}</div>
               <div className="flex items-center gap-1 bg-white border border-slate-200 p-1 rounded-2xl">
                 <span className="text-xs font-black text-slate-400 px-2">並べかえ</span>
-                {(view === 'tt' ? [['no', '出席番号順'], ['time', 'タイム順'], ['date', '日付順']] : [['no', '出席番号順'], ['grade', '評価順'], ['time', 'タイム順'], ['date', '日付順']]).map(([v, l]) => {
+                {(view === 'tt' ? [['no', '出席番号順'], ['time', 'タイム順']] : [['no', '出席番号順'], ['grade', '評価順'], ['time', 'タイム順']]).map(([v, l]) => {
                   const on = view === 'tt' ? ttSort === v : sortBy === v;
                   return <button key={v} onClick={() => (view === 'tt' ? setTtSort(v) : setSortBy(v))} className={`px-3 py-2 rounded-xl font-black text-sm ${on ? 'bg-indigo-600 text-white' : 'text-slate-500'}`}>{l}</button>;
                 })}
@@ -1279,16 +1308,6 @@
                   <button onClick={() => setConfirmNewRoom(true)} className="w-full text-slate-400 py-2 font-black text-xs">受付をリセット</button>
                   <button onClick={() => setShowRoom(false)} className="w-full bg-white text-slate-900 py-4 rounded-2xl font-black text-lg">← もどる（受信は続きます）</button>
                 </div>
-              </div>
-            </div>
-          )}
-
-          {showGoal && (
-            <div className="fixed inset-0 bg-slate-900/70 z-50 flex items-center justify-center p-4" onClick={() => setShowGoal(false)}>
-              <div className="bg-white rounded-3xl p-6 w-full max-w-xl space-y-5" onClick={e => e.stopPropagation()}>
-                <div className="text-xl font-black">{EVENTS[curMode]}の目標タイム</div>
-                <GoalInput value={curGoal || (curMode === 'tt800' ? 240 : 300)} onChange={changeGoal} />
-                <button onClick={() => setShowGoal(false)} className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-lg">とじる</button>
               </div>
             </div>
           )}
