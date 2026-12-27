@@ -280,7 +280,10 @@
     // ---- リアルタイム：走っている子のカード ----
     const STATE_SHORT = { info: '準備', ready: '待ち', run: '走', pause: '停止', goal: 'ゴール', saved: 'ゴール' };
     const ROSTER = 40; // 1クラスの名簿番号（1〜40）
-    const LiveCard = ({ e, now, abc, dup, onOpen }) => {
+    // 同じ内容の「送り直し」かどうかを見分けるための目印（時刻は含めない）
+    const liveSig = (e) => JSON.stringify({ ...e, el: undefined, at: undefined, recvAt: undefined, g: undefined });
+    // マス：ふつうに押すとくわしい画面、長押しすると右上に「−」（消すボタン）が出る
+    const LiveCard = ({ e, now, abc, dup, minus, onOpen, onHold, onMinus }) => {
       const running = e.state === 'run';
       const el = running ? e.el + Math.max(0, (now - e.recvAt) / 1000) : e.el;
       const quiet = now - e.recvAt > 20 * 60 * 1000;
@@ -314,14 +317,17 @@
       }
       const waiting = e.state === 'info' || e.state === 'ready', done = e.state === 'goal' || e.state === 'saved';
       return (
-        <button onClick={onOpen} className={`w-full h-full flex flex-col text-left rounded-xl px-2.5 py-1.5 ${grade ? GRADE_CARD[grade] : goalMet ? GRADE_CARD.A : waiting ? 'bg-slate-300 text-slate-500' : 'bg-white'} ${quiet && !done ? 'opacity-40' : ''} active:scale-[0.98]`}>
+        <div className="relative">
+        <HoldButton onHold={onHold} onClick={onOpen} className={`w-full h-full flex flex-col text-left rounded-xl px-2.5 py-1.5 ${grade ? GRADE_CARD[grade] : goalMet ? GRADE_CARD.A : waiting ? 'bg-slate-300 text-slate-500' : 'bg-white'} ${quiet && !done ? 'opacity-40' : ''} active:scale-[0.98]`}>
           <div className="w-full flex items-center gap-1.5 h-8 whitespace-nowrap">
             <span className="font-mono font-black text-2xl leading-none">{e.si.number}<small className="text-xs">番</small></span>
             {dup && <span className="text-[10px] font-black text-rose-600">番号かぶり</span>}
             {grade ? <GradeBadge g={grade} /> : !running && !dup && <span className="text-xs font-black text-slate-500">{STATE_SHORT[e.state] || ''}</span>}
           </div>
           <div className="w-full">{body}</div>
-        </button>
+        </HoldButton>
+        {minus && <button onClick={onMinus} aria-label={`${labelOf(e.si)} を削除`} className="absolute -top-2 -right-2 z-10 w-14 h-14 rounded-full bg-rose-600 text-white border-4 border-white shadow-xl text-4xl leading-none font-black flex items-center justify-center active:scale-90">−</button>}
+        </div>
       );
     };
 
@@ -418,6 +424,8 @@
       const recordsRef = useRef(records);
       recordsRef.current = records;
       const [liveMap, setLiveMap] = useState({});
+      const [minusKey, setMinusKey] = useState(null);  // 長押しして「−」を出しているマス
+      const removedLive = useRef({}); // 消したマス（つなぎ直しで同じものが届いても出さない。子どもが次の操作をしたら、また出す）
       const [connCount, setConnCount] = useState(0);
       const [now, setNow] = useState(Date.now());
       const [boardClass, setBoardClass] = useState(null); // 一覧に出すクラス（選んでいなければ、人数がいちばん多いクラス）
@@ -449,7 +457,7 @@
       const switchRoom = (r, after) => {
         const open = connsRef.current.size > 0;
         sendAll({ k: 'reset' });
-        setConfirmNewRoom(false); setInbox([]); setLiveMap({}); setBoardClass(null);
+        setConfirmNewRoom(false); setInbox([]); setLiveMap({}); removedLive.current = {}; setMinusKey(null); setBoardClass(null);
         setTimeout(() => { store.set(KEY_ROOM, r); setRoom(r); setLiveMap({}); after(); }, open ? 500 : 0);
       };
       // 評価に使った設定タイムを、記録に書きこんでおく（あとで設定が変わっても評価が変わらないように）
@@ -530,6 +538,8 @@
               msg(`${labelOf(full.studentInfo)}（${EVENT_SHORT[full.event]} 第${full.round}回）の記録が届きました`);
             }
           } else if (d.k === 'live' && obj.dev) {
+            if (removedLive.current[obj.dev] === liveSig(obj)) return;
+            delete removedLive.current[obj.dev];
             setLiveMap(m => {
               const cur = m[obj.dev], done = cur && cur.state === 'saved' && cur.uid !== obj.uid;
               if (done && obj.state === 'info') return m; // 子どもが「リセット」しても、保存した結果は一覧に残す
@@ -715,6 +725,13 @@
         if (recordsRef.current.some(r => gone.has(r.uid)) && !save(rest(recordsRef.current))) return;
         setInbox(rest); setHoldDel(null); msg(`${gone.size}件の記録を消しました`);
       };
+      // マスを1つ消す（その子のタイムが届いていたら、それも消す）
+      const deleteCard = ({ live, uids, label }) => {
+        if (uids.length) deleteMany(uids);
+        if (liveMap[live]) removedLive.current[live] = liveSig(liveMap[live]);
+        setLiveMap(m => { const o = { ...m }; delete o[live]; return o; });
+        setHoldDel(null); msg(`${label} を消しました`);
+      };
       const deletePerson = (si, scope) => {
         const k = keyOf(si);
         const gone = new Set(pool.filter(r => keyOf(r.studentInfo) === k && (scope === 'all' || r.event === scope)).map(r => r.uid));
@@ -884,10 +901,10 @@
                 ) : (
                   <React.Fragment>
                     <div className="font-black text-xl text-rose-600">本当に削除しますか？</div>
-                    <div className="font-bold text-slate-500">{holdDel.uids.length}件の記録が消えます。元にはもどせません。</div>
+                    <div className="font-bold text-slate-500">{holdDel.live && !holdDel.uids.length ? 'マスから消えます。' : holdDel.live ? '届いたタイムも消えます。元にはもどせません。' : `${holdDel.uids.length}件の記録が消えます。元にはもどせません。`}</div>
                     <div className="grid grid-cols-2 gap-3">
                       <button onClick={() => setHoldDel(null)} className="py-4 bg-slate-100 rounded-2xl font-black text-xl">いいえ</button>
-                      <button onClick={() => deleteMany(holdDel.uids)} className="py-4 bg-rose-600 text-white rounded-2xl font-black text-xl">はい</button>
+                      <button onClick={() => (holdDel.live ? deleteCard(holdDel) : deleteMany(holdDel.uids))} className="py-4 bg-rose-600 text-white rounded-2xl font-black text-xl">はい</button>
                     </div>
                   </React.Fragment>
                 )}
@@ -1128,7 +1145,9 @@
               const all = mine.map(([, e]) => e);
               const byNo = {}; mine.forEach(x => { const n = num(x[1].si.number); (byNo[n] = byNo[n] || []).push(x); });
               const card = ([k, e]) => <LiveCard key={k} e={e} now={now} abc={abc} dup={byNo[num(e.si.number)].length > 1}
-                onOpen={() => { const r = e.uid && records.find(x => x.uid === e.uid); if (r) (isTT(r.event) ? setTtDetail(r.studentInfo) : setDetail(r)); }} />;
+                minus={minusKey === k} onHold={() => setMinusKey(k)}
+                onMinus={() => { setMinusKey(null); setHoldDel({ live: k, uids: e.uid && allRecs.some(x => x.uid === e.uid) ? [e.uid] : [], label: labelOf(e.si), sure: true }); }}
+                onOpen={() => { if (minusKey) { setMinusKey(null); return; } const r = e.uid && records.find(x => x.uid === e.uid); if (r) (isTT(r.event) ? setTtDetail(r.studentInfo) : setDetail(r)); }} />;
               return (
                 <div className="bg-slate-900 rounded-3xl p-3 space-y-3">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-white">
