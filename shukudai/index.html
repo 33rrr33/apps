@@ -27,7 +27,7 @@
   button{cursor:pointer;touch-action:manipulation}
   :focus-visible{outline:3px solid var(--main);outline-offset:2px}
   .wrap{max-width:1000px;margin:0 auto;padding:0 14px}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0}
+  .top{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0}
   h1{font-size:1.05rem;margin:0;white-space:nowrap}
   th b{margin-right:6px;font-variant-numeric:tabular-nums}
   @media (max-width:420px){h1{font-size:.92rem}.date{font-size:.92rem}.date button{width:40px}}
@@ -81,8 +81,7 @@
   .rh{min-height:30px}
   .rh .nm{color:var(--sub)}
   .hd{text-align:center;border-bottom:4px solid var(--c);align-self:end}
-  .rk button.fgt{box-shadow:inset 0 0 0 3px #ffc400}
-  #fgBtn.has{background:#ffc400;border-color:#ffc400;color:#2b2100}
+  #fgBtn{background:#ffc400;border-color:#ffc400;color:#2b2100}
   dialog{border:0;border-radius:16px;background:var(--panel);color:var(--ink);padding:16px;width:min(620px,94vw);max-height:84vh;overflow:auto}
   dialog::backdrop{background:rgba(0,0,0,.5)}
   .fgh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.fgh h2{margin:0}
@@ -143,7 +142,6 @@
     .cam .start{padding:6px}.cam .start .btn{font-size:.85rem;padding:8px 10px}.cam .start p{display:none}
     .cam .say{left:0;right:auto;bottom:auto;top:calc(100% + 4px);width:calc(100vw - 28px);padding:3px 10px;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cam .say.big{font-size:1.02rem}
     .camside>.row{grid-area:2/2;margin:4px 0 0!important;gap:4px;flex-wrap:nowrap}.camside>.row .btn{min-height:30px;padding:2px 4px;font-size:.7rem;justify-content:center;white-space:nowrap;flex:1 1 auto;border-radius:9px}
-    .rk button.fgt{box-shadow:inset 0 0 0 2px #ffc400}
     .camside>.hint{display:none}
     .chips{grid-area:1/2;margin:0;gap:3px;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;grid-template-rows:repeat(5,minmax(0,1fr))}
     .chip{min-height:0;padding:0 7px;border-width:1.5px;border-radius:7px;display:flex;align-items:center;justify-content:space-between;gap:4px}

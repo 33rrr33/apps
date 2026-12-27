@@ -215,7 +215,7 @@ async function startCam() {
       paint(over, codes);
       const good = codes.filter((c) => c.no).length;
       const had = codes.find((c) => c.state === 'had');
-      if (Date.now() > sayUntil) say(good > 1 ? good + '枚 うつっています' : had ? kidText(had.no) + '　' + had.it.name + ' は出ています' + forgotSay(had.no) : 'シールをここに見せてください');
+      if (Date.now() > sayUntil) say(good > 1 ? good + '枚 うつっています' : had ? kidText(had.no) + '　' + had.it.name + ' は出ています' : 'シールをここに見せてください');
     }
     await new Promise((r) => setTimeout(r, Math.max(20, 110 - (Date.now() - t0))));
   }
@@ -223,9 +223,8 @@ async function startCam() {
 let sayUntil = 0;
 function say(t, big) { const e = $('say'); if (!e) return; e.textContent = t; e.classList.toggle('big', !!big); if (big) sayUntil = Date.now() + 1800; }
 /* いま読めた人を大きく出して、名簿の欄を光らせる */
-function forgotSay(no) { const a = forgot(cur())[no]; return a ? '（忘れ：' + a.slice(0, 3).map((x) => md(x.d) + ' ' + item(x.id).name).join('、') + (a.length > 3 ? ' ほか' : '') + '）' : ''; }
 function flash(added) {
-  say(added.length === 1 ? '○ ' + kidText(added[0].no) + '　' + added[0].it.name + forgotSay(added[0].no) : '○ ' + added.length + '枚 読みとりました', true);
+  say(added.length === 1 ? '○ ' + kidText(added[0].no) + '　' + added[0].it.name : '○ ' + added.length + '枚 読みとりました', true);
   let first;
   added.forEach((c) => { const b = view.querySelector('#side [data-c="' + c.it.id + '"][data-n="' + c.no + '"]'); if (b) { b.classList.add('hit'); b.parentNode.classList.add('hitrow'); first = first || b; } });
   if (first) first.parentNode.scrollIntoView({ block: 'nearest' });
@@ -309,8 +308,8 @@ function pickSel() { const a = active(cur()); if (!a.some((i) => i.id === sel)) 
 function drawSide() {
   const s = $('side'); if (!s) return;
   pickSel();
-  const d = cur(), its = active(d), nos = kidNos(), fg = forgot(d), fgn = forgotCount(fg);
-  const fb = $('fgBtn'); fb.textContent = '昨日までの忘れ ' + fgn + '件'; fb.classList.toggle('has', fgn > 0);
+  const d = cur(), its = active(d), nos = kidNos(), fgn = forgotCount(forgot(d));
+  const fb = $('fgBtn'); fb.textContent = '昨日までの忘れ ' + fgn + '件'; fb.hidden = !fgn; // 忘れがある日だけボタンを出す
   const old = s.querySelector('.roster'), top = old ? old.scrollTop : 0;
   const chips = its.map((it) => {
     const miss = missing(d, it.id).length, base = nos.filter((n) => recOf(d, it.id)[n] || !isAbs(d, n)).length;
@@ -323,8 +322,7 @@ function drawSide() {
     const ab = isAbs(d, n);
     return '<div class="rk">' + (named ? '<span class="nm' + (ab ? ' absent' : '') + '">' + esc(nm(n)) + '</span>' : '') + its.map((it) => {
       const r = recOf(d, it.id)[n], t = r === 2 ? ['y l', '<small>△</small>', 'おくれて提出'] : r ? ['y', '', '提出'] : ab ? ['z', '<small>休</small>', '欠席'] : it.opt ? ['z', '', 'まだ（自由）'] : ['x', '', 'まだ'];
-      const late = (fg[n] || []).some((x) => x.id === it.id); // 前の日の分を忘れている → 黄色のわく
-      return '<button class="' + t[0] + (late ? ' fgt' : '') + '" data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kidText(n) + ' ' + it.name + ' ' + t[2] + (late ? '・前の日の忘れあり' : '')) + '"><i>' + n + '</i>' + t[1] + '</button>';
+      return '<button class="' + t[0] + '" data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kidText(n) + ' ' + it.name + ' ' + t[2]) + '"><i>' + n + '</i>' + t[1] + '</button>';
     }).join('') + '</div>';
   };
   const head = '<div class="rk rh">' + (named ? '<span class="nm">名前</span>' : '') + its.map((it) => '<span class="hd" style="--c:' + color(it) + '">' + esc(it.emoji || it.name.slice(0, 1)) + '</span>').join('') + '</div>';
@@ -344,7 +342,7 @@ function drawSide() {
   }));
 }
 function vScan() {
-  view.innerHTML = '<div class="scan"><div class="camside"><div class="cam" id="cam"></div><div class="row" style="margin-top:10px"><label class="btn file">🖼️ 写真から<input type="file" id="photo" accept="image/*" multiple></label><button class="btn" id="fgBtn"></button></div><p class="sub hint">赤はまだの人です。マスを押すと、手でも○をつけたり消したりできます。黄色のわくは、前の日の分を忘れている人です。</p></div><div id="side"></div></div>';
+  view.innerHTML = '<div class="scan"><div class="camside"><div class="cam" id="cam"></div><div class="row" style="margin-top:10px"><label class="btn file">🖼️ 写真から<input type="file" id="photo" accept="image/*" multiple></label><button class="btn" id="fgBtn"></button></div><p class="sub hint">赤はまだの人です。マスを押すと、手でも○をつけたり消したりできます。</p></div><div id="side"></div></div>';
   drawCam(); drawSide();
   if (!paused) startCam();
   $('fgBtn').onclick = () => { forgotList($('fgBody'), forgot(cur()), drawSide); $('fgDlg').showModal(); };
@@ -566,6 +564,8 @@ function vSet() {
 function render() {
   if (stream) stopCam();
   const first = !db.kids.length;
+  if (tab === 'scan') picked = null; // よみとる画面は、いつも今日の1日分だけ
+  $('prevDay').hidden = $('nextDay').hidden = $('dateIn').hidden = tab === 'scan';
   document.body.classList.toggle('wide', !first && tab === 'scan');
   $('nav').hidden = first;
   $('date').hidden = first || !['scan', 'list'].includes(tab);
