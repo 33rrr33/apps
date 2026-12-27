@@ -550,10 +550,6 @@
     <h3>iPhoneでも使う（外出先からエアコン・お風呂・メモ）</h3>
     <p class="note">下のリンクをiPhoneで開くと、つなぐ設定が入った状態でボードが開きます。Safariの共有ボタン →「ホーム画面に追加」でアプリのように使えます。</p>
     <div class="row"><button class="btn line" type="button" id="phoneLine">LINEに送る</button><button class="btn sub" type="button" id="phoneCopy">リンクをコピー</button></div>
-    <div class="row"><button class="btn sub" type="button" id="gakkoCopy">🏫 学校ミニ用リンクをコピー</button><button class="btn line" type="button" id="gakkoLine">学校ミニ用リンクをLINEに送る</button><button class="btn sub" type="button" id="gakkoQr">📷 学校ミニのQRコードを出す</button></div>
-    <div id="qrBox" hidden style="text-align:center;margin:.6em 0"><div id="qrImg" style="display:inline-block;background:#fff;padding:14px;border-radius:12px"></div>
-      <p class="note">学校ミニにするiPhoneのカメラで、このQRコードを写す → 出てきたリンクを押すと、つながった状態で開きます。<br>そのあと Safari の共有ボタン →「ホーム画面に追加」。<br>※ 合言葉が入っているので、写したらQRコードは閉じてください。</p>
-      <button class="btn sub" type="button" id="qrClose">QRコードを閉じる</button></div>
     <p class="note">※ リンクには合言葉が入っています。夫婦以外には送らないでください。</p>
 
     <h3>それぞれのiPhoneのアラームにかける（ショートカット）</h3>
@@ -1547,18 +1543,6 @@ function phoneLink(){
   return location.origin+location.pathname+"#c="+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(o)))));
 }
 $("phoneCopy").addEventListener("click",function(){if(!gasOn()){toast("先に「つなぐ」の①をしてください");return}copyText(phoneLink()).then(function(){toast("コピーしました")})});
-function gakkoLink(){return location.origin+location.pathname.replace(/niche\/(index\.html)?$/,"gakko/")+"#c="+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({g:gasUrl(),k:gasKey()})))))}
-$("gakkoCopy").addEventListener("click",function(){if(!gasOn()){toast("先に「つなぐ」の①をしてください");return}copyText(gakkoLink()).then(function(){toast("コピーしました")})});
-$("gakkoQr").addEventListener("click",function(){
-  if(!gasOn()){toast("先に「つなぐ」の①をしてください");return}
-  function draw(){var q=qrcode(0,"L");q.addData(gakkoLink());q.make();$("qrImg").innerHTML=q.createSvgTag({cellSize:5,margin:0});$("qrBox").hidden=false}
-  if(window.qrcode)draw();else{var sc=document.createElement("script");sc.src="qrcode.js";sc.onload=draw;sc.onerror=function(){toast("QRコードを作れませんでした")};document.head.appendChild(sc)}
-});
-$("qrClose").addEventListener("click",function(){$("qrBox").hidden=true;$("qrImg").innerHTML=""});
-$("gakkoLine").addEventListener("click",function(){
-  if(!gasOn()||!cfg("line")){toast("先に「つなぐ」の①②をしてください");return}
-  gas("say",{text:"学校ミニのリンクです（自分だけで使ってください）\n"+gakkoLink()}).then(function(j){applyState(j);toast("LINEに送りました")},function(e){toast("⚠ "+e.message)});
-});
 $("phoneLine").addEventListener("click",function(){
   if(!gasOn()||!cfg("line")){toast("先に「つなぐ」の①②をしてください");return}
   gas("say",{text:"iPhone用のボードのリンクです（夫婦だけで使ってください）\n"+phoneLink()}).then(function(j){applyState(j);toast("LINEに送りました")},function(e){toast("⚠ "+e.message)});

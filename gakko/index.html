@@ -122,6 +122,9 @@
   .note{color:var(--sub);font-size:.82em;line-height:1.6}
   .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
   .row input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;flex:1;min-width:6em}
+  .steps{padding-left:1.4em;margin:4px 0}.steps li{margin:6px 0}
+  .lnk{color:var(--accent)}
+  details.note{margin:6px 0}details.note summary{cursor:pointer}
   .st{font-size:.85em;margin:4px 0}.st.ok{color:var(--g0)}.st.ng{color:var(--red)}
   #busy{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:30;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-weight:700}
   #busy.show{display:flex}
@@ -197,18 +200,29 @@
 <div class="ov" id="ovSet"><div class="sheet">
   <div class="shd"><b>⚙ 設定</b><button class="btn sub" type="button" data-close>とじる</button></div>
   <div class="sbd">
-    <div class="sec">つなぐ（ニッチボードと同じGoogleのしくみ）</div>
-    <p class="note">いちばんかんたんなのは、ニッチボードの ⚙ →「スマホ・iPhoneで見る」→「学校ミニ用リンク」を、この端末で開くことです。</p>
-    <div class="row"><input id="sUrl" placeholder="GASのURL（https://script.google.com/…/exec）"></div>
-    <div class="row"><input id="sKey" placeholder="合言葉"><button class="btn" type="button" id="sSave">つなぐ</button></div>
+    <div class="sec">つなぐ（学校ミニ専用のGoogleのしくみ・最初に1回だけ）</div>
+    <ol class="note steps">
+      <li><button class="btn" type="button" id="gsCopy">📋 コードをコピー</button> <button class="btn sub" type="button" id="gsDl">💾 ファイルで保存</button> <span class="st" id="gsSt"></span></li>
+      <li><a class="lnk" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> で新しいプロジェクトを作る → 中身を全部消して貼り付け → 💾保存（名前は「学校ミニ」など）</li>
+      <li>上の関数の欄で <b>setup</b> を選んで ▶実行 →「権限を確認」→ 自分のアカウント →「許可」<br>（「確認されていません」と出たら「詳細」→「〜に移動」→「許可」）</li>
+      <li>右上の「デプロイ」→「新しいデプロイ」→ 歯車で種類「ウェブアプリ」→ 次のユーザーとして実行「自分」、アクセスできるユーザー「全員」→「デプロイ」</li>
+      <li>出てきた「ウェブアプリのURL」を下に貼って「つなぐ」</li>
+    </ol>
+    <div class="row"><input id="sUrl" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn" type="button" id="sSave">つなぐ</button></div>
     <div class="st" id="sSt"></div>
+    <details class="note"><summary>合言葉（ふつうはさわらなくてOK）</summary><div class="row"><input id="sKey" placeholder="合言葉"></div>コードをコピーすると自動で作られます。コードの中の合言葉と同じものが入っていればOKです。</details>
+    <div class="sec">AIの鍵（📷写真・🎙声・✏️文字の読みとり用）</div>
+    <p class="note"><a class="lnk" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> で作った「Gemini APIキー」を貼って保存します。鍵はGoogleの中（学校ミニのしくみ）にしまわれ、この端末には残りません。</p>
+    <div class="row"><input id="sAi" type="password" placeholder="AIza…" autocomplete="off"><button class="btn sub" type="button" id="sAiSave">保存</button></div>
+    <div class="st" id="sAiSt"></div>
     <div class="sec">表示するカレンダー（名前に入っている文字）</div>
     <div id="sCals"></div>
     <div class="row"><button class="btn sub" type="button" id="sCalSave">カレンダーを保存</button></div>
     <div class="st" id="sCalSt"></div>
     <div class="sec">ほかの端末（スマホ・Mac）もつなぐ</div>
-    <div class="row"><button class="btn sub" type="button" id="sLink">この端末と同じ設定のリンクをコピー</button></div>
-    <p class="note">コピーしたリンクを、スマホやMacで開くだけで同じ画面になります。タスクも予定も自動でそろいます。<br>※ リンクには合言葉が入っています。自分以外には送らないでください。</p>
+    <div class="row"><button class="btn sub" type="button" id="sLink">この端末と同じ設定のリンクをコピー</button><button class="btn sub" type="button" id="sQr">📷 QRコードを出す</button></div>
+    <div id="qrBox" hidden style="background:#fff;padding:12px;border-radius:12px;width:max-content;margin:6px 0"><div id="qrImg"></div></div>
+    <p class="note">ほかの端末（職員室のiPhone・スマホ・Mac）のカメラでQRコードを写すか、コピーしたリンクを開くだけで、同じ画面になります。タスクも予定も自動でそろいます。<br>※ 合言葉が入っています。自分以外には見せたり送ったりしないでください。写したらQRコードは閉じてください。</p>
     <div class="sec">画面をつけっぱなしにする（学校のiPhone）</div>
     <p class="note">① iPhoneの「設定」→「画面表示と明るさ」→「自動ロック」を「なし」<br>② Safariの共有ボタン →「ホーム画面に追加」して、ホーム画面から開く（全画面になります）<br>③ 横向きにして、充電ケーブルをつないでおく<br>（この画面は、開いている間は画面が消えないようにしています）</p>
   </div>
@@ -219,8 +233,8 @@
 
 <script>
 "use strict";
-var GAS_VER=14;
-var LS_GAS="gakko_gas_v1",LS_KEY="gakko_key_v1",LS_CACHE="gakko_cache_v1",LS_HIDE="gakko_hide_v1";
+var GAS_VER=1;
+var LS_GAS="gakko_gas_v2",LS_KEY="gakko_key_v2",LS_CACHE="gakko_cache_v2",LS_PEND="gakko_newkey_v2",LS_HIDE="gakko_hide_v1";
 var COLORS=["var(--g0)","var(--g1)","var(--g2)","#6fb1ff","#b58cff"];
 function $(id){return document.getElementById(id)}
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
@@ -235,7 +249,7 @@ function openOv(id){$(id).classList.add("show")}
 function closeOv(id){$(id).classList.remove("show")}
 document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",function(){b.closest(".ov").classList.remove("show")})});
 
-/* ---------- リンクで開いたとき（ニッチボードや他の端末から） ---------- */
+/* ---------- リンク・QRコードで開いたとき（ほかの端末から） ---------- */
 (function(){
   var m=/[#&]c=([^&]+)/.exec(location.hash);if(!m)return;
   try{var o=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
@@ -292,7 +306,7 @@ function renderChips(){
 function hm(t){var d=new Date(t);return d.getHours()+":"+pad(d.getMinutes())}
 function renderCal(){
   renderChips();
-  if(!gasOn()){$("calList").innerHTML='<div class="empty">まだつながっていません。<br>ニッチボードの ⚙ →「スマホ・iPhoneで見る」→「学校ミニ用リンク」をこの端末で開いてください（⚙からも設定できます）。</div>';return}
+  if(!gasOn()){$("calList").innerHTML='<div class="empty">まだつながっていません。<br>右はしの ⚙ →「つなぐ」の手順をしてください。<br>ほかの端末でつないであれば、その端末の ⚙ で出したQRコードを、この端末のカメラで写すだけでつながります。</div>';return}
   var now=Date.now(),t0=new Date();t0.setHours(0,0,0,0);
   var evs=C.events.filter(function(e){return!hide[e.g]&&(e.allDay?e.end>t0.getTime():e.end>t0.getTime())});
   if(!evs.length){$("calList").innerHTML='<div class="empty">'+(C.at?"これから4週間の予定はありません。":"読みこみ中…")+"</div>";return}
@@ -486,15 +500,15 @@ $("cfGo").addEventListener("click",function(){
 
 /* ---------- 設定 ---------- */
 $("bSet").addEventListener("click",function(){
-  $("sUrl").value=gasUrl();$("sKey").value=gasKey();
+  $("sUrl").value=gasUrl();$("sKey").value=gasKey()||lsGet(LS_PEND,"");$("qrBox").hidden=true;loadGs().catch(function(){});
   $("sCals").innerHTML=cals().concat([{name:"",label:""}]).slice(0,4).map(function(c,i){return'<div class="row"><span style="color:'+COLORS[i]+'">●</span><input data-cn="'+i+'" placeholder="カレンダー名に入っている文字" value="'+esc(c.name)+'"><input data-cl="'+i+'" placeholder="呼び名" style="max-width:6em" value="'+esc(c.label)+'"></div>'}).join("");
   openOv("ovSet");
 });
 function st(id,cls,t){$(id).className="st "+cls;$(id).textContent=t}
 $("sSave").addEventListener("click",function(){
   var u=$("sUrl").value.trim(),k=$("sKey").value.trim();
-  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){st("sSt","ng","GASのURL（https://script.google.com/…）を入れてください");return}
-  if(!k){st("sSt","ng","合言葉を入れてください");return}
+  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){st("sSt","ng","ウェブアプリのURL（https://script.google.com/macros/s/…/exec）を入れてください");return}
+  if(!k){st("sSt","ng","先に①「コードをコピー」からやってください（合言葉がまだありません）");return}
   lsSet(LS_GAS,u);lsSet(LS_KEY,k);st("sSt","","たしかめています…");
   ping().then(function(){st("sSt","ok","つながりました");refreshAll(true)},function(e){st("sSt","ng","⚠ "+e.message)});
 });
@@ -503,16 +517,44 @@ $("sCalSave").addEventListener("click",function(){
   if(!a.length){st("sCalSt","ng","1つ以上入れてください");return}
   gas("setConfig",{cfg:{school_cals:JSON.stringify(a)}}).then(function(){C.cals=a;keep();st("sCalSt","ok","保存しました（ほかの端末にも反映されます）");pullCal()},function(e){st("sCalSt","ng","⚠ "+e.message)});
 });
+function myLink(){return location.origin+location.pathname+"#c="+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({g:gasUrl(),k:gasKey()})))))}
+$("sQr").addEventListener("click",function(){
+  if(!gasOn()){toast("先につないでください");return}
+  if(!$("qrBox").hidden){$("qrBox").hidden=true;return}
+  function draw(){var q=qrcode(0,"L");q.addData(myLink());q.make();$("qrImg").innerHTML=q.createSvgTag({cellSize:5,margin:0});$("qrBox").hidden=false}
+  if(window.qrcode)draw();else{var sc=document.createElement("script");sc.src="qrcode.js";sc.onload=draw;sc.onerror=function(){toast("QRコードを作れませんでした")};document.head.appendChild(sc)}
+});
+/* コード（学校ミニ専用のGAS）をコピー：合言葉を作って埋めこむ */
+var gsCode="";
+function loadGs(){if(gsCode)return Promise.resolve(gsCode);return fetch("gakko.gs",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){gsCode=t;return t})}
+function newKey(){var a=new Uint8Array(12);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return("0"+x.toString(36)).slice(-2)}).join("")}
+function keyForCode(){var k=$("sKey").value.trim()||gasKey()||lsGet(LS_PEND,"");if(!k)k=newKey();$("sKey").value=k;lsSet(LS_PEND,k);return k}
+function gsWithKey(){return gsCode.replace("'__KEY__'","'"+keyForCode().replace(/[^A-Za-z0-9_-]/g,"")+"'")}
+$("gsCopy").addEventListener("click",function(){
+  if(!gsCode){st("gsSt","","読みこみ中…");loadGs().then(function(){st("gsSt","","読みこめました。もう一度「コードをコピー」を押してください")},function(){st("gsSt","ng","読みこめませんでした（ネットを確認）")});return}
+  var t=gsWithKey();
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){st("gsSt","ok","コピーしました。②へ")},function(){st("gsSt","ng","コピーできませんでした。「ファイルで保存」を使ってください")});
+});
+$("gsDl").addEventListener("click",function(){
+  loadGs().then(function(){var b=new Blob([gsWithKey()],{type:"text/plain"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="gakko.gs.txt";document.body.appendChild(a);a.click();a.remove();
+    st("gsSt","ok","保存しました。ファイルを開いて全部コピー → ②へ")},function(){st("gsSt","ng","読みこめませんでした")});
+});
+$("sAiSave").addEventListener("click",function(){
+  var k=$("sAi").value.trim();if(needConn())return;if(!k){st("sAiSt","ng","鍵を貼ってください");return}
+  st("sAiSt","","保存しています…");
+  gas("setConfig",{cfg:{gemini_key:k}}).then(function(){$("sAi").value="";st("sAiSt","ok","保存しました");ping().catch(function(){})},function(e){st("sAiSt","ng","⚠ "+e.message)});
+});
 $("sLink").addEventListener("click",function(){
   if(!gasOn()){toast("先につないでください");return}
-  var l=location.origin+location.pathname+"#c="+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({g:gasUrl(),k:gasKey()})))));
+  var l=myLink();
   (navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(function(){toast("コピーしました")},function(){prompt("このリンクをコピーしてください",l)});
 });
 function ping(){return gas("ping",{},30000).then(function(j){
+  if(j.app!=="gakko")throw new Error("学校ミニ専用のしくみではありません（ニッチボードのURLかもしれません）。⚙ の手順で学校ミニ用を作ってください");
   if(j.cfg&&j.cfg.school_cals)C.cals=j.cfg.school_cals;
   var w=$("warn");
-  if((j.version||0)<GAS_VER){w.innerHTML="GASのコードが古いです。ニッチボードの ⚙ →「つなぐ」→「コードをコピー」→ GASに貼って保存 →「デプロイを管理」→ 鉛筆 →「新バージョン」→ デプロイ をしてください。";w.classList.add("show")}
-  else if(j.cfg&&!j.cfg.ai){w.textContent="AIの鍵（Gemini APIキー）が未設定です。写真・声の読みとりには、ニッチボードの ⚙ → AI で設定してください。";w.classList.add("show")}
+  if((j.version||0)<GAS_VER){w.innerHTML="学校ミニのしくみ（GAS）が古いです。⚙ →「コードをコピー」→ GASに貼って保存 →「デプロイを管理」→ 鉛筆 →「新バージョン」→ デプロイ をしてください。";w.classList.add("show")}
+  else if(j.cfg&&!j.cfg.ai){w.textContent="AIの鍵（Gemini APIキー）がまだです。写真・声・文字の読みとりを使うときは、⚙ →「AIの鍵」で設定してください。";w.classList.add("show")}
   else w.classList.remove("show");
   return j})}
 
