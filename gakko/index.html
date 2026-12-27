@@ -126,10 +126,10 @@
   #warn{display:none;background:#5c1e1e;color:#ffd0d0;border-radius:10px;padding:8px 10px;margin:0 10px 6px;font-size:.82em;line-height:1.5}
   #warn.show{display:block}
   /* 時計 */
-  #clock{display:flex;align-items:baseline;gap:10px;padding:8px 12px 2px;flex:none}
-  #clock .tm{font-size:2.6em;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:.02em}
+  #clock{display:flex;align-items:baseline;gap:8px;padding:8px 10px 2px;flex:none;min-width:0}
+  #clock .tm{font-size:clamp(1.9em,4.2vw,2.6em);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:.02em}
   #clock .dt{font-size:1em;font-weight:700;color:var(--sub);white-space:nowrap}
-  #clock .setb{margin-left:auto;align-self:center;border:0;background:var(--panel2);color:var(--sub);border-radius:10px;font-size:1.15em;padding:4px 9px;cursor:pointer}
+  #clock .setb{flex:none;margin-left:auto;align-self:center;border:0;background:var(--panel2);color:var(--sub);border-radius:10px;font-size:1.15em;padding:4px 9px;cursor:pointer}
   #clock .dt .w0{color:#ff7a7a}#clock .dt .w6{color:#6fb1ff}
 </style>
 </head>
@@ -137,7 +137,7 @@
 <div id="app">
   <section class="panel" id="cal">
     <div id="clock"><span class="tm" id="cTm"></span><span class="dt" id="cDt"></span><button class="setb" type="button" id="bSet" title="設定">⚙</button></div>
-    <div class="hd"><b>📅 予定</b><span id="chips"></span><span class="sync" id="sync"></span></div>
+    <div class="hd"><b>📅 予定</b><span class="sync" id="sync"></span></div>
     <div id="warn"></div>
     <div class="list" id="calList"></div>
   </section>
@@ -251,9 +251,7 @@ function ngSync(e){$("sync").textContent="⚠ "+(e&&e.message||"つながりま�
 function showSync(){if(!gasOn()){$("sync").textContent="未接続（⚙）";return}if(!lastOk)return;var d=new Date(lastOk);$("sync").textContent="更新 "+d.getHours()+":"+pad(d.getMinutes())}
 
 /* ---------- 予定 ---------- */
-function renderChips(){
-  $("chips").innerHTML=cals().map(function(c,i){return'<span class="chip on"><i style="background:'+COLORS[i]+'"></i>'+esc(c.label)+"</span>"}).join(" ");
-}
+function renderChips(){}
 
 function hm(t){var d=new Date(t);return d.getHours()+":"+pad(d.getMinutes())}
 function renderCal(){
@@ -274,7 +272,7 @@ function renderCal(){
     var past=!e.allDay&&e.end<now&&e.g!==0;
     var ck=e.g===0&&e.id?'<button type="button" class="ck" data-i="'+C.events.indexOf(e)+'">✓</button>':"";
     var stc=e.st==="done"?" done":e.st==="past"?" over":"";
-    h+='<div class="ev g'+e.g+(past?" past":"")+stc+'" style="--c:'+COLORS[e.g]+'">'+ck+'<div class="t">'+t+'</div><div class="n">'+esc(e.title)+(e.where?"<small>📍"+esc(e.where)+"</small>":"")+'</div>'+(e.st==="past"?'<span class="ov">⚠️確認まだ</span>':"")+'<span class="tag">'+esc((cl[e.g]||{}).label||"")+"</span></div>";
+    h+='<div class="ev g'+e.g+(past?" past":"")+stc+'" style="--c:'+COLORS[e.g]+'">'+ck+'<div class="t">'+t+'</div><div class="n">'+esc(e.title)+(e.where?"<small>📍"+esc(e.where)+"</small>":"")+'</div>'+(e.st==="past"?'<span class="ov">⚠️確認まだ</span>':"")+"</div>";
   });
   $("calList").innerHTML=h;
 }
