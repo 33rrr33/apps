@@ -42,6 +42,11 @@ def pref_matches(q):
     if m == "kanji": return [a for a, _ in PREFS if ch in a]
     if m == "yomi_has": return [a for a, y in PREFS if ch in y]
     if m == "yomi_start": return [a for a, y in PREFS if y.startswith(ch)]
+    if m == "yomi_end": return [a for a, y in PREFS if y.endswith(ch)]
+    if m == "yomi_nth":                       # n文字目（1始まり、マイナスは後ろから）が ch
+        n = q["n"]; return [a for a, y in PREFS if len(y) >= abs(n) and y[n - 1 if n > 0 else n] == ch]
+    if m == "yomi_both": return [a for a, y in PREFS if ch in y and q["ch2"] in y]
+    if m == "yomi_len": return [a for a, y in PREFS if len(y) == q["n"]]
     raise SystemExit("unknown pref mode " + m)
 
 
@@ -100,7 +105,11 @@ def cell_geom(q):
 
 def pref_cond(q):
     m, ch = q["mode"], q["ch"]
-    return {"kanji": f"「{ch}」が入る", "yomi_has": f"読みに「{ch}」が入る", "yomi_start": f"「{ch}」で始まる"}[m]
+    if m == "yomi_nth":
+        n = q["n"]; return f"{n}文字目が「{ch}」の" if n > 0 else ("最後が「%s」の" % ch if n == -1 else f"最後から{-n}番目が「{ch}」の")
+    if m == "yomi_both": return f"「{ch}」も「{q['ch2']}」もつく"
+    if m == "yomi_len": return f"ひらがな{q['n']}文字の"
+    return {"kanji": f"「{ch}」が入る", "yomi_has": f"読みに「{ch}」が入る", "yomi_start": f"「{ch}」で始まる", "yomi_end": f"最後が「{ch}」の"}[m]
 
 
 NOT_KEN = {"東京", "北海道", "京都", "大阪"}   # 都・道・府（それ以外は県）

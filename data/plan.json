@@ -463,18 +463,15 @@
    "odd": "烏"
   },
   {
-   "id": "q12",
-   "type": "find_num",
-   "target": 53,
-   "count": 3,
-   "rows": 10,
-   "cols": 6
-  },
-  {
-   "id": "p3",
+   "id": "w1",
    "type": "pref",
-   "mode": "yomi_start",
-   "ch": "お"
+   "mode": "yomi_nth",
+   "ch": "わ",
+   "hide": "沖縄",
+   "src": "週次12/27：小さいチャンネルで都道府県ひらがな型が9万〜26万回",
+   "n": -1,
+   "count": 4,
+   "cond": "最後が「わ」の県"
   },
   {
    "id": "q10b",
@@ -483,10 +480,34 @@
    "odd": "め"
   },
   {
-   "id": "p4",
+   "id": "w2",
    "type": "pref",
-   "mode": "yomi_start",
-   "ch": "と"
+   "mode": "yomi_nth",
+   "ch": "ま",
+   "hide": "島根",
+   "src": "週次12/27：小さいチャンネルで都道府県ひらがな型が9万〜26万回",
+   "n": 2,
+   "count": 5,
+   "cond": "2文字目が「ま」の県"
+  },
+  {
+   "id": "q12",
+   "type": "find_num",
+   "target": 53,
+   "count": 3,
+   "rows": 10,
+   "cols": 6
+  },
+  {
+   "id": "w3",
+   "type": "pref",
+   "mode": "yomi_nth",
+   "ch": "し",
+   "hide": "鹿児島",
+   "src": "週次12/27：小さいチャンネルで都道府県ひらがな型が9万〜26万回",
+   "n": 3,
+   "count": 4,
+   "cond": "3文字目が「し」の県"
   },
   {
    "id": "q11",
@@ -495,10 +516,15 @@
    "odd": "干"
   },
   {
-   "id": "p5",
+   "id": "w4",
    "type": "pref",
-   "mode": "kanji",
-   "ch": "島"
+   "mode": "yomi_nth",
+   "ch": "た",
+   "hide": "大分",
+   "src": "週次12/27：小さいチャンネルで都道府県ひらがな型が9万〜26万回",
+   "n": -1,
+   "count": 4,
+   "cond": "最後が「た」の県"
   },
   {
    "id": "q13",
@@ -507,10 +533,34 @@
    "odd": "入"
   },
   {
-   "id": "p6",
+   "id": "w5",
    "type": "pref",
-   "mode": "yomi_start",
-   "ch": "し"
+   "mode": "yomi_both",
+   "ch": "か",
+   "hide": "静岡",
+   "src": "週次12/27：小さいチャンネルで都道府県ひらがな型が9万〜26万回",
+   "ch2": "お",
+   "count": 4,
+   "cond": "「か」も「お」もつく都道府県"
+  },
+  {
+   "id": "q17",
+   "type": "find_num",
+   "target": 96,
+   "count": 3,
+   "rows": 10,
+   "cols": 6
+  },
+  {
+   "id": "w6",
+   "type": "pref",
+   "mode": "yomi_nth",
+   "ch": "が",
+   "hide": "滋賀",
+   "src": "週次12/27：小さいチャンネルで都道府県ひらがな型が9万〜26万回",
+   "n": 2,
+   "count": 5,
+   "cond": "2文字目が「が」の県"
   },
   {
    "id": "q14",
@@ -519,10 +569,10 @@
    "odd": "牛"
   },
   {
-   "id": "p7",
+   "id": "p3",
    "type": "pref",
-   "mode": "kanji",
-   "ch": "岡"
+   "mode": "yomi_start",
+   "ch": "お"
   },
   {
    "id": "q15",
@@ -531,10 +581,189 @@
    "odd": "れ"
   },
   {
+   "id": "p4",
+   "type": "pref",
+   "mode": "yomi_start",
+   "ch": "と"
+  },
+  {
+   "id": "q20",
+   "type": "find_num",
+   "target": 18,
+   "count": 3,
+   "rows": 10,
+   "cols": 6
+  },
+  {
+   "id": "p5",
+   "type": "pref",
+   "mode": "kanji",
+   "ch": "島"
+  },
+  {
+   "id": "q16",
+   "type": "odd_char",
+   "base": "王",
+   "odd": "玉",
+   "rows": 9,
+   "cols": 8
+  },
+  {
+   "id": "p6",
+   "type": "pref",
+   "mode": "yomi_start",
+   "ch": "し"
+  },
+  {
+   "id": "q18",
+   "type": "odd_char",
+   "base": "刀",
+   "odd": "力",
+   "rows": 9,
+   "cols": 8
+  },
+  {
+   "id": "p7",
+   "type": "pref",
+   "mode": "kanji",
+   "ch": "岡"
+  },
+  {
+   "id": "q23",
+   "type": "find_num",
+   "target": 81,
+   "count": 3,
+   "rows": 10,
+   "cols": 6
+  },
+  {
    "id": "p8",
    "type": "pref",
    "mode": "yomi_start",
    "ch": "か"
+  },
+  {
+   "id": "q19",
+   "type": "odd_char",
+   "base": "ね",
+   "odd": "れ",
+   "rows": 9,
+   "cols": 8
+  },
+  {
+   "id": "w7",
+   "type": "pref",
+   "mode": "yomi_nth",
+   "ch": "や",
+   "hide": "宮城",
+   "src": "週次12/27：小さいチャンネルで都道府県ひらがな型が9万〜26万回",
+   "n": -2,
+   "count": 4,
+   "cond": "最後から2番目が「や」の県"
+  },
+  {
+   "id": "q21",
+   "type": "odd_char",
+   "base": "輸",
+   "odd": "輪",
+   "rows": 9,
+   "cols": 8
+  },
+  {
+   "id": "w8",
+   "type": "pref",
+   "mode": "yomi_nth",
+   "ch": "き",
+   "hide": "茨城",
+   "src": "週次12/27：小さいチャンネルで都道府県ひらがな型が9万〜26万回",
+   "n": -1,
+   "count": 3,
+   "cond": "最後が「き」の県"
+  },
+  {
+   "id": "q25",
+   "type": "find_num",
+   "target": 58,
+   "count": 3,
+   "rows": 10,
+   "cols": 6
+  },
+  {
+   "id": "w9",
+   "type": "pref",
+   "mode": "yomi_both",
+   "ch": "く",
+   "hide": "福島",
+   "src": "週次12/27：小さいチャンネルで都道府県ひらがな型が9万〜26万回",
+   "ch2": "ま",
+   "count": 3,
+   "cond": "「く」も「ま」もつく県"
+  },
+  {
+   "id": "q22",
+   "type": "odd_char",
+   "base": "侍",
+   "odd": "待",
+   "rows": 9,
+   "cols": 8
+  },
+  {
+   "id": "w10",
+   "type": "pref",
+   "mode": "yomi_nth",
+   "ch": "お",
+   "hide": "青森",
+   "src": "週次12/27：小さいチャンネルで都道府県ひらがな型が9万〜26万回",
+   "n": 2,
+   "count": 3,
+   "cond": "2文字目が「お」の都道府県"
+  },
+  {
+   "id": "q24",
+   "type": "odd_char",
+   "base": "ク",
+   "odd": "タ",
+   "rows": 9,
+   "cols": 8
+  },
+  {
+   "id": "w11",
+   "type": "pref",
+   "mode": "yomi_nth",
+   "ch": "ち",
+   "hide": "山口",
+   "src": "週次12/27：小さいチャンネルで都道府県ひらがな型が9万〜26万回",
+   "n": -1,
+   "count": 3,
+   "cond": "最後が「ち」の県"
+  },
+  {
+   "id": "q27",
+   "type": "find_num",
+   "target": 27,
+   "count": 3,
+   "rows": 10,
+   "cols": 6
+  },
+  {
+   "id": "w12",
+   "type": "pref",
+   "mode": "yomi_nth",
+   "ch": "い",
+   "hide": "新潟",
+   "src": "週次12/27：小さいチャンネルで都道府県ひらがな型が9万〜26万回",
+   "n": 2,
+   "count": 3,
+   "cond": "2文字目が「い」の県"
+  },
+  {
+   "id": "q26",
+   "type": "odd_char",
+   "base": "崇",
+   "odd": "祟",
+   "rows": 9,
+   "cols": 8
   }
- ]
+ ],
+ "rotation_note": "2026-12-27 週次：都道府県が自分でも最強（1,613回）＋競合でもHIT → 都道府県を1日おきに（他の型と交互）。同じ型は2日続けない"
 }
