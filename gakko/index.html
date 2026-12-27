@@ -34,7 +34,7 @@
   #ttBox>.tt{flex:none}
   .tt{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;font-size:.8em}
   .tt th,.tt td{text-align:center;padding:3px 1px;border-radius:8px;line-height:1.2;overflow:hidden}
-  .tt td.s,.tt td.e{white-space:nowrap;font-size:1.2em;padding:6px 1px}
+  .tt td.s,.tt td.e{white-space:nowrap;font-size:1.6em;padding:5px 1px;letter-spacing:-.02em}
   .tt thead th{color:var(--sub);font-weight:700;font-size:.92em}
   .tt thead th small{display:block;font-weight:400;color:var(--faint);font-size:.85em}
   .tt tbody th{color:var(--faint);font-weight:700}
@@ -341,7 +341,7 @@ function subj(x){if(x==null)return"";x=String(x).replace(/[（(].*$/,"").trim();
 /* 教科名は1行。入りきらないときだけ文字を小さくする */
 function fitTT(){
   var tds=document.querySelectorAll(".tt td.s");
-  for(var i=0;i<tds.length;i++){var td=tds[i];td.style.fontSize="";var f=1.2;
+  for(var i=0;i<tds.length;i++){var td=tds[i];td.style.fontSize="";var f=1.6;
     while(td.scrollWidth>td.clientWidth+1&&f>.55){f-=.05;td.style.fontSize=f.toFixed(2)+"em"}}
 }
 addEventListener("resize",function(){clearTimeout(window._ft);window._ft=setTimeout(fitTT,150)});
