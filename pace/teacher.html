@@ -137,7 +137,10 @@
       return { grade, lap, worst, timeOK, allDone, target };
     };
     const gradeOf = (r, cfg) => { const j = judge(r, cfg); return j ? j.grade : null; };
-    const GRADE_TW = { A: 'bg-sky-600 text-white', B: 'bg-amber-400 text-slate-900', C: 'bg-slate-500 text-white' };
+    // 評価の色（先生用だけ）：A 緑・B 黄・C 赤。うすめの色に黒い文字
+    const GRADE_TW = { A: 'bg-green-300 text-black', B: 'bg-yellow-300 text-black', C: 'bg-red-300 text-black' };
+    const GRADE_CARD = { A: 'bg-green-200 text-black', B: 'bg-yellow-200 text-black', C: 'bg-red-200 text-black' };
+    const clockLabel = (ms) => { const d = new Date(ms); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
     const GradeBadge = ({ g, big }) => g ? <span className={`inline-flex items-center justify-center font-black rounded-lg ${GRADE_TW[g]} ${big ? 'w-16 h-16 text-4xl rounded-2xl' : 'w-6 h-6 text-xs'}`}>{g}</span> : null;
 
     // ---- 持久走表（折れ線） ----
@@ -202,16 +205,16 @@
           <React.Fragment>
             <div className="flex items-baseline justify-between">
               <span className="font-mono font-black text-3xl leading-none">{formatTime(el)}</span>
-              <span className="font-mono font-black text-2xl leading-none">{n}<small className="text-xs text-slate-400">/{t.length}周</small></span>
+              <span className="font-mono font-black text-2xl leading-none">{n}<small className={`text-xs ${grade ? 'text-black' : 'text-slate-400'}`}>/{t.length}周</small></span>
             </div>
-            <div className={`h-5 mt-1 text-sm leading-5 font-black ${n ? bankOf(-bank).color : ''}`}>{n ? bankOf(-bank).text : ''}</div>
+            <div className={`h-5 mt-1 text-sm leading-5 font-black ${!n ? '' : grade ? 'text-black' : bankOf(-bank).color}`}>{n ? bankOf(-bank).text : ''}</div>
           </React.Fragment>
         );
       }
       const waiting = e.state === 'info' || e.state === 'ready', done = e.state === 'goal' || e.state === 'saved';
       return (
         <div className="relative">
-        <button onClick={onOpen} className={`w-full h-full flex flex-col text-left rounded-xl px-2.5 py-1.5 ${waiting ? 'bg-slate-300 text-slate-500' : done ? 'bg-indigo-100' : 'bg-white'} ${quiet ? 'opacity-40' : ''} active:scale-[0.98]`}>
+        <button onClick={onOpen} className={`w-full h-full flex flex-col text-left rounded-xl px-2.5 py-1.5 ${grade ? GRADE_CARD[grade] : waiting ? 'bg-slate-300 text-slate-500' : done ? 'bg-indigo-100' : 'bg-white'} ${quiet && !done ? 'opacity-40' : ''} active:scale-[0.98]`}>
           <div className="w-full flex items-center gap-1.5 h-8 pr-6 whitespace-nowrap">
             <span className="font-mono font-black text-2xl leading-none">{e.si.number}<small className="text-xs">番</small></span>
             {dup && <span className="text-[10px] font-black text-rose-600">番号かぶり</span>}
@@ -371,8 +374,8 @@
       // 走っている子がいる間、時計を進める
       const anyRunning = Object.values(liveMap).some(e => e.state === 'run');
       useEffect(() => {
-        if (!anyRunning) return;
-        const id = setInterval(() => setNow(Date.now()), 500);
+        setNow(Date.now());
+        const id = setInterval(() => setNow(Date.now()), anyRunning ? 500 : 5000);
         return () => clearInterval(id);
       }, [anyRunning]);
 
@@ -514,15 +517,15 @@
           <header className="bg-slate-900 text-white sticky top-0 z-40 shadow-xl">
             <div className="max-w-6xl mx-auto h-16 px-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <button onClick={() => { setPickMin(curMin); setChosen(false); }} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">← もどる</button>
+                <button onClick={() => { setPickMin(curMin); setChosen(false); }} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">← もどる</button>
                 <h1 className="text-xl font-black whitespace-nowrap">{modeName(curMode, curMin)}</h1>
               </div>
-              <div className="flex gap-2">
-                {room && <span className={`self-center text-xs font-black px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700 text-slate-300'}`}>{live === 'on' ? `● 受付中（${connCount}台）` : '○ 準備中…'}</span>}
-                <button onClick={() => { beep(); openRoom(); }} className="bg-indigo-600 px-6 py-2 rounded-full font-black active:scale-95">受付QRを出す</button>
-                {room && <button onClick={() => setConfirmNewRoom(true)} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">受付リセット</button>}
-                <button onClick={() => setShowAbc(true)} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">ABC基準</button>
-                <button onClick={onLock} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95" title="画面にカギをかける">🔒</button>
+              <div className="flex gap-1.5 lg:gap-2">
+                {room && <span className={`self-center text-xs font-black whitespace-nowrap px-2 lg:px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700 text-slate-300'}`}>{live === 'on' ? `● 受付中（${connCount}台）` : '○ 準備中…'}</span>}
+                <button onClick={() => { beep(); openRoom(); }} className="bg-indigo-600 px-4 lg:px-6 py-2 rounded-full font-black whitespace-nowrap active:scale-95">受付QRを出す</button>
+                {room && <button onClick={() => setConfirmNewRoom(true)} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">受付リセット</button>}
+                <button onClick={() => setShowAbc(true)} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">ABC基準</button>
+                <button onClick={onLock} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95" title="画面にカギをかける">🔒</button>
               </div>
             </div>
           </header>
@@ -546,6 +549,7 @@
                 <div className="bg-slate-900 rounded-3xl p-3 space-y-3">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-white">
                     <span className="font-black text-lg whitespace-nowrap">{cls ? cls.replace('-', '年') + '組' : 'リアルタイム'}</span>
+                    <span className="font-black text-base whitespace-nowrap">{clockLabel(now)}</span>
                     {liveClasses.length > 1 && liveClasses.map(c => (
                       <button key={c} onClick={() => setBoardClass(c)} className={`px-3 py-1 rounded-full text-xs font-black ${c === cls ? 'bg-indigo-500 text-white' : 'bg-slate-700 text-slate-300'}`}>{c}</button>
                     ))}
