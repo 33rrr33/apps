@@ -46,7 +46,7 @@
   .tt td.off{background:transparent;color:var(--faint);font-weight:400;font-size:.85em;vertical-align:middle}
   .tt td.bl{background:transparent;color:var(--sub);font-weight:400;font-size:.82em}
   .ttNote{color:var(--faint);font-size:.75em;padding:2px 4px}
-  .chip{border:0;border-radius:999px;padding:3px 10px;font-size:.82em;font-weight:700;background:var(--panel2);color:var(--sub);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+  .chip{border:0;border-radius:999px;padding:3px 10px;font-size:.82em;font-weight:700;background:var(--panel2);color:var(--sub);display:inline-flex;align-items:center;gap:5px}
   .chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
   .chip.on{color:var(--ink);background:#323842}
   .chip.off{opacity:.45;text-decoration:line-through}
@@ -262,8 +262,7 @@ function gas(action,data,ms){
 var C={v:0,tasks:[],events:[],cals:null,at:0};
 try{var c0=JSON.parse(lsGet(LS_CACHE,"null"));if(c0)C=Object.assign(C,c0)}catch(e){}
 function keep(){lsSet(LS_CACHE,JSON.stringify(C))}
-var hide={};try{hide=JSON.parse(lsGet(LS_HIDE,"{}"))||{}}catch(e){}
-delete hide[0];
+var hide={};lsSet(LS_HIDE,"{}"); // 切り替えはやめて、いつも全部出す
 function cals(){return C.cals||[{name:"八幡小",label:"八幡小"},{name:"候補",label:"候補"},{name:"RK",label:"R"}]}
 function applyState(j){
   if(!j||j.unchanged)return;
@@ -287,9 +286,9 @@ function showSync(){if(!gasOn()){$("sync").textContent="未接続（⚙）";retu
 
 /* ---------- 予定 ---------- */
 function renderChips(){
-  $("chips").innerHTML=cals().map(function(c,i){return'<button class="chip '+(hide[i]?"off":"on")+'" type="button" data-g="'+i+'"><i style="background:'+COLORS[i]+'"></i>'+esc(c.label)+"</button>"}).join(" ");
+  $("chips").innerHTML=cals().map(function(c,i){return'<span class="chip on"><i style="background:'+COLORS[i]+'"></i>'+esc(c.label)+"</span>"}).join(" ");
 }
-$("chips").addEventListener("click",function(e){var b=e.target.closest("[data-g]");if(!b)return;var i=b.dataset.g;if(i==="0"){toast("八幡小の予定はいつも出しています");return}if(hide[i])delete hide[i];else hide[i]=1;lsSet(LS_HIDE,JSON.stringify(hide));renderChips();renderCal()});
+
 function hm(t){var d=new Date(t);return d.getHours()+":"+pad(d.getMinutes())}
 function renderCal(){
   renderChips();
