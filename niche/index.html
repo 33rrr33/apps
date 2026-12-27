@@ -451,7 +451,10 @@
     <h3>① Googleとつなぐ（カレンダー・LINE・AI・家電の中継役）</h3>
     <p class="note">あなたのGoogleアカウントの中に、小さなプログラムを置きます（無料）。LINEやエアコンのやりとりはここを通ります。</p>
     <ol class="guide">
-      <li><button class="btn" type="button" id="copyGs">📋 コードをコピー</button> <span class="st" id="copySt"></span></li>
+      <li><button class="btn" type="button" id="copyGs">📋 コードをコピー</button> <button class="btn sub" type="button" id="dlGs">💾 ファイルで保存</button> <span class="st" id="copySt"></span>
+        <p class="note" id="otherDev" style="color:var(--accent)">※ Macなど<b>ほかの端末ですでにつないでいる</b>ときは、ここでコピーしないでください（合言葉が変わってしまいます）。その端末の ⚙ →「Windows・iPhone」→「リンクをコピー」で出るリンクを、この端末で開くとつながります。</p>
+        <div id="gsBox" hidden><p class="note">自動でコピーできなかったので、下の枠をクリック → <b>Ctrl+A</b>（Macは⌘+A）→ <b>Ctrl+C</b>（⌘+C）でコピーしてください。</p>
+        <textarea id="gsText" readonly style="width:100%;height:7em;font-size:.75em;font-family:monospace;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:.5em"></textarea></div></li>
       <li><a class="link" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> で新しいプロジェクトを作り、中身を全部消して貼り付け、💾保存。</li>
       <li>右上「デプロイ」→「新しいデプロイ」→ ⚙「ウェブアプリ」。<br>次のユーザーとして実行：<b>自分</b>　アクセスできるユーザー：<b>全員</b> →「デプロイ」。<br>
         「アクセスを承認」→ 自分のアカウント →「詳細」→「（安全ではないページ）に移動」→「許可」。</li>
@@ -1326,7 +1329,7 @@ function fillSet(){
   $("cSolar").value=c.solar_url||S.solar||"";$("cStar").value=S.calStar;
   if(gasOn())st("gasSt","ok","つながっています");
 }
-function openSet(){fillSet();$("set").classList.add("on");checkNight(new Date());if(gasOn())gas("ping").then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));fillSet();
+function openSet(){fillSet();$("otherDev").hidden=gasOn();loadGs().catch(function(){});$("set").classList.add("on");checkNight(new Date());if(gasOn())gas("ping").then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));fillSet();
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
 var GAS_VER=11;
 function closeSet(){$("set").classList.remove("on");lastDay="";tick();renderAll()}
@@ -1381,14 +1384,27 @@ $("devName").addEventListener("change",function(){S.devName=$("devName").value.t
 $("alarmSound").addEventListener("change",function(){S.alarmSound=$("alarmSound").checked;save()});
 
 function copyText(t){
+  // まず昔ながらの方法（クリックの直後なら、どのブラウザでもだいたい通る）→ だめなら新しい方法
+  var ok=false;
+  try{var a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.position="fixed";a.style.top="-1000px";document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);ok=document.execCommand("copy");a.remove()}catch(e){ok=false}
+  if(ok)return Promise.resolve();
   if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
-  var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();return Promise.resolve();
+  return Promise.reject(new Error("copy"));
 }
+// GASのコードは先に読んでおく（ボタンを押した瞬間にコピーできるように）
+var gsCode=null;
+function loadGs(){if(gsCode)return Promise.resolve(gsCode);return fetch("niche-renkei.gs",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){gsCode=t;return t})}
+function gsWithKey(){return gsCode.replace("__KEY__",gasKey())}
+function showGsBox(){$("gsBox").hidden=false;$("gsText").value=gsWithKey();$("gsText").focus();$("gsText").select()}
+$("gsText").addEventListener("focus",function(){this.select()});
 $("copyGs").addEventListener("click",function(){
-  st("copySt","wait","読み込み中…");
-  fetch("niche-renkei.gs",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
-    return copyText(t.replace("__KEY__",gasKey()));
-  }).then(function(){st("copySt","ok","コピーしました。script.google.com に貼り付けてください")},function(){st("copySt","err","コピーできませんでした")});
+  if(!gsCode){st("copySt","wait","読み込み中…");loadGs().then(function(){st("copySt","wait","読みこめました。もう一度「コードをコピー」を押してください")},function(){st("copySt","err","コードを読みこめませんでした（ネット接続を確認）")});return}
+  copyText(gsWithKey()).then(function(){$("gsBox").hidden=true;st("copySt","ok","コピーしました。script.google.com に貼り付けてください")},
+    function(){st("copySt","err","自動でコピーできませんでした");showGsBox()});
+});
+$("dlGs").addEventListener("click",function(){
+  loadGs().then(function(){var b=new Blob([gsWithKey()],{type:"text/plain"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="niche-renkei.gs.txt";document.body.appendChild(a);a.click();a.remove();
+    st("copySt","ok","保存しました。ファイルを開いて全部コピー → script.google.com に貼り付け")},function(){st("copySt","err","コードを読みこめませんでした")});
 });
 $("gasSave").addEventListener("click",function(){
   var raw=$("gasUrl").value.replace(/[\s\u3000]+/g,"");
