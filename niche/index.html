@@ -916,15 +916,15 @@ function isTask(e){return /タスク|task/i.test(e.cal||"")}
 function calBadge(e){return'<span class="cb'+(isStar(e)?" star":"")+'"><i style="background:'+esc(e.color||"#888")+'"></i>'+esc(calLabel(e.cal))+"</span>"}
 var LS_EVDONE="niche_evdone_v1",evDone={};try{evDone=JSON.parse(lsGet(LS_EVDONE,"{}"))||{}}catch(e){}
 function evKey(e){return(e.cal||"")+"|"+e.start+"|"+e.title}
-function eck(e){return'<button type="button" class="eck" data-ek="'+esc(evKey(e))+'" title="おわったらチェック">✓</button>'}
+// チェック欄は八幡小の予定（学校ミニ）だけ。ニッチボードの予定には付けない
+function eck(e){return""}
 function saveEvDone(){var lim=Date.now()-14*864e5;for(var k in evDone)if(evDone[k]<lim)delete evDone[k];lsSet(LS_EVDONE,JSON.stringify(evDone))}
 function renderCal(){
   var box=$("evs");
   if(!gasOn()){box.innerHTML='<div class="muted" style="line-height:1.7;font-size:1.05em">Googleカレンダーの予定をここに大きく出せます。<br>⚙ 設定 →「つなぐ」の①をしてください。</div>';$("nextEv").textContent="";$("calLegend").innerHTML="";return}
   // このボードには RK（夫婦2人）の予定だけを出す
   var evs=(S.calStar||"").trim()?calEvents.filter(isStar):calEvents;
-  var nDone=evs.filter(function(e){return evDone[evKey(e)]}).length;
-  evs=evs.filter(function(e){return!evDone[evKey(e)]});
+  var nDone=0;
   var now=Date.now(),today=ymd(new Date()),tmr=ymd(new Date(now+864e5)),next=null;
   // カレンダーの見分け（いま出ているもの）
   var seenCal={},leg=[];evs.forEach(function(e){if(!seenCal[e.cal]){seenCal[e.cal]=1;leg.push(e)}});
@@ -1398,7 +1398,7 @@ function openSet(){fillSet();$("otherDev").hidden=gasOn();loadGs().catch(functio
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
 var GAS_VER=13;
 // 新しい版が公開されたら、自分で読みこみ直す（Surface・iPadをつけっぱなしでも最新に）
-var BUILD="2026-12-27h";
+var BUILD="2026-12-27i";
 function checkUpdate(){
   if(location.protocol==="file:")return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
