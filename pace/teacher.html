@@ -163,7 +163,7 @@
       };
       const esc = (t) => String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       const col = (i) => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
-      const STY = { '': 0, h: 1, A: 2, B: 3, C: 4 }; // h = 見出し / A 緑・B 黄・C 赤
+      const STY = { '': 0, h: 1, A: 2, B: 3, C: 4 }; // h = 見出し / A 緑・B 青・C 赤
       // sheets: [{ name, rows, widths, hidden }]　マスは 値 か { v, s }
       const write = (sheets) => {
         const ss = [], idx = new Map();
@@ -181,7 +181,7 @@
           ['_rels/.rels', `${xml}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
           ['xl/workbook.xml', `${xml}<workbook ${M} xmlns:r="${R}"><sheets>${sheets.map((s, i) => `<sheet name="${esc(s.name)}" sheetId="${i + 1}"${s.hidden ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
           ['xl/_rels/workbook.xml.rels', `${xml}<Relationships xmlns="${ns}package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rId${sheets.length + 2}" Type="${R}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`],
-          ['xl/styles.xml', `${xml}<styleSheet ${M}><fonts count="2"><font><sz val="12"/><name val="Yu Gothic"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Yu Gothic"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['1E293B', 'BBF7D0', 'FEF08A', 'FECACA'].map(fill).join('')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">${xf(0, 0)}${xf(2, 1)}${xf(3, 0)}${xf(4, 0)}${xf(5, 0)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+          ['xl/styles.xml', `${xml}<styleSheet ${M}><fonts count="2"><font><sz val="12"/><name val="Yu Gothic"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Yu Gothic"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['1E293B', 'BBF7D0', 'BFDBFE', 'FECACA'].map(fill).join('')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">${xf(0, 0)}${xf(2, 1)}${xf(3, 0)}${xf(4, 0)}${xf(5, 0)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
           ...body.map((b, i) => [`xl/worksheets/sheet${i + 1}.xml`, b]),
           ['xl/sharedStrings.xml', `${xml}<sst ${M} count="${ss.length}" uniqueCount="${ss.length}">${ss.map(t => `<si><t xml:space="preserve">${esc(t)}</t></si>`).join('')}</sst>`]
         ]);
@@ -233,13 +233,14 @@
     const pastGrade = (r, cfg) => (isTT(r.event) ? (r.goal ? (r.totalTime <= r.goal ? 'A' : 'B') : null) : gradeOf(r, cfg));
     // 総合評価（過去回の表とExcel）：ペース走だけで決める（m走は使わない）。一番良い回の評価。ペース走の記録がなければ出さない
     const totalGrade = (recs, cfg) => recs.filter(r => !isTT(r.event)).map(r => gradeOf(r, cfg)).filter(Boolean).sort()[0] || null;
-    // 評価の色（先生用だけ）：A 緑・B 黄・C 赤。うすめの色に黒い文字
-    const GRADE_TW = { A: 'bg-green-300 text-black', B: 'bg-yellow-300 text-black', C: 'bg-red-300 text-black' };
-    const GRADE_CARD = { A: 'bg-green-200 text-black', B: 'bg-yellow-200 text-black', C: 'bg-red-200 text-black' };
+    // 評価の色（先生用だけ）：A 緑・B 青・C 赤。うすめの色に黒い文字
+    const GRADE_TW = { A: 'bg-green-300 text-black', B: 'bg-blue-300 text-black', C: 'bg-red-300 text-black' };
+    const GRADE_CARD = { A: 'bg-green-200 text-black', B: 'bg-blue-200 text-black', C: 'bg-red-200 text-black' };
     const clockLabel = (ms) => { const d = new Date(ms); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
     const GradeBadge = ({ g, big }) => g ? <span className={`inline-flex items-center justify-center font-black rounded-lg ${GRADE_TW[g]} ${big ? 'w-16 h-16 text-4xl rounded-2xl' : 'w-6 h-6 text-xs'}`}>{g}</span> : null;
 
     // ---- 持久走表（折れ線） ----
+    const zureOf = (diff, a, b) => { const d = Math.abs(diff); return d <= a ? { hex: '#16a34a', tw: 'bg-green-200' } : d <= b ? { hex: '#2563eb', tw: 'bg-blue-200' } : { hex: '#ef4444', tw: 'bg-red-200' }; };
     const LineChart = ({ r, height = 280, bandA = 5, bandB = 10 }) => {
       const width = 900, padX = 50, padY = 34, count = r.lapTargets.length;
       const vals = [...r.lapTargets.map(t => Number(t) + bandB), ...r.lapTargets.map(t => Number(t) - bandB), ...r.laps.filter(Boolean).map(l => l.lapTime)].map(Number);
@@ -255,7 +256,7 @@
               <text x={padX - 8} y={Y(v) + 4} textAnchor="end" fontSize="12" fill="#94a3b8" fontWeight="700">{Math.round(v)}秒</text></g>
           ))}
           {/* 蛍光ペンの帯：予定の ±B秒と ±A秒 */}
-          {[[bandB, 'rgba(250,204,21,0.35)'], [bandA, 'rgba(74,222,128,0.45)']].map(([w, col]) => {
+          {[[bandB, 'rgba(96,165,250,0.35)'], [bandA, 'rgba(74,222,128,0.45)']].map(([w, col]) => {
             const xs = count <= 1 ? [padX, width - padX] : r.lapTargets.map((_, i) => X(i));
             const ts = count <= 1 ? [r.lapTargets[0], r.lapTargets[0]] : r.lapTargets;
             const up = xs.map((x, i) => `${x},${Y(Number(ts[i]) + w)}`);
@@ -267,8 +268,8 @@
           {done.length > 1 && <polyline points={done.join(' ')} fill="none" stroke="#0f172a" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />}
           {r.laps.map((l, i) => l && (
             <g key={'l' + i}>
-              <circle cx={X(i)} cy={Y(l.lapTime)} r="9" fill={l.diff <= 0 ? '#10b981' : '#e11d48'} stroke="#fff" strokeWidth="2" />
-              <text x={X(i)} y={Y(l.lapTime) - 14} textAnchor="middle" fontSize="15" fontWeight="900" fill={l.diff <= 0 ? '#059669' : '#e11d48'}>{l.lapTime}</text>
+              <circle cx={X(i)} cy={Y(l.lapTime)} r="9" fill={zureOf(l.diff, bandA, bandB).hex} stroke="#fff" strokeWidth="2" />
+              <text x={X(i)} y={Y(l.lapTime) - 14} textAnchor="middle" fontSize="15" fontWeight="900" fill="#0f172a">{l.lapTime}</text>
             </g>
           ))}
           {r.lapTargets.map((_, i) => <text key={'x' + i} x={X(i)} y={height - 8} textAnchor="middle" fontSize="12" fill="#94a3b8" fontWeight="700">{i + 1}周</text>)}
@@ -813,7 +814,7 @@
                     </div>
                     <div className="text-center">
                       <div className="text-[10px] font-black text-slate-400">合計の差</div>
-                      <div className={`font-black text-lg ${bankOf(detail.totalTime - detail.baseTotalSec).color}`}>{bankOf(detail.totalTime - detail.baseTotalSec).text}</div>
+                      <div className={`font-black text-lg whitespace-nowrap ${bankOf(detail.totalTime - detail.baseTotalSec).color}`}>{bankOf(detail.totalTime - detail.baseTotalSec).text}</div>
                     </div>
                     {(() => { const j = judge(detail, abc); return j && (
                       <div className="text-xs font-black text-slate-500 leading-relaxed text-right">
@@ -837,9 +838,7 @@
                       <span className="text-orange-600">- - 予定（目標）</span>
                       <span className="text-slate-900">━ 記録</span>
                       <span className="px-1.5 rounded text-green-800" style={{ background: 'rgba(74,222,128,0.6)' }}>±{bandsOf(detail, abc).lapA}秒＝A</span>
-                      <span className="px-1.5 rounded text-yellow-800" style={{ background: 'rgba(250,204,21,0.5)' }}>±{bandsOf(detail, abc).lapB}秒＝B</span>
-                      <span className="text-emerald-600">● 予定よりはやい</span>
-                      <span className="text-rose-600">● 予定よりおそい</span>
+                      <span className="px-1.5 rounded text-blue-800" style={{ background: 'rgba(96,165,250,0.5)' }}>±{bandsOf(detail, abc).lapB}秒＝B</span>
                     </div>
                   </div>
                   <LineChart r={detail} bandA={bandsOf(detail, abc).lapA} bandB={bandsOf(detail, abc).lapB} />
@@ -853,7 +852,7 @@
                       <tr><td className="border border-slate-200 bg-slate-50 text-left px-2 text-xs font-black text-slate-500">○ 予定（1周の目標・秒）</td>{detail.lapTargets.map((t, i) => <td key={i} className="border border-slate-200 py-1.5 bg-orange-50 text-orange-700">{t}</td>)}</tr>
                       <tr><td className="border border-slate-200 bg-slate-50 text-left px-2 text-xs font-black text-slate-500">☆ タイム表示</td>{detail.laps.map((l, i) => <td key={i} className="border border-slate-200 py-1.5 text-sm text-slate-500">{l ? formatTime(l.accumulatedTime) : ''}</td>)}</tr>
                       <tr><td className="border border-slate-200 bg-slate-50 text-left px-2 text-xs font-black text-slate-500">□ 1周のタイム（秒）</td>{detail.laps.map((l, i) => <td key={i} className="border border-slate-200 py-1.5 text-xl font-black">{l ? l.lapTime : ''}</td>)}</tr>
-                      <tr><td className="border border-slate-200 bg-slate-50 text-left px-2 text-xs font-black text-slate-500">目標タイムとの差</td>{detail.laps.map((l, i) => <td key={i} className="border border-slate-200 py-1.5">{l ? <span className={`px-1.5 py-0.5 rounded-full text-xs font-black whitespace-nowrap ${bankOf(l.diff).tw}`}>{bankOf(l.diff).text}</span> : ''}</td>)}</tr>
+                      <tr><td className="border border-slate-200 bg-slate-50 text-left px-2 text-xs font-black text-slate-500">目標タイムとの差</td>{detail.laps.map((l, i) => <td key={i} className="border border-slate-200 py-1.5">{l ? <span className={`px-1.5 py-0.5 rounded-full text-xs font-black whitespace-nowrap text-black ${zureOf(l.diff, bandsOf(detail, abc).lapA, bandsOf(detail, abc).lapB).tw}`}>{bankOf(l.diff).text}</span> : ''}</td>)}</tr>
                     </tbody>
                   </table>
                 </div>
@@ -1109,7 +1108,7 @@
                 {room && <button onClick={() => setConfirmNewRoom(true)} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">受付リセット</button>}
                 {isTT(curMode)
                   ? curGoal && <span className="self-center px-2 text-lg font-black whitespace-nowrap text-green-300">目標 {formatTime(curGoal)}</span>
-                  : <span className="self-center px-2 text-lg font-black whitespace-nowrap text-green-300">A ±{abc.lapA}秒　<span className="text-yellow-300">B ±{abc.lapB}秒</span></span>}
+                  : <span className="self-center px-2 text-lg font-black whitespace-nowrap text-green-300">A ±{abc.lapA}秒　<span className="text-blue-300">B ±{abc.lapB}秒</span></span>}
                 <button onClick={onLock} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95" title="画面にカギをかける">🔒</button>
               </div>
             </div>
