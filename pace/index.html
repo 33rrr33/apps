@@ -119,6 +119,8 @@
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
       return true;
     })();
+    // もう開いているページに受付のリンクを貼ったとき（# の後ろだけ変わると、ページが読み直されない）
+    window.addEventListener('hashchange', () => { if (parseJoin(location.hash)) location.reload(); });
     const toPayload = (r) => ({
       v: 2, uid: r.uid, date: r.date, round: r.round, e: eventOf(r), T: r.totalTime, s: r.setSec != null ? r.setSec : undefined,
       si: { grade: r.studentInfo.grade, class: r.studentInfo.class, number: r.studentInfo.number },
@@ -938,7 +940,7 @@
         const busy = ss.some(x => x && (x.runningSince || ((x.laps || []).some(Boolean) && !x.isSaved))) || tt.runningSince || (tt.total != null && !tt.savedUid);
         if (busy) { showMessage('受付が新しくなりました。終わったら先生のQRを読んでね'); return; }
         const rm = store.get(KEY_ROOM, null);
-        if (rm) { const x = { ...rm, at: 0 }; store.set(KEY_ROOM, x); setRoom(x); }
+        if (rm && room && rm.topic === room.topic) { const x = { ...rm, at: 0 }; store.set(KEY_ROOM, x); setRoom(x); }
         setViewMode('dashboard');
       };
       // 走っている様子（リアルタイム）を先生へ
