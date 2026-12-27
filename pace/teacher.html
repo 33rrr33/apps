@@ -39,8 +39,14 @@
     const mergeRecs = (a, b) => { const have = new Set(a.map(r => r.uid)); return [...a, ...b.filter(r => !have.has(r.uid))]; };
     const KEY_GRADING = 'paceRunner.teacher.grading';
     // ペースランニングのABC：1周ごとの予定とのずれ（秒）＋先生の設定タイム
-    // ペース（lapA・lapB）は固定。変えられるのは setTime だけ
+    // 種目を選んだあとの画面で決める。過去の回は、そのときの秒数を記録に書いてある（bandsOf）
     const DEFAULT_GRADING = { lapA: 5, lapB: 10, setTime: null }; // setTime：○分○秒（秒）。決めていないときは ○分間 の時間
+    const cleanGrading = (g) => {
+      const a = Math.round(Number(g && g.lapA)), b = Math.round(Number(g && g.lapB)), ok = a >= 1 && b > a && b <= 60;
+      return { lapA: ok ? a : 5, lapB: ok ? b : 10, setTime: (g && g.setTime) ?? null };
+    };
+    const bandsOf = (r, cfg) => (r.lapA && r.lapB ? { lapA: r.lapA, lapB: r.lapB } : r.gradeTime != null ? { lapA: 5, lapB: 10 } : { lapA: cfg.lapA, lapB: cfg.lapB });
+    const KEY_GOALS = 'paceRunner.teacher.goals'; // 前に入れた目標タイム（種目ごと）
     const EVENTS = { pace: 'ペース走', tt1000: '1000m走', tt800: '800m走' };
     const EVENT_SHORT = EVENTS;
     const paceName = (min) => (min ? `${min}分間ペース走` : 'ペース走');
@@ -74,7 +80,8 @@
         laps: targets.map((_, i) => (r.laps && r.laps[i]) || null),
         totalTime: num(r.totalTime),
         gradeTime: r.gradeTime != null ? num(r.gradeTime) : null, // その回の評価に使った設定タイム（過去の回だけ）
-        goal: r.goal ? num(r.goal) : null, // 1000m走・800m走の、本人の目標タイム（秒）
+        lapA: r.lapA ? num(r.lapA) : null, lapB: r.lapB ? num(r.lapB) : null, // その回の評価に使った ±秒（過去の回だけ）
+        goal: r.goal ? num(r.goal) : null, // 1000m走・800m走の目標タイム（秒）
         baseTotalSec: r.baseTotalSec != null ? num(r.baseTotalSec) : sum(targets)
       };
     };
@@ -102,7 +109,8 @@
       const rnd = crypto.getRandomValues(new Uint8Array(22));
       return { topic: 'pace' + Array.from(rnd, b => abc[b % abc.length]).join(''), key: b64u.enc(crypto.getRandomValues(new Uint8Array(16))), mode: 'pace', minutes: 6, created: Date.now() };
     };
-    const joinUrlOf = (room) => new URL('./', location.href).href + '#join=' + room.topic + '.' + room.key + '.' + ((room.mode || 'pace') === 'pace' ? 'pace' + (room.minutes || 6) : room.mode) + '.r' + (room.round || 1);
+    const joinUrlOf = (room, abc) => new URL('./', location.href).href + '#join=' + room.topic + '.' + room.key + '.' + ((room.mode || 'pace') === 'pace' ? 'pace' + (room.minutes || 6) : room.mode) + '.r' + (room.round || 1)
+      + (isTT(room.mode) ? (room.goal ? '.g' + room.goal : '') : '.a' + abc.lapA + 'b' + abc.lapB);
     const decryptFrom = async (keyStr, text) => {
       const [tag, iv, ct] = String(text).split('.');
       if (tag !== 'PACE2' || !iv || !ct) throw new Error('format');
@@ -214,8 +222,8 @@
       if (r.event !== 'pace' || !r.lapCount || !r.laps.some(Boolean)) return null;
       const done = r.laps.filter(Boolean);
       const worst = Math.max(...done.map(l => Math.abs(l.diff)));
-      const allDone = done.length === r.lapCount;
-      const lap = !allDone ? 'C' : worst <= cfg.lapA ? 'A' : worst <= cfg.lapB ? 'B' : 'C';
+      const allDone = done.length === r.lapCount, band = bandsOf(r, cfg);
+      const lap = !allDone ? 'C' : worst <= band.lapA ? 'A' : worst <= band.lapB ? 'B' : 'C';
       const target = r.gradeTime != null ? r.gradeTime : cfg.setTime != null ? cfg.setTime : r.setSec != null ? r.setSec : r.baseTotalSec;
       const timeOK = allDone && r.totalTime <= target;
       const grade = lap === 'A' && timeOK ? 'A' : lap === 'C' ? 'C' : 'B';
@@ -268,7 +276,7 @@
     // ---- リアルタイム：走っている子のカード ----
     const STATE_SHORT = { info: '準備', ready: '待ち', run: '走', pause: '停止', goal: 'ゴール', saved: 'ゴール' };
     // 同じ内容の「送り直し」かどうかを見分けるための目印（時刻は含めない）
-    const liveSig = (e) => JSON.stringify({ ...e, el: undefined, at: undefined, recvAt: undefined });
+    const liveSig = (e) => JSON.stringify({ ...e, el: undefined, at: undefined, recvAt: undefined, g: undefined });
     const ROSTER = 40; // 1クラスの名簿番号（1〜40）
     const LiveCard = ({ e, now, abc, dup, onOpen, onRemove }) => {
       const running = e.state === 'run';
@@ -332,6 +340,46 @@
 
     const readFile = (f) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsText(f); });
 
+    // ---- 評価の ±秒／目標タイムを入れる部品（はじめの画面と、あとから直す画面の両方で使う） ----
+    const STEP_BTN = 'w-20 h-16 rounded-2xl bg-slate-100 text-4xl font-black active:scale-95 disabled:opacity-30';
+    const BandInput = ({ value: { lapA, lapB }, onChange }) => {
+      const setA = (a) => onChange({ lapA: a, lapB: Math.max(lapB, a + 1) });
+      const row = (g, v, set, min, max) => (
+        <div className="flex items-center gap-4">
+          <GradeBadge g={g} big />
+          <button onClick={() => set(v - 1)} disabled={v <= min} aria-label={`${g}を1秒へらす`} className={STEP_BTN}>−</button>
+          <div className="flex-1 text-center font-black text-2xl whitespace-nowrap">±<span className="font-mono text-5xl mx-1">{v}</span>秒まで</div>
+          <button onClick={() => set(v + 1)} disabled={v >= max} aria-label={`${g}を1秒ふやす`} className={STEP_BTN}>＋</button>
+        </div>
+      );
+      return (
+        <div className="space-y-4">
+          {row('A', lapA, setA, 1, 59)}
+          {row('B', lapB, b => onChange({ lapA, lapB: b }), lapA + 1, 60)}
+          <div className="flex items-center gap-4"><GradeBadge g="C" big /><div className="flex-1 text-center font-black text-2xl text-slate-500">それより大きいずれ</div></div>
+        </div>
+      );
+    };
+    const GoalInput = ({ value, onChange }) => {
+      const set = (v) => onChange(Math.max(30, Math.min(1199, v)));
+      const col = (label, text, step) => (
+        <div className="flex flex-col items-center gap-3">
+          <button onClick={() => set(value + step)} aria-label={`${label}をふやす`} className={STEP_BTN}>＋</button>
+          <div className="font-black text-2xl whitespace-nowrap"><span className="font-mono text-7xl">{text}</span>{label}</div>
+          <button onClick={() => set(value - step)} aria-label={`${label}をへらす`} className={STEP_BTN}>−</button>
+        </div>
+      );
+      return (
+        <div className="space-y-4">
+          <div className="flex justify-center gap-12">{col('分', Math.floor(value / 60), 60)}{col('秒', String(value % 60).padStart(2, '0'), 5)}</div>
+          <div className="flex justify-center items-center gap-3 font-black text-slate-500">
+            <button onClick={() => set(value - 1)} className="px-5 h-12 rounded-full bg-slate-100 active:scale-95">−1秒</button>
+            <button onClick={() => set(value + 1)} className="px-5 h-12 rounded-full bg-slate-100 active:scale-95">＋1秒</button>
+          </div>
+        </div>
+      );
+    };
+
     const App = ({ onLock }) => {
       const [records, setRecords] = useState(() => (store.get(KEY, []) || []).map(toRec));
       const [klass, setKlass] = useState('all'); // 'all' か '5-6'（年-組）
@@ -372,7 +420,9 @@
       const [confirmNewRoom, setConfirmNewRoom] = useState(false);
       const [live, setLive] = useState('off');
       const [inbox, setInbox] = useState([]);
-      const [abc, setAbc] = useState(() => ({ ...DEFAULT_GRADING, setTime: (store.get(KEY_GRADING, {}) || {}).setTime ?? null }));
+      const [abc, setAbc] = useState(() => cleanGrading(store.get(KEY_GRADING, null)));
+      const [setup, setSetup] = useState(null);       // 種目を選んだあと：{ mode, min, lapA, lapB, goal }
+      const [showGoal, setShowGoal] = useState(false); // 1000m走・800m走の目標タイムを、あとから直す
       const [showAbc, setShowAbc] = useState(false);
       const connsRef = useRef(new Set());   // つながっている子どもの iPad
       const abcRef = useRef(abc); abcRef.current = abc;
@@ -386,6 +436,15 @@
       const curRound = (room && room.round) || 1;
       const roundRef = useRef(curRound); roundRef.current = curRound;
       const changeRound = (n) => { const x = { ...room, round: Math.max(1, Math.min(10, n)) }; store.set(KEY_ROOM, x); setRoom(x); sendAll({ k: 'round', n: x.round }); };
+      const curGoal = (room && room.goal) || null;
+      // 目標タイムを直す：もう届いている記録と、つながっている子どもの画面にも使う
+      const changeGoal = (g) => {
+        const x = { ...room, goal: g }; store.set(KEY_ROOM, x); setRoom(x); sendAll({ k: 'goal', n: g });
+        store.set(KEY_GOALS, { ...store.get(KEY_GOALS, {}), [curMode]: g });
+        save(recordsRef.current.map(r => (r.event === curMode ? { ...r, goal: g } : r)));
+        setLiveMap(m => Object.fromEntries(Object.entries(m).map(([k, e]) => [k, e.ev === curMode ? { ...e, g } : e])));
+      };
+      const goalRef = useRef(curGoal); goalRef.current = curGoal;
       const modeName = (m, min) => (m === 'pace' ? paceName(min) : EVENTS[m]);
       const [chosen, setChosen] = useState(false);   // 最初に種目を決めてから、一覧や受付QRへ進む
       const [pickMin, setPickMin] = useState(curMin);
@@ -398,9 +457,10 @@
         setTimeout(() => { store.set(KEY_ROOM, r); setRoom(r); setLiveMap({}); after(); }, open ? 500 : 0);
       };
       // 評価に使った設定タイムを、記録に書きこんでおく（あとで設定が変わっても評価が変わらないように）
-      const fixGrade = (x) => ({ ...x, gradeTime: x.event === 'pace' ? (x.gradeTime ?? abc.setTime ?? x.setSec ?? x.baseTotalSec) : null });
+      const fixGrade = (x) => (x.event === 'pace' ? { ...x, ...bandsOf(x, abc), gradeTime: x.gradeTime ?? abc.setTime ?? x.setSec ?? x.baseTotalSec } : { ...x, gradeTime: null });
       // 種目を選ぶ＝前回の記録を「過去回」へ移して、まっさらな状態で始める
-      const chooseMode = (m, min) => {
+      const openSetup = (m, min) => setSetup({ mode: m, min, lapA: abc.lapA, lapB: abc.lapB, goal: (store.get(KEY_GOALS, {}) || {})[m] || (m === 'tt800' ? 240 : 300) });
+      const chooseMode = ({ mode: m, min, lapA, lapB, goal }) => {
         if (anyRunning && !window.confirm('走っている子がいます。新しく始めますか？')) return;
         const old = recordsRef.current;
         if (old.length) {
@@ -410,8 +470,10 @@
           if (!saveArchive([...archiveRef.current.filter(x => !uids.has(x.uid)), ...kept]) || !store.set(KEY_PREV, { room, uids: [...uids] })) { msg('始められませんでした（iPadの容量不足の可能性）'); return; }
         }
         if (!save([])) return;
-        switchRoom({ ...newRoom(), mode: m, minutes: min || curMin, round: pickRound }, () => {
-          setView(isTT(m) ? 'tt' : 'pace'); setKlass('all'); setAbc(x => ({ ...x, setTime: null })); setSortBy('no'); setTtSort('no'); setSortRound(0); setChosen(true);
+        switchRoom({ ...newRoom(), mode: m, minutes: min || curMin, round: pickRound, goal: isTT(m) ? goal : null }, () => {
+          if (isTT(m)) store.set(KEY_GOALS, { ...store.get(KEY_GOALS, {}), [m]: goal });
+          setSetup(null);
+          setView(isTT(m) ? 'tt' : 'pace'); setKlass('all'); setAbc(x => (isTT(m) ? { ...x, setTime: null } : { lapA, lapB, setTime: null })); setSortBy('no'); setTtSort('no'); setSortRound(0); setChosen(true);
           msg('新しく始めます。受付QRを子どもに読んでもらってください');
         });
       };
@@ -419,9 +481,10 @@
         const p = store.get(KEY_PREV, null);
         if (!p) return;
         // 設定タイムもその回のものに戻す（戻したあとも、ABC基準で変えられるように）
-        const back = archiveRef.current.filter(x => (p.uids || []).includes(x.uid)), times = [...new Set(back.filter(x => x.event === 'pace').map(x => x.gradeTime))];
-        if (!save(times.length === 1 ? back.map(x => ({ ...x, gradeTime: null })) : back)) return;
-        if (times.length === 1) setAbc(x => ({ ...x, setTime: times[0] }));
+        const back = archiveRef.current.filter(x => (p.uids || []).includes(x.uid)), paces = back.filter(x => x.event === 'pace'), times = [...new Set(paces.map(x => x.gradeTime))];
+        const same = times.length === 1 && new Set(paces.map(x => JSON.stringify(bandsOf(x, abc)))).size === 1;
+        if (!save(same ? back.map(x => ({ ...x, gradeTime: null, lapA: null, lapB: null })) : back)) return;
+        if (same) setAbc({ ...bandsOf(paces[0], abc), setTime: times[0] });
         const rm = p.room || { ...newRoom(), mode: 'pace', minutes: 6 };
         switchRoom(rm, () => { setView(isTT(rm.mode) ? 'tt' : 'pace'); setChosen(true); });
       };
@@ -450,7 +513,7 @@
 
       // ---- 子どもから届く記録を受け取る（この画面を開いている間ずっと） ----
       const openRoom = () => { let r = store.get(KEY_ROOM, null); if (!r) { r = newRoom(); store.set(KEY_ROOM, r); setRoom(r); } setShowRoom(true); };
-      const resetRoom = () => switchRoom({ ...newRoom(), mode: curMode, minutes: curMin, round: curRound }, () => { setShowRoom(true); msg('受付をリセットしました。新しいQRを読んでもらってください'); });
+      const resetRoom = () => switchRoom({ ...newRoom(), mode: curMode, minutes: curMin, round: curRound, goal: curGoal }, () => { setShowRoom(true); msg('受付をリセットしました。新しいQRを読んでもらってください'); });
       // 子どもの iPad と直接つながる（先生の iPad が「受付」になる。この画面を開いている間ずっと）
       useEffect(() => {
         if (!room || !window.Peer) return;
@@ -491,7 +554,7 @@
           peer = p;
           p.on('open', () => { if (peer === p) setLive('on'); });
           p.on('connection', (conn) => {
-            conn.on('open', () => { conns.add(conn); count(); try { conn.send({ k: 'abc', abc: abcRef.current }); conn.send({ k: 'round', n: roundRef.current }); } catch (e) {} });
+            conn.on('open', () => { conns.add(conn); count(); try { conn.send({ k: 'abc', abc: abcRef.current }); conn.send({ k: 'round', n: roundRef.current }); if (goalRef.current) conn.send({ k: 'goal', n: goalRef.current }); } catch (e) {} });
             conn.on('data', (d) => handle(d, conn));
             const drop = () => { conns.delete(conn); count(); };
             conn.on('close', drop); conn.on('error', drop);
@@ -522,7 +585,7 @@
       const [backupAt, setBackupAt] = useState(() => store.get(KEY_BACKUP_AT, null));
       // 見る用：組ごと・種目ごとの表と、全部の記録。最後に、もどす用のデータを見えないシートで入れる
       const backupSheets = (list) => {
-        const zure = (d) => { const a = Math.abs(d); return a <= 5 ? 'A' : a <= 10 ? 'B' : 'C'; };
+        const zure = (d, r) => { const a = Math.abs(d), b = bandsOf(r, abc); return a <= b.lapA ? 'A' : a <= b.lapB ? 'B' : 'C'; };
         const siSort = (a, b) => byNo({ si: a.studentInfo }, { si: b.studentInfo }) || String(a.date).localeCompare(String(b.date));
         const years = [...new Set(list.map(yearOf))].sort((a, b) => b - a), sheets = [];
         years.forEach(y => {
@@ -555,7 +618,7 @@
           const tt = isTT(r.event), goal = tt ? r.goal : r.baseTotalSec, g = gradeOf(r, abc);
           return [String(r.date), num(r.studentInfo.grade), num(r.studentInfo.class), num(r.studentInfo.number), EVENTS[r.event], r.round, tt ? formatTT(r.totalTime) : formatTime(r.totalTime), r.totalTime,
             goal ? formatTime(goal) : '', goal ? Math.round((r.totalTime - goal) * 10) / 10 : '', { v: g || '', s: g || '' },
-            ...r.lapTargets.flatMap((t, i) => { const l = r.laps[i]; return [t, l ? { v: l.lapTime, s: zure(l.diff) } : '']; })];
+            ...r.lapTargets.flatMap((t, i) => { const l = r.laps[i]; return [t, l ? { v: l.lapTime, s: zure(l.diff, r) } : '']; })];
         });
         sheets.push({ name: '全部の記録', rows: [head, ...rows], widths: head.map((_, i) => (i === 0 ? 20 : i >= 8 && i <= 9 ? 22 : i > 10 ? 14 : 12)) });
         sheets.push({ name: XL_BACK, hidden: true, widths: [60], rows: [['paceRunner.teacher'], ...list.map(r => [JSON.stringify(r)])] });
@@ -770,13 +833,13 @@
                     <div className="flex gap-4">
                       <span className="text-orange-600">- - 予定（目標）</span>
                       <span className="text-slate-900">━ 記録</span>
-                      <span className="px-1.5 rounded text-green-800" style={{ background: 'rgba(74,222,128,0.6)' }}>±{abc.lapA}秒＝A</span>
-                      <span className="px-1.5 rounded text-yellow-800" style={{ background: 'rgba(250,204,21,0.5)' }}>±{abc.lapB}秒＝B</span>
+                      <span className="px-1.5 rounded text-green-800" style={{ background: 'rgba(74,222,128,0.6)' }}>±{bandsOf(detail, abc).lapA}秒＝A</span>
+                      <span className="px-1.5 rounded text-yellow-800" style={{ background: 'rgba(250,204,21,0.5)' }}>±{bandsOf(detail, abc).lapB}秒＝B</span>
                       <span className="text-emerald-600">● 余裕（貯金）</span>
                       <span className="text-rose-600">● 急ぎ（借金）</span>
                     </div>
                   </div>
-                  <LineChart r={detail} bandA={abc.lapA} bandB={abc.lapB} />
+                  <LineChart r={detail} bandA={bandsOf(detail, abc).lapA} bandB={bandsOf(detail, abc).lapB} />
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-center border-collapse font-mono font-bold">
@@ -948,6 +1011,21 @@
         );
       }
 
+      // 種目を選んだあと：ペース走は評価の ±秒、1000m走・800m走は目標タイムを決めてから進む
+      if (!chosen && setup) return (
+        <div className="min-h-screen bg-slate-900 text-white flex flex-col p-5">
+          <div><button onClick={() => setSetup(null)} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">← もどる</button></div>
+          <div className="flex-1 flex flex-col items-center justify-center gap-8">
+            <div className="text-xl font-black text-slate-400">第{pickRound}回　{modeName(setup.mode, setup.min)}</div>
+            <h1 className="text-3xl font-black">{isTT(setup.mode) ? '目標タイムは？' : '評価は、予定から何秒まで？'}</h1>
+            <div className="bg-white text-slate-900 rounded-3xl p-6 w-full max-w-2xl">
+              {isTT(setup.mode) ? <GoalInput value={setup.goal} onChange={goal => setSetup(x => ({ ...x, goal }))} /> : <BandInput value={setup} onChange={v => setSetup(x => ({ ...x, ...v }))} />}
+            </div>
+            <button onClick={() => chooseMode(setup)} className="bg-indigo-600 px-20 py-5 rounded-3xl font-black text-3xl active:scale-95">決定</button>
+          </div>
+        </div>
+      );
+
       if (!chosen) return (
         <div className="min-h-screen bg-slate-900 text-white flex flex-col p-5">
           <div><button onClick={leave} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">← もどる</button></div>
@@ -960,7 +1038,7 @@
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-5xl">
               <div className="bg-indigo-600 rounded-3xl overflow-hidden flex flex-col">
-                <button onClick={() => chooseMode('pace', pickMin)} className="flex-1 min-h-[11rem] text-4xl font-black active:bg-indigo-500">ペース走<div className="text-2xl mt-2">{pickMin}分間</div></button>
+                <button onClick={() => openSetup('pace', pickMin)} className="flex-1 min-h-[11rem] text-4xl font-black active:bg-indigo-500">ペース走<div className="text-2xl mt-2">{pickMin}分間</div></button>
                 <div className="flex items-center justify-between bg-indigo-800 p-2">
                   <button onClick={() => setPickMin(m => Math.max(1, m - 1))} aria-label="1分へらす" className="w-16 h-14 rounded-2xl bg-indigo-600 text-3xl font-black active:scale-95">−</button>
                   <span className="font-black">時間をかえる</span>
@@ -968,7 +1046,7 @@
                 </div>
               </div>
               {['tt1000', 'tt800'].map(m => (
-                <button key={m} onClick={() => chooseMode(m)} className="bg-sky-600 rounded-3xl min-h-[11rem] text-4xl font-black active:bg-sky-500">{EVENTS[m]}</button>
+                <button key={m} onClick={() => openSetup(m)} className="bg-sky-600 rounded-3xl min-h-[11rem] text-4xl font-black active:bg-sky-500">{EVENTS[m]}</button>
               ))}
             </div>
             {(() => {
@@ -1004,7 +1082,9 @@
                 {room && <span className={`self-center text-xs font-black whitespace-nowrap px-2 lg:px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700 text-slate-300'}`}>{live === 'on' ? `● 受付中（${connCount}台）` : '○ 準備中…'}</span>}
                 <button onClick={() => { beep(); openRoom(); }} className="bg-indigo-600 px-4 lg:px-6 py-2 rounded-full font-black whitespace-nowrap active:scale-95">受付QRを出す</button>
                 {room && <button onClick={() => setConfirmNewRoom(true)} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">受付リセット</button>}
-                <button onClick={() => setShowAbc(true)} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">ABC基準</button>
+                {isTT(curMode)
+                  ? <button onClick={() => setShowGoal(true)} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">{curGoal ? `目標 ${formatTime(curGoal)}` : '目標タイム'}</button>
+                  : <button onClick={() => setShowAbc(true)} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">ABC基準</button>}
                 <button onClick={onLock} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95" title="画面にカギをかける">🔒</button>
               </div>
             </div>
@@ -1179,7 +1259,7 @@
               <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6">
                 <div className="text-3xl font-black">{modeName(curMode, curMin)} 受付</div>
                 <div className="font-black text-slate-500">iPad のカメラでこの QR を読み取ってね</div>
-                <div className="w-[min(68vh,60vw)] h-[min(68vh,60vw)]"><QRImage text={joinUrlOf(room)} /></div>
+                <div className="w-[min(68vh,60vw)] h-[min(68vh,60vw)]"><QRImage text={joinUrlOf(room, abc)} /></div>
               </div>
               <div className="w-80 bg-slate-900 text-white flex flex-col">
                 <div className="p-4">
@@ -1195,10 +1275,20 @@
                   ))}
                 </div>
                 <div className="p-4 space-y-2">
-                  <button onClick={async () => { try { await navigator.clipboard.writeText(joinUrlOf(room)); msg('リンクをコピーしました（Classroom などに貼れます）'); } catch (e) { msg('コピーできませんでした'); } }} className="w-full bg-slate-700 py-3 rounded-2xl font-black text-sm">リンクをコピー</button>
+                  <button onClick={async () => { try { await navigator.clipboard.writeText(joinUrlOf(room, abc)); msg('リンクをコピーしました（Classroom などに貼れます）'); } catch (e) { msg('コピーできませんでした'); } }} className="w-full bg-slate-700 py-3 rounded-2xl font-black text-sm">リンクをコピー</button>
                   <button onClick={() => setConfirmNewRoom(true)} className="w-full text-slate-400 py-2 font-black text-xs">受付をリセット</button>
                   <button onClick={() => setShowRoom(false)} className="w-full bg-white text-slate-900 py-4 rounded-2xl font-black text-lg">← もどる（受信は続きます）</button>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {showGoal && (
+            <div className="fixed inset-0 bg-slate-900/70 z-50 flex items-center justify-center p-4" onClick={() => setShowGoal(false)}>
+              <div className="bg-white rounded-3xl p-6 w-full max-w-xl space-y-5" onClick={e => e.stopPropagation()}>
+                <div className="text-xl font-black">{EVENTS[curMode]}の目標タイム</div>
+                <GoalInput value={curGoal || (curMode === 'tt800' ? 240 : 300)} onChange={changeGoal} />
+                <button onClick={() => setShowGoal(false)} className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-lg">とじる</button>
               </div>
             </div>
           )}
@@ -1209,13 +1299,7 @@
                 <div className="text-xl font-black">ABC評価の基準 <span className="text-sm text-slate-400">（ペース走）</span></div>
                 <div className="bg-slate-50 rounded-2xl p-4 space-y-3">
                   <div className="font-black text-slate-700">観点1　ペース（1周ごとの予定とのずれ）</div>
-                  {[['lapA', 'A'], ['lapB', 'B']].map(([k, g]) => (
-                    <div key={k} className="flex items-center gap-3">
-                      <GradeBadge g={g} big />
-                      <div className="flex-1 text-center font-black text-xl">どの周も ±<span className="font-mono text-3xl">{abc[k]}</span>秒以内</div>
-                    </div>
-                  ))}
-                  <div className="flex items-center gap-3"><GradeBadge g="C" big /><div className="flex-1 text-center font-black text-xl">±{abc.lapB}秒より大きくずれた周がある</div></div>
+                  <BandInput value={abc} onChange={v => setAbc(x => ({ ...x, ...v }))} />
                 </div>
                 <div className="bg-slate-50 rounded-2xl p-4 space-y-3">
                   <div className="font-black text-slate-700">観点2　設定タイム（この時間以内でゴールしたら A）</div>
