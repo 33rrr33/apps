@@ -460,7 +460,9 @@
    "id": "q9b",
    "type": "odd_char",
    "base": "鳥",
-   "odd": "烏"
+   "odd": "烏",
+   "used": "skip",
+   "note": "12/28 見送り：烏と鳥は線1本の差でスマホでは見分けられない（作り直し不可の判断）"
   },
   {
    "id": "w1",
@@ -477,7 +479,9 @@
    "id": "q10b",
    "type": "odd_char",
    "base": "ぬ",
-   "odd": "め"
+   "odd": "め",
+   "used": "2026-12-30T12:00",
+   "file": "episodes/quiz/q011_nu_me.json"
   },
   {
    "id": "w2",

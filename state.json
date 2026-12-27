@@ -1652,6 +1652,25 @@
     "format": "12.5秒クイズ",
     "topic_kind": "脳トレ",
     "quiz_type": "pref"
+   },
+   "2026-12-30T12:00": {
+    "kind": "short",
+    "series_key": "quiz",
+    "theme": "脳トレ",
+    "num": 11,
+    "disp_num": 11,
+    "episode": "episodes/quiz/q011_nu_me.json",
+    "id": "19i5kbaSZKo",
+    "title": "「ぬ」の中に1つだけ「め」…見つけたら天才 #脳トレ #Shorts",
+    "made": "2026-12-28",
+    "comment": "見つけた人は「見つけた」とコメント👇 何秒で見つけた？フォローすると毎日1問届きます🧠",
+    "comment_posted": false,
+    "layout": "quiz",
+    "publish_at": "2026-12-30T12:00:00+09:00",
+    "hook_type": "挑戦型",
+    "format": "12.5秒クイズ",
+    "topic_kind": "脳トレ",
+    "quiz_type": "odd_char"
    }
   },
   "parked": [],
@@ -1690,6 +1709,11 @@
     "reply_id": "Ugzq6iMWwZaJzubnbL14AaABAg.Aeuf6k0fXiPAevAy-nMK8V",
     "text": "見つけられてすごい！明日もまた1問出すので挑戦してね",
     "at": "2026-12-27T10:06+00:00"
+   },
+   "Ugxp-26W2lk7N80oUqR4AaABAg": {
+    "reply_id": "Ugxp-26W2lk7N80oUqR4AaABAg.AevHcSUvmKJAewMIxJqRoS",
+    "text": "ナイスです！点の位置、よく見つけましたね👏",
+    "at": "2026-12-27T21:04+00:00"
    }
   }
  },
