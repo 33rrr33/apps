@@ -68,7 +68,7 @@
   .sg .t{flex:1;min-width:0;line-height:1.4;font-size:.95em}
   .sg .go{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:.25em .7em;font-weight:700;cursor:pointer;font-size:.8em;white-space:nowrap;flex:none}
   .sg .x{background:none;border:0;color:var(--faint);cursor:pointer;flex:none;padding:0 .1em}
-  #date{font-size:.56em;font-weight:700;letter-spacing:-.01em}
+  #date{line-height:1.05;font-size:.56em;font-weight:700;letter-spacing:-.01em}
   #date .sun{color:var(--red)} #date .sat{color:var(--blue)}
   #holiday{font-weight:700;font-size:.19em;margin-bottom:.12em;min-height:1.2em;color:var(--sub)}
   #holiday .hol{color:var(--red);margin-left:.6em}
@@ -283,7 +283,7 @@
     #board{position:static;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 20px)}
     #clockCard{order:1} #calCard{order:2;max-height:75vh} #side{order:3} #lineCard{order:4;height:70vh}
     #memoCard{max-height:70vh}
-    #clockLine{flex-direction:column;align-items:flex-start;gap:0} #time{margin-left:0} #date{font-size:.32em} #holiday{font-size:.14em}
+    #clockLine{flex-direction:column;align-items:flex-start;gap:0} #time{margin-left:0} #date{font-size:.32em} #date br{display:none} #holiday{font-size:.14em}
     #tools{opacity:1}
   }
 </style>
@@ -715,7 +715,9 @@ function fitClock(){
   var fs=Math.min(innerHeight*0.36,520,100*W*0.58/t.scrollWidth);
   el.style.fontSize=Math.max(30,fs)+"px";
   var gap=parseFloat(getComputedStyle(el).columnGap||0)+24,rest=W-t.scrollWidth-gap,dw=db.scrollWidth;
-  if(dw>0)db.style.fontSize=Math.min(1.25,rest/dw)+"em";
+  // 日付は「残りの幅」と「時刻と同じくらいの高さ」の両方に収まる大きさに
+  var th=t.offsetHeight*0.92,dh=db.offsetHeight;
+  if(dw>0&&dh>0)db.style.fontSize=Math.min(rest/dw,th/dh,2)+"em";
 }
 addEventListener("resize",function(){clearTimeout(fitClock.t);fitClock.t=setTimeout(fitClock,150)});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitClock);
@@ -727,7 +729,7 @@ function tick(){
   if(key!==lastDay){
     lastDay=key;
     var w=d.getDay(),cls=w===0||HOL[key]?"sun":(w===6?"sat":"");
-    $("date").innerHTML=(d.getMonth()+1)+"月"+d.getDate()+'日<span class="'+cls+'">（'+DOW[w]+"）</span>";
+    $("date").innerHTML=(d.getMonth()+1)+"月<br>"+d.getDate()+'日<span class="'+cls+'">（'+DOW[w]+"）</span>";
     $("holiday").innerHTML=d.getFullYear()+"年（令和"+(d.getFullYear()-2018)+"年）"+(HOL[key]?'<span class="hol">'+esc(HOL[key])+"</span>":"");
     renderGarbage();fitClock();
   }
@@ -1353,7 +1355,7 @@ function openSet(){fillSet();$("otherDev").hidden=gasOn();loadGs().catch(functio
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
 var GAS_VER=11;
 // 新しい版が公開されたら、自分で読みこみ直す（Surface・iPadをつけっぱなしでも最新に）
-var BUILD="2026-12-27b";
+var BUILD="2026-12-27c";
 function checkUpdate(){
   if(location.protocol==="file:")return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
