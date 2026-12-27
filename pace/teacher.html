@@ -232,14 +232,12 @@
     // 過去回と控えで使う評価：1000m走・800m走は、目標タイム以内なら A、それ以外は B（目標を決めていない記録は、評価なし）
     const pastGrade = (r, cfg) => (isTT(r.event) ? (r.goal ? (r.totalTime <= r.goal ? 'A' : 'B') : null) : gradeOf(r, cfg));
     // 総合評価（過去回の表）：m走（1000m・800mのどちらでも）とペース走の、両方の評価がそろったら出す
-    //  ペース走が全部 C → C ／ ペース走に A があり、m走に A がある → A（C の回があってもよい）
-    //  m走が B だけでも、ペース走に A があって C が1つもなければ → A ／ それ以外 → B
+    //  ペース走に A が1回でもある → A ／ ペース走が全部 C → C ／ それ以外 → B
     const totalGrade = (recs, cfg) => {
       const gs = (list) => list.map(r => pastGrade(r, cfg)).filter(Boolean);
       const m = gs(recs.filter(r => isTT(r.event))), p = gs(recs.filter(r => !isTT(r.event)));
       if (!m.length || !p.length) return null;
-      if (p.every(g => g === 'C')) return 'C';
-      return p.includes('A') && (m.includes('A') || !p.includes('C')) ? 'A' : 'B';
+      return p.includes('A') ? 'A' : p.includes('B') ? 'B' : 'C';
     };
     // 評価の色（先生用だけ）：A 緑・B 黄・C 赤。うすめの色に黒い文字
     const GRADE_TW = { A: 'bg-green-300 text-black', B: 'bg-yellow-300 text-black', C: 'bg-red-300 text-black' };
