@@ -19,9 +19,9 @@
     font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-size:15px}
   body{overflow:hidden;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
   button,input,select,textarea{font:inherit;color:inherit}
-  #app{display:grid;height:100%;gap:8px;grid-template-columns:1.15fr 1.1fr 1fr;grid-template-areas:"cal tt task"}
-  @media (min-width:1100px){html,body{font-size:18px}#app{grid-template-columns:1.2fr 1.1fr 1fr}}
-  @media (max-aspect-ratio:1/1){#app{grid-template-columns:1fr;grid-template-rows:1.1fr auto 1fr;grid-template-areas:"cal" "tt" "task"}}
+  #app{display:grid;height:100%;gap:8px;grid-template-columns:1fr 1fr;grid-template-areas:"cal tt"}
+  @media (min-width:1100px){html,body{font-size:18px}#app{grid-template-columns:1fr 1fr}}
+  @media (max-aspect-ratio:1/1){#app{grid-template-columns:1fr;grid-template-rows:1fr auto;grid-template-areas:"cal" "tt"}}
   .panel{background:var(--panel);border-radius:var(--r);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
   .hd{display:flex;align-items:center;gap:6px;padding:8px 10px 6px;flex:none;flex-wrap:wrap}
   .hd b{font-size:1em;white-space:nowrap}
@@ -145,11 +145,6 @@
     <div class="hd"><b>🗓 時間割</b><span class="sync" id="ttWk"></span></div>
     <div id="ttBox"></div>
   </section>
-  <section class="panel" id="task">
-    <div class="hd"><b>✅ タスク</b><span class="sync" id="tCount"></span><button class="btn ghost" type="button" id="tClear">済みを消す</button></div>
-    <form class="add" id="tForm"><input id="tIn" placeholder="やること（＋で追加）" enterkeyhint="done"><button class="btn" type="submit">＋</button></form>
-    <div class="list" id="tList"></div>
-  </section>
 </div>
 
 <!-- 設定 -->
@@ -235,7 +230,7 @@ function applyState(j){
   if(j.v!==undefined)C.v=j.v;
   if(j.tasks)C.tasks=j.tasks;
   if(j.cfg&&j.cfg.school_cals)C.cals=j.cfg.school_cals;
-  keep();renderTasks();
+  keep();
 }
 function pullState(force){
   if(!gasOn())return Promise.resolve();
@@ -323,32 +318,6 @@ function renderTT(){
   box.innerHTML=h+"</tbody></table>";
 }
 
-/* ---------- タスク ---------- */
-function renderTasks(){
-  var open=C.tasks.filter(function(t){return!t.done}),done=C.tasks.filter(function(t){return t.done});
-  open.sort(function(a,b){return(a.due||"9999")<(b.due||"9999")?-1:(a.due||"9999")>(b.due||"9999")?1:b.ts-a.ts});
-  done.sort(function(a,b){return(b.doneTs||0)-(a.doneTs||0)});
-  var today=ymd(new Date()),tm=ymd(new Date(Date.now()+2*864e5));
-  function row(t){
-    var due="";if(t.due){var cls=t.due<today?"over":t.due<=tm?"soon":"";due='<span class="due '+cls+'">'+(+t.due.slice(5,7))+"/"+(+t.due.slice(8))+"まで</span>"}
-    return'<div class="tk'+(t.done?" done":"")+'"><input type="checkbox" data-id="'+t.id+'"'+(t.done?" checked":"")+'><div class="n">'+esc(t.text)+"</div>"+due+(t.done?'<button class="x" type="button" data-del="'+t.id+'">✕</button>':"")+"</div>";
-  }
-  $("tList").innerHTML=(open.length?open.map(row).join(""):'<div class="empty">やることはありません 🎉</div>')+done.slice(0,15).map(row).join("");
-  $("tCount").textContent=open.length?"のこり "+open.length:"";
-  $("tClear").style.display=done.length?"":"none";
-}
-$("tList").addEventListener("change",function(e){var c=e.target;if(!c.dataset.id)return;
-  C.tasks.forEach(function(t){if(t.id===c.dataset.id){t.done=c.checked;t.doneTs=Date.now()}});renderTasks();
-  gas("taskDone",{id:c.dataset.id,done:c.checked}).then(applyState,function(er){toast("⚠ "+er.message)})});
-$("tList").addEventListener("click",function(e){var b=e.target.closest("[data-del]");if(!b)return;
-  C.tasks=C.tasks.filter(function(t){return t.id!==b.dataset.del});renderTasks();
-  gas("taskDel",{id:b.dataset.del}).then(applyState,function(er){toast("⚠ "+er.message)})});
-$("tClear").addEventListener("click",function(){C.tasks=C.tasks.filter(function(t){return!t.done});renderTasks();gas("taskClear",{}).then(applyState,function(er){toast("⚠ "+er.message)})});
-$("tForm").addEventListener("submit",function(e){e.preventDefault();var v=$("tIn").value.trim();if(!v)return;
-  if(!gasOn()){toast("先に ⚙ でつないでください");return}
-  $("tIn").value="";$("tIn").blur();
-  gas("taskAdd",{text:v,by:"学校ミニ"}).then(function(j){applyState(j);toast("タスクに入れました")},function(er){toast("⚠ "+er.message);$("tIn").value=v})});
-
 /* ---------- 設定 ---------- */
 $("bSet").addEventListener("click",function(){
   $("sUrl").value=gasUrl();$("sKey").value=gasKey()||lsGet(LS_PEND,"");$("qrBox").hidden=true;loadGs().catch(function(){});
@@ -416,14 +385,14 @@ setInterval(function(){if(document.visibilityState==="visible")pullCal()},180000
 setInterval(function(){if(document.visibilityState==="visible")pullTT()},1800000);
 setInterval(renderTT,60000);
 var lastDay=ymd(new Date());
-setInterval(function(){showSync();var d=ymd(new Date());if(d!==lastDay){lastDay=d;renderCal();renderTasks();pullCal()}},60000);
+setInterval(function(){showSync();var d=ymd(new Date());if(d!==lastDay){lastDay=d;renderCal();pullCal()}},60000);
 
 /* ---------- 時計 ---------- */
 function tick(){var d=new Date();$("cTm").textContent=d.getHours()+":"+pad(d.getMinutes());var w=d.getDay();
   $("cDt").innerHTML=(d.getMonth()+1)+"月"+d.getDate()+'日<span class="w'+w+'">（'+WD[w]+"）</span>"}
 tick();setInterval(tick,5000);
 
-renderCal();renderTT();renderTasks();showSync();wakeLock();
+renderCal();renderTT();showSync();wakeLock();
 if(gasOn()){ping().catch(function(e){ngSync(e)});refreshAll(true)}
 </script>
 </body>
