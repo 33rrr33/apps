@@ -90,18 +90,19 @@
   #tools:hover{opacity:1}
   .gRow{display:flex;align-items:center;gap:.4em;margin-top:.3em;flex-wrap:wrap}
   /* ごみ：右の残りを全部使って大きく */
-  #garbageCard{flex:1;min-height:0;display:flex;flex-direction:column}
-  .gGrid{display:grid;grid-template-columns:1fr 1fr;gap:.6em;flex:1;min-height:0}
+  #garbageCard{flex:none;display:flex;flex-direction:column}
+  .gGrid{display:grid;grid-template-columns:1fr 1fr;gap:.6em;height:11em}
   .gDay{background:var(--panel2);border-radius:.9em;padding:.6em .8em;min-width:0;display:flex;flex-direction:column;overflow:hidden;container-type:inline-size}
   .gDay.first{outline:3px solid var(--accent)}
   .gLbl{color:var(--ink);font-size:1.6em;white-space:nowrap;font-weight:700;margin-bottom:.4em}
   .gLbl small{color:var(--sub);font-size:.8em;font-weight:400}
   /* ごみの名前は、欄の中いっぱいになるように文字の大きさを自動で合わせる（fitGarbage） */
   .gChips{display:flex;flex-direction:column;gap:.12em;flex:1;min-height:0;overflow:hidden}
-  .gChips .chip{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.12;
+  .gChips .chip{flex:1 1 0;min-height:0;min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.12;
     padding:.08em .2em;border-radius:.3em;font-weight:800;white-space:nowrap;letter-spacing:.02em}
   .gChips .chip.none{background:transparent;color:var(--faint);font-weight:700}
-  @media (max-width:600px){.gGrid{min-height:8.5em}.gLbl{font-size:1.1em}}
+  .gChips.two{flex-direction:row}
+  @media (max-width:600px){.gGrid{height:8.5em}.gLbl{font-size:1.1em}}
   /* 伝言メモ・アラーム、太陽光・AIに聞くの欄は出さない */
   #memoCard,#home{display:none!important}
   .chip{padding:.12em .65em;border-radius:999px;font-weight:700;font-size:.92em;color:#fff}
@@ -109,8 +110,9 @@
 
   /* 天気 */
   /* 天気：欄の大きさは前と同じ（13.4em）。きょう・あしたを大きく、残りは横にスクロール */
-  #weatherCard{flex:none;height:13.4em;display:flex;flex-direction:column;overflow:hidden}
-  @media (max-width:600px){#weatherCard{height:12.8em}}
+  /* ごみの欄を小さくしたぶん、天気を広く。文字は欄の大きさに合わせて自動で大きく（fitWeather） */
+  #weatherCard{flex:1;min-height:13.4em;display:flex;flex-direction:column;overflow:hidden}
+  @media (max-width:600px){#weatherCard{flex:none;min-height:0;height:12.8em}}
   #weatherCard .ttl{display:flex;align-items:center;gap:.4em;flex:none;white-space:nowrap}
   #umb{padding:.1em .6em;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.85em;overflow:hidden;text-overflow:ellipsis;min-width:0}
   #umb:empty{display:none}
@@ -776,7 +778,7 @@ function renderWeather(j,stale){
     var dd=new Date(dl.time[k]+"T00:00"),ww=dd.getDay(),cl=ww===0||HOL[ymd(dd)]?"sun":ww===6?"sat":"";
     wk+='<div class="wd"><div class="d '+cl+'">'+DOW[ww]+'<span class="dt"> '+(dd.getMonth()+1)+"/"+dd.getDate()+'</span></div><div class="i">'+wc(dl.weather_code[k])[0]+'</div><div><span class="hi">'+Math.round(dl.temperature_2m_max[k])+'</span>/<span class="lo">'+Math.round(dl.temperature_2m_min[k])+'</span></div><div class="p">'+pmax(k)+'%</div></div>';
   }
-  $("week").innerHTML=wk;
+  $("week").innerHTML=wk;setTimeout(fitWeather,50);
   weatherSummary=S.place.name+" いま"+w[1]+" "+Math.round(c.temperature_2m)+"℃、きょう最高"+Math.round(dl.temperature_2m_max[0])+"℃ 最低"+Math.round(dl.temperature_2m_min[0])+"℃ 降水"+pmax(0)+"%、この先12時間の最大降水確率"+maxP+"%";
 }
 
@@ -809,9 +811,21 @@ function renderGarbage(){
   function lbl(x,i){return nm[shift+i]+" <small>"+(x.getMonth()+1)+"/"+x.getDate()+"（"+DOW[x.getDay()]+"）</small>"}
   $("gLbl0").innerHTML=lbl(d,0);$("gLbl1").innerHTML=lbl(t,1);
   $("gToday").innerHTML=chips(garbageOn(d));$("gTmr").innerHTML=chips(garbageOn(t));
+  ["gToday","gTmr"].forEach(function(id){$(id).classList.toggle("two",$(id).querySelectorAll(".chip:not(.none)").length>1)});
   $("gToday").parentNode.classList.toggle("first",garbageOn(d).length>0);
   fitGarbage();
 }
+// 天気：欄の大きさに合わせて文字を大きく。横にずらしたままなら、しばらくして「きょう」に戻す
+function fitWeather(){
+  var sc=$("wScroll");if(!sc||!sc.clientHeight)return;
+  var tiles=[$("wToday"),$("wTmr")];
+  function fits(){return tiles.every(function(t){return t.scrollHeight<=t.clientHeight+1&&t.scrollWidth<=t.clientWidth+1})}
+  var lo=.8,hi=2.2,ok=1;
+  sc.style.fontSize=hi+"em";if(fits())ok=hi;else for(var n=0;n<12;n++){var m=(lo+hi)/2;sc.style.fontSize=m+"em";if(fits()){ok=m;lo=m}else hi=m}
+  sc.style.fontSize=(Math.floor(ok*95)/100)+"em";
+}
+var wTouch=0;
+setInterval(function(){var sc=$("wScroll");if(sc&&sc.scrollLeft>0&&Date.now()-wTouch>30000)sc.scrollTo({left:0,behavior:"smooth"})},10000);
 // 欄の大きさに合わせて、ごみの名前をできるだけ大きく
 function fitGarbage(){
   ["gToday","gTmr"].forEach(function(id){
@@ -824,7 +838,8 @@ function fitGarbage(){
     box.style.fontSize=Math.floor(ok*.93)+"px";
   });
 }
-window.addEventListener("resize",function(){clearTimeout(window._fg);window._fg=setTimeout(fitGarbage,200)});
+window.addEventListener("resize",function(){clearTimeout(window._fg);window._fg=setTimeout(function(){fitGarbage();fitWeather()},200)});
+$("wScroll").addEventListener("scroll",function(){wTouch=Date.now()},{passive:true});
 
 /* ---------- LINE ---------- */
 var seen=+lsGet(LS_SEEN,"0"),curMsg=null;
@@ -1337,6 +1352,19 @@ function fillSet(){
 function openSet(){fillSet();$("otherDev").hidden=gasOn();loadGs().catch(function(){});$("set").classList.add("on");checkNight(new Date());if(gasOn())gas("ping").then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));fillSet();
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
 var GAS_VER=11;
+// 新しい版が公開されたら、自分で読みこみ直す（Surface・iPadをつけっぱなしでも最新に）
+var BUILD="2026-12-27b";
+function checkUpdate(){
+  if(location.protocol==="file:")return;
+  fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
+    var m=/var BUILD="([^"]+)"/.exec(t);
+    if(m&&m[1]!==BUILD){
+      var busy=$("set").classList.contains("on")||(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName));
+      if(!busy)location.reload();
+    }
+  },function(){});
+}
+setInterval(checkUpdate,10*60*1000);setTimeout(checkUpdate,20000);
 function closeSet(){$("set").classList.remove("on");lastDay="";tick();renderAll()}
 $("btnSet").addEventListener("click",openSet);
 $("setClose").addEventListener("click",closeSet);
