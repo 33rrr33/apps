@@ -155,6 +155,53 @@
   #clock .dt .wd{margin-left:-.4em}
   #clock .setb{flex:none;align-self:center;border:0;background:var(--panel2);color:var(--sub);border-radius:10px;font-size:1.15em;padding:4px 9px;cursor:pointer}
   #clock .dt .w0{color:#e5484d}#clock .dt .w6{color:#2f7de1}
+  /* ===== デザイン（明るく・すっきり） ===== */
+  html,body{background:linear-gradient(160deg,#fdf9f2 0%,#f6eee2 100%)}
+  #app{gap:10px}
+  .panel{border-radius:22px;box-shadow:0 1px 2px rgba(120,90,50,.06),0 8px 24px rgba(140,100,50,.08)}
+  #clock{padding:12px 14px 4px;gap:10px}
+  #clock .tm{letter-spacing:.01em}
+  .donebtn,#clock .setb{height:34px;border-radius:999px;background:#f6f0e7;display:inline-flex;align-items:center;gap:5px;padding:0 12px}
+  #clock .setb{width:34px;padding:0;justify-content:center}
+  .list{padding:0 12px 12px}
+  /* 予定 */
+  .dg{gap:10px;padding:8px 4px;border-radius:16px}
+  .dg+.dg{border-top:1px dashed var(--line)}
+  .dg.today{background:#fff3e4;border-top-color:transparent}
+  .dg.today+.dg{border-top-color:transparent}
+  .dd{width:2.9em;padding-top:2px;line-height:1.05}
+  .dd .mo{font-size:.68em;color:var(--faint)}
+  .dd b{font-family:Quicksand,"Zen Maru Gothic",sans-serif;font-size:1.7em;font-weight:700;line-height:1.05;color:var(--ink)}
+  .dd small{font-size:.74em;font-weight:700}
+  .dd i{display:inline-block;margin-top:3px;padding:1px 6px;border-radius:999px;background:#f1e9dd;color:var(--sub);font-size:.62em}
+  .dd.today b{color:var(--accent)}
+  .dd.today i{background:var(--accent);color:#fff}
+  .ev{background:transparent;border-left:0;border-radius:12px;padding:6px 4px;margin-bottom:2px;gap:10px}
+  .des .ev+.ev{border-top:1px solid #f3ece2;border-radius:0}
+  .ev .t{min-width:2.9em;font-size:.82em}
+  .ev .n{font-size:1.22em;letter-spacing:.01em}
+  .ev .ck{width:24px;height:24px;border-radius:50%;border:2px solid #d8cdbf;background:#fff}
+  .ev.over .ck{border-color:var(--red);background:#fff5f5}
+  .ev .ovd{padding:2px 8px;border-radius:999px;background:#fde8e8;font-size:.68em}
+  /* 時間割 */
+  #ttBox{padding:12px;justify-content:stretch}
+  #ttBox>.tt{flex:1}
+  .tt{border-spacing:5px;height:100%}
+  .tt thead tr,.tt tr.blr{height:1px}
+  .tt tbody tr{height:2.6em}
+  .tt td.s,.tt td.e{border-radius:12px;padding:0 1px;vertical-align:middle}
+  .tt td.s{box-shadow:inset 0 -2px 0 rgba(0,0,0,.05)}
+  .tt thead th{padding-bottom:4px}
+  .tt thead th:not(.wk){font-size:1em;color:var(--ink)}
+  .tt thead th.td{background:var(--accent);color:#fff;border-radius:12px}
+  .tt thead th.td small{color:#fff;opacity:.9}
+  .tt tbody th{color:var(--sub)}
+  .tt tbody th{font-family:Quicksand,"Zen Maru Gothic",sans-serif;font-size:1.05em}
+  .tt tbody th small{font-family:inherit;color:var(--faint);font-weight:600}
+  .tt td.td{box-shadow:inset 0 0 0 2.5px var(--accent)}
+  .tt td.e.td{background:#fff3e4;box-shadow:none}
+  .tt td.now{box-shadow:0 4px 12px rgba(242,140,40,.45)!important;transform:scale(1.04)}
+  .tt td.off{background:#f6f0e7;border-radius:14px;color:var(--faint);font-weight:700;letter-spacing:.2em}
 </style>
 </head>
 <body>
@@ -292,7 +339,7 @@ function renderCal(){
     if(!e.allDay&&e.start<t0.getTime())sd=new Date(t0);
     var k=ymd(sd);
     if(k!==cur){if(cur)h+="</div></div>";cur=k;var diff=Math.round((sd-t0)/864e5),w=sd.getDay();
-      h+='<div class="dg"><div class="dd'+(diff===0?" today":"")+'"><b>'+(sd.getMonth()+1)+"/"+sd.getDate()+'</b><small class="w'+w+'">（'+WD[w]+"）</small>"+(diff===0?"<i>きょう</i>":diff===1?"<i>あした</i>":"")+'</div><div class="des">'}
+      h+='<div class="dg'+(diff===0?" today":"")+'"><div class="dd'+(diff===0?" today":"")+'"><small class="mo">'+(sd.getMonth()+1)+'月</small><b>'+sd.getDate()+'</b><small class="w'+w+'">'+WD[w]+"</small>"+(diff===0?"<i>きょう</i>":diff===1?"<i>あした</i>":"")+'</div><div class="des">'}
     var multi=e.allDay&&(e.end-e.start)>864e5+1000;
     var t=e.allDay?(multi?"〜"+(new Date(e.end-1).getMonth()+1)+"/"+new Date(e.end-1).getDate():""):hm(e.start)+"<small>"+hm(e.end)+"</small>";
     var past=!e.allDay&&e.end<now&&e.g!==0;
@@ -373,7 +420,7 @@ function renderTT(){
     });
     h+="</tr>";
   }
-  if(hasBl){h+="<tr><th>持</th>";days.forEach(function(x){h+='<td class="bl">'+esc(x.belongings||"")+"</td>"});h+="</tr>"}
+  if(hasBl){h+='<tr class="blr"><th>持</th>';days.forEach(function(x){h+='<td class="bl">'+esc(x.belongings||"")+"</td>"});h+="</tr>"}
   box.innerHTML=h+"</tbody></table>";
   fitTT();
 }
