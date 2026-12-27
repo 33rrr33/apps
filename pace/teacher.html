@@ -606,7 +606,16 @@
         const years = [...new Set(list.map(yearOf))].sort((a, b) => b - a), sheets = [];
         years.forEach(y => {
           const inY = list.filter(r => yearOf(r) === y);
-          [...new Set([...inY].sort(siSort).map(classKey))].forEach(k => Object.keys(EVENTS).forEach(ev => {
+          [...new Set([...inY].sort(siSort).map(classKey))].forEach(k => {
+            // 組の1枚目：総合評価（画面の「総合」と同じ計算）
+            const [cg, cc] = k.split('-'), cls = `${years.length > 1 ? `${y}年度 ` : ''}${cg}年${cc}組`, all = inY.filter(r => classKey(r) === k);
+            const bestG = (l) => l.map(r => pastGrade(r, abc)).filter(Boolean).sort()[0] || '';
+            sheets.push({ name: `${cls} 総合`, freeze: 1, widths: [8, 10, 26, 26], rows: [['番号', '総合', 'ペース走（一番良い評価）', 'm走（一番良い評価）'],
+              ...[...new Set(all.map(r => num(r.studentInfo.number)))].sort((a, b) => a - b).map(no => {
+                const mine = all.filter(r => num(r.studentInfo.number) === no);
+                return [no, ...[totalGrade(mine, abc) || '', bestG(mine.filter(r => !isTT(r.event))), bestG(mine.filter(r => isTT(r.event)))].map(g => ({ v: g || '—', s: g }))];
+              })] });
+            Object.keys(EVENTS).forEach(ev => {
             const rs = inY.filter(r => classKey(r) === k && r.event === ev), tt = isTT(ev);
             if (!rs.length) return;
             const colOf = (r) => `${String(r.date).slice(0, 10)}|${String(r.round).padStart(2, '0')}`;
@@ -623,9 +632,9 @@
                 return [t, { v: m.map(r => pastGrade(r, abc) || '').filter(Boolean).join(' ・ '), s: g || '' }];
               }), fmt(Math.min(...mine.map(r => r.totalTime)))];
             });
-            const [g, c] = k.split('-');
-            sheets.push({ name: `${years.length > 1 ? `${y}年度 ` : ''}${g}年${c}組 ${EVENTS[ev]}`, rows: [head, ...rows], freeze: 1, widths: head.map((h, i) => (i === 0 ? 8 : h === '評価' ? 8 : 16)) });
-          }));
+            sheets.push({ name: `${cls} ${EVENTS[ev]}`, rows: [head, ...rows], freeze: 1, widths: head.map((h, i) => (i === 0 ? 8 : h === '評価' ? 8 : 16)) });
+            });
+          });
         });
         const maxLaps = Math.max(0, ...list.map(r => r.lapCount));
         const head = ['日にち', '学年', '組', '番号', '種目', '回', 'タイム', 'タイム（秒）', '予定・目標', '予定・目標との差（秒）', '評価', ...Array.from({ length: maxLaps }, (_, i) => [`${i + 1}周目 予定`, `${i + 1}周目 タイム`]).flat()];
