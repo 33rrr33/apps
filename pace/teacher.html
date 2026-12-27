@@ -40,7 +40,6 @@
     const KEY_GRADING = 'paceRunner.teacher.grading';
     // ペースランニングのABC：1周ごとの予定とのずれ（秒）＋先生の設定タイム
     // 種目を選んだあとの画面で決める。過去の回は、そのときの秒数を記録に書いてある（bandsOf）
-    const DEFAULT_GRADING = { lapA: 5, lapB: 10, setTime: null }; // setTime：○分○秒（秒）。決めていないときは ○分間 の時間
     const cleanGrading = (g) => {
       const a = Math.round(Number(g && g.lapA)), b = Math.round(Number(g && g.lapB)), ok = a >= 1 && b > a && b <= 60;
       return { lapA: ok ? a : 5, lapB: ok ? b : 10, setTime: (g && g.setTime) ?? null };
@@ -437,7 +436,6 @@
       const [inbox, setInbox] = useState([]);
       const [abc, setAbc] = useState(() => cleanGrading(store.get(KEY_GRADING, null)));
       const [setup, setSetup] = useState(null);       // 種目を選んだあと：{ mode, min, lapA, lapB, goal }
-      const [showAbc, setShowAbc] = useState(false);
       const connsRef = useRef(new Set());   // つながっている子どもの iPad
       const abcRef = useRef(abc); abcRef.current = abc;
       const sendAll = (o) => connsRef.current.forEach(c => { try { c.send(o); } catch (e) {} });
@@ -486,7 +484,7 @@
       const backToPrev = () => {
         const p = store.get(KEY_PREV, null);
         if (!p) return;
-        // 設定タイムもその回のものに戻す（戻したあとも、ABC基準で変えられるように）
+        // 設定タイムもその回のものに戻す
         const back = archiveRef.current.filter(x => (p.uids || []).includes(x.uid)), paces = back.filter(x => x.event === 'pace'), times = [...new Set(paces.map(x => x.gradeTime))];
         const same = times.length === 1 && new Set(paces.map(x => JSON.stringify(bandsOf(x, abc)))).size === 1;
         if (!save(same ? back.map(x => ({ ...x, gradeTime: null, lapA: null, lapB: null })) : back)) return;
@@ -1113,7 +1111,7 @@
                 {room && <button onClick={() => setConfirmNewRoom(true)} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">受付リセット</button>}
                 {isTT(curMode)
                   ? curGoal && <span className="self-center px-2 text-lg font-black whitespace-nowrap text-green-300">目標 {formatTime(curGoal)}</span>
-                  : <button onClick={() => setShowAbc(true)} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">ABC基準</button>}
+                  : <span className="self-center px-2 text-lg font-black whitespace-nowrap text-green-300">A ±{abc.lapA}秒　<span className="text-yellow-300">B ±{abc.lapB}秒</span></span>}
                 <button onClick={onLock} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95" title="画面にカギをかける">🔒</button>
               </div>
             </div>
@@ -1307,48 +1305,6 @@
                   <button onClick={async () => { try { await navigator.clipboard.writeText(joinUrlOf(room, abc)); msg('リンクをコピーしました（Classroom などに貼れます）'); } catch (e) { msg('コピーできませんでした'); } }} className="w-full bg-slate-700 py-3 rounded-2xl font-black text-sm">リンクをコピー</button>
                   <button onClick={() => setConfirmNewRoom(true)} className="w-full text-slate-400 py-2 font-black text-xs">受付をリセット</button>
                   <button onClick={() => setShowRoom(false)} className="w-full bg-white text-slate-900 py-4 rounded-2xl font-black text-lg">← もどる（受信は続きます）</button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {showAbc && (
-            <div className="fixed inset-0 bg-slate-900/70 z-50 flex items-center justify-center p-4" onClick={() => setShowAbc(false)}>
-              <div className="bg-white rounded-3xl p-6 w-full max-w-xl space-y-4" onClick={e => e.stopPropagation()}>
-                <div className="text-xl font-black">ABC評価の基準 <span className="text-sm text-slate-400">（ペース走）</span></div>
-                <div className="bg-slate-50 rounded-2xl p-4 space-y-3">
-                  <div className="font-black text-slate-700">観点1　ペース（1周ごとの予定とのずれ）</div>
-                  <BandInput value={abc} onChange={v => setAbc(x => ({ ...x, ...v }))} />
-                </div>
-                <div className="bg-slate-50 rounded-2xl p-4 space-y-3">
-                  <div className="font-black text-slate-700">観点2　設定タイム（この時間以内でゴールしたら A）</div>
-                  {(() => {
-                    const cur = abc.setTime != null ? abc.setTime : curMin * 60;
-                    const set = (v) => setAbc(x => ({ ...x, setTime: Math.max(10, Math.min(3599, v)) }));
-                    const btn = 'h-12 px-3 bg-white border rounded-full font-black text-sm';
-                    return (
-                      <React.Fragment>
-                        <div className="flex items-center gap-1.5 justify-center">
-                          <button onClick={() => set(cur - 60)} className={btn}>-1分</button>
-                          <button onClick={() => set(cur - 10)} className={btn}>-10秒</button>
-                          <button onClick={() => set(cur - 1)} className={btn}>-1秒</button>
-                          <div className="w-40 text-center font-black text-3xl"><span className="font-mono">{Math.floor(cur / 60)}</span>分<span className="font-mono">{String(cur % 60).padStart(2, '0')}</span>秒</div>
-                          <button onClick={() => set(cur + 1)} className={btn}>+1秒</button>
-                          <button onClick={() => set(cur + 10)} className={btn}>+10秒</button>
-                          <button onClick={() => set(cur + 60)} className={btn}>+1分</button>
-                        </div>
-                        <div className="text-center text-sm font-black text-slate-500">{Math.floor(cur / 60)}分{String(cur % 60).padStart(2, '0')}秒 以内でゴールすれば A</div>
-                        {abc.setTime == null && <div className="text-center text-xs font-bold text-slate-400">※ まだ決めていないので、いまのペース走の時間（{curMin}分）を使っています</div>}
-                      </React.Fragment>
-                    );
-                  })()}
-                </div>
-                <div className="text-sm font-bold text-slate-600 bg-sky-50 rounded-2xl p-3 leading-relaxed">
-                  総合　<b>A</b>：観点1も観点2も A　／　<b>C</b>：観点1が C　／　<b>B</b>：それ以外
-                </div>
-                <div className="flex gap-2">
-                  <button onClick={() => setAbc(DEFAULT_GRADING)} className="px-4 py-3 bg-slate-100 rounded-2xl font-black text-sm">はじめに戻す</button>
-                  <button onClick={() => setShowAbc(false)} className="flex-1 py-3 bg-slate-900 text-white rounded-2xl font-black">決定</button>
                 </div>
               </div>
             </div>
