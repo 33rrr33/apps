@@ -30,14 +30,15 @@
   .list{flex:1;overflow-y:auto;padding:0 10px 10px;-webkit-overflow-scrolling:touch}
   #cal{grid-area:cal}#task{grid-area:task}#tt{grid-area:tt}
   /* 時間割 */
-  #ttBox{flex:1;overflow:auto;padding:0 8px 8px;display:flex;flex-direction:column;justify-content:flex-end}
+  #ttBox{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;justify-content:flex-end}
   #ttBox>.tt{flex:none}
   .tt{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;font-size:.8em}
   .tt th,.tt td{text-align:center;padding:3px 1px;border-radius:8px;line-height:1.2;overflow:hidden}
   .tt td.s,.tt td.e{white-space:nowrap;font-size:1.2em;padding:6px 1px}
   .tt thead th{color:var(--sub);font-weight:700;font-size:.92em}
   .tt thead th small{display:block;font-weight:400;color:var(--faint);font-size:.85em}
-  .tt tbody th{color:var(--faint);font-weight:700;width:1.7em}
+  .tt tbody th{color:var(--faint);font-weight:700}
+  .tt thead th.wk{width:3.3em;color:var(--sub);font-size:.8em;vertical-align:bottom;white-space:nowrap;overflow:visible;padding-bottom:4px}
   .tt tbody th small{display:block;font-weight:400;font-size:.7em}
   .tt td{background:var(--panel2);font-weight:700}
   .tt td.e{background:transparent}
@@ -163,7 +164,6 @@
     <div class="list" id="calList"></div>
   </section>
   <section class="panel" id="tt">
-    <div class="hd"><b>🗓 時間割</b><span class="sync" id="ttWk"></span></div>
     <div id="ttBox"></div>
   </section>
 </div>
@@ -352,11 +352,11 @@ function pullTT(){
 }
 function renderTT(){
   var tt=C.tt,box=$("ttBox");
-  if(!gasOn()){box.innerHTML='<div class="empty">つながると出ます。</div>';$("ttWk").textContent="";return}
-  if(!tt||!tt.days){box.innerHTML='<div class="empty">'+(C.ttAt?"Googleドライブに「timetable-widget.json」が見つかりません。":C.ttErr?"時間割を読めません（"+esc(C.ttErr)+"）。GASの貼り直しが必要かもしれません。":"読みこみ中…")+"</div>";$("ttWk").textContent="";return}
+  if(!gasOn()){box.innerHTML='<div class="empty">つながると出ます。</div>';return}
+  if(!tt||!tt.days){box.innerHTML='<div class="empty">'+(C.ttAt?"Googleドライブに「timetable-widget.json」が見つかりません。":C.ttErr?"時間割を読めません（"+esc(C.ttErr)+"）。GASの貼り直しが必要かもしれません。":"読みこみ中…")+"</div>";return}
   var today=ymd(new Date()),d=new Date(),nm=d.getHours()*60+d.getMinutes(),days=tt.days.slice(0,5);
-  $("ttWk").textContent=(tt.weekLabel||"")+(tt.weekEnd&&tt.weekEnd<today?"（前の週）":"");
-  var h='<table class="tt"><thead><tr><th></th>';
+  var wk=esc(tt.weekLabel||"")+(tt.weekEnd&&tt.weekEnd<today?"<small>前の週</small>":"");
+  var h='<table class="tt"><thead><tr><th class="wk">'+wk+'</th>';
   days.forEach(function(x){var dt=new Date(x.date+"T00:00:00");h+='<th class="'+(x.date===today?"td":"")+'">'+WD[dt.getDay()]+"<small>"+(dt.getMonth()+1)+"/"+dt.getDate()+"</small></th>"});
   h+="</tr></thead><tbody>";
   var hasMod=days.some(function(x){return x.module}),hasBl=days.some(function(x){return x.belongings});
