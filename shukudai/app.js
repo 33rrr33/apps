@@ -68,6 +68,32 @@ function mark(id, no, on) {
   save();
 }
 
+/* 前の日までの忘れ物（30日前まで）。だれも出していない項目・欠席・「自由」は数えない → { 番号: [{d, id}] } */
+const BACK = 30;
+function forgot(d) {
+  const p = parse(d); p.setDate(p.getDate() - BACK);
+  const min = ymd(p), out = {}, nos = kidNos();
+  Object.keys(db.days).filter((x) => x < d && x >= min).sort().forEach((x) => db.items.forEach((it) => {
+    if (it.opt || !isOn(x, it) || !Object.keys(recOf(x, it.id)).length) return;
+    nos.forEach((n) => { if (!recOf(x, it.id)[n] && !isAbs(x, n)) (out[n] = out[n] || []).push({ d: x, id: it.id }); });
+  }));
+  return out;
+}
+const md = (d) => { const t = parse(d); return t.getMonth() + 1 + '/' + t.getDate(); };
+const forgotCount = (f) => Object.values(f).reduce((s, a) => s + a.length, 0);
+/* 忘れ物の一覧を box に出す。押すと「おくれて提出」になり、もう一度押すと戻る */
+function forgotList(box, f, after) {
+  const nos = Object.keys(f).map(Number);
+  box.innerHTML = nos.length ? '<p class="sub">持ってきたら押してください。△（おくれて提出）になります。まちがえたら、もう一度押すと戻ります。' + BACK + '日前までを出しています。</p>' +
+    nos.map((n) => '<div class="fg"><span>' + kidHtml(n) + (autoName(n) ? '番' : '') + '</span><div>' + f[n].map((x) => '<button aria-pressed="false" data-fd="' + x.d + '" data-fi="' + x.id + '" data-fn="' + n + '">' + md(x.d) + ' ' + esc(item(x.id).emoji + ' ' + label(x.d, item(x.id))) + '</button>').join('') + '</div></div>').join('')
+    : '<p style="margin:0">昨日までの忘れはありません 🎉</p>';
+  box.querySelectorAll('[data-fd]').forEach((b) => (b.onclick = () => {
+    const rec = day(b.dataset.fd).rec[b.dataset.fi], n = b.dataset.fn, on = !rec[n];
+    if (on) rec[n] = 2; else delete rec[n];
+    save(); b.setAttribute('aria-pressed', on); if (after) after();
+  }));
+}
+
 /* ---------- 音とお知らせ ---------- */
 let ac;
 function beep(kind) {
@@ -189,7 +215,7 @@ async function startCam() {
       paint(over, codes);
       const good = codes.filter((c) => c.no).length;
       const had = codes.find((c) => c.state === 'had');
-      if (Date.now() > sayUntil) say(good > 1 ? good + '枚 うつっています' : had ? kidText(had.no) + '　' + had.it.name + ' は出ています' : 'シールをここに見せてください');
+      if (Date.now() > sayUntil) say(good > 1 ? good + '枚 うつっています' : had ? kidText(had.no) + '　' + had.it.name + ' は出ています' + forgotSay(had.no) : 'シールをここに見せてください');
     }
     await new Promise((r) => setTimeout(r, Math.max(20, 110 - (Date.now() - t0))));
   }
@@ -197,8 +223,9 @@ async function startCam() {
 let sayUntil = 0;
 function say(t, big) { const e = $('say'); if (!e) return; e.textContent = t; e.classList.toggle('big', !!big); if (big) sayUntil = Date.now() + 1800; }
 /* いま読めた人を大きく出して、名簿の欄を光らせる */
+function forgotSay(no) { const a = forgot(cur())[no]; return a ? '（忘れ：' + a.slice(0, 3).map((x) => md(x.d) + ' ' + item(x.id).name).join('、') + (a.length > 3 ? ' ほか' : '') + '）' : ''; }
 function flash(added) {
-  say(added.length === 1 ? '○ ' + kidText(added[0].no) + '　' + added[0].it.name : '○ ' + added.length + '枚 読みとりました', true);
+  say(added.length === 1 ? '○ ' + kidText(added[0].no) + '　' + added[0].it.name + forgotSay(added[0].no) : '○ ' + added.length + '枚 読みとりました', true);
   let first;
   added.forEach((c) => { const b = view.querySelector('#side [data-c="' + c.it.id + '"][data-n="' + c.no + '"]'); if (b) { b.classList.add('hit'); b.parentNode.classList.add('hitrow'); first = first || b; } });
   if (first) first.parentNode.scrollIntoView({ block: 'nearest' });
@@ -282,7 +309,8 @@ function pickSel() { const a = active(cur()); if (!a.some((i) => i.id === sel)) 
 function drawSide() {
   const s = $('side'); if (!s) return;
   pickSel();
-  const d = cur(), its = active(d), nos = kidNos();
+  const d = cur(), its = active(d), nos = kidNos(), fg = forgot(d), fgn = forgotCount(fg);
+  const fb = $('fgBtn'); fb.textContent = '昨日までの忘れ ' + fgn + '件'; fb.classList.toggle('has', fgn > 0);
   const old = s.querySelector('.roster'), top = old ? old.scrollTop : 0;
   const chips = its.map((it) => {
     const miss = missing(d, it.id).length, base = nos.filter((n) => recOf(d, it.id)[n] || !isAbs(d, n)).length;
@@ -295,7 +323,8 @@ function drawSide() {
     const ab = isAbs(d, n);
     return '<div class="rk">' + (named ? '<span class="nm' + (ab ? ' absent' : '') + '">' + esc(nm(n)) + '</span>' : '') + its.map((it) => {
       const r = recOf(d, it.id)[n], t = r === 2 ? ['y l', '<small>△</small>', 'おくれて提出'] : r ? ['y', '', '提出'] : ab ? ['z', '<small>休</small>', '欠席'] : it.opt ? ['z', '', 'まだ（自由）'] : ['x', '', 'まだ'];
-      return '<button class="' + t[0] + '" data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kidText(n) + ' ' + it.name + ' ' + t[2]) + '"><i>' + n + '</i>' + t[1] + '</button>';
+      const late = (fg[n] || []).some((x) => x.id === it.id); // 前の日の分を忘れている → 黄色のわく
+      return '<button class="' + t[0] + (late ? ' fgt' : '') + '" data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kidText(n) + ' ' + it.name + ' ' + t[2] + (late ? '・前の日の忘れあり' : '')) + '"><i>' + n + '</i>' + t[1] + '</button>';
     }).join('') + '</div>';
   };
   const head = '<div class="rk rh">' + (named ? '<span class="nm">名前</span>' : '') + its.map((it) => '<span class="hd" style="--c:' + color(it) + '">' + esc(it.emoji || it.name.slice(0, 1)) + '</span>').join('') + '</div>';
@@ -315,9 +344,10 @@ function drawSide() {
   }));
 }
 function vScan() {
-  view.innerHTML = '<div class="scan"><div class="camside"><div class="cam" id="cam"></div><div class="row" style="margin-top:10px"><label class="btn file">🖼️ 写真から（何枚でも）<input type="file" id="photo" accept="image/*" multiple></label></div><p class="sub hint">赤はまだの人です。マスを押すと、手でも○をつけたり消したりできます。</p></div><div id="side"></div></div>';
+  view.innerHTML = '<div class="scan"><div class="camside"><div class="cam" id="cam"></div><div class="row" style="margin-top:10px"><label class="btn file">🖼️ 写真から<input type="file" id="photo" accept="image/*" multiple></label><button class="btn" id="fgBtn"></button></div><p class="sub hint">赤はまだの人です。マスを押すと、手でも○をつけたり消したりできます。黄色のわくは、前の日の分を忘れている人です。</p></div><div id="side"></div></div>';
   drawCam(); drawSide();
   if (!paused) startCam();
+  $('fgBtn').onclick = () => { forgotList($('fgBody'), forgot(cur()), drawSide); $('fgDlg').showModal(); };
   $('photo').onchange = async (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) { paused = true; stopCam(); await readPhotos(f); } };
 }
 
@@ -330,12 +360,13 @@ function vList() {
   view.innerHTML = '<div class="scroll"><table><thead><tr><th>名前</th>' + its.map((it) => '<th style="--c:' + color(it) + '">' + esc(it.emoji) + '<br>' + esc(label(d, it)) + '</th>').join('') + '</tr></thead><tbody>' +
     kidNos().map((n) => { const ab = isAbs(d, n); return '<tr><th><button data-abs="' + n + '" class="' + (ab ? 'absent' : '') + '">' + kidHtml(n) + (ab ? '（欠席）' : '') + '</button></th>' + its.map((it) => { const r = recOf(d, it.id)[n]; const t = r === 2 ? ['late', '△', 'おくれて提出'] : r ? ['ok', '○', '提出'] : ab ? ['late', '－', '欠席'] : ['no', '', 'まだ']; return '<td class="' + t[0] + '"><button data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kidText(n) + ' ' + it.name + ' ' + t[2]) + '">' + t[1] + '</button></td>'; }).join('') + '</tr>'; }).join('') +
     '</tbody></table></div><p class="sub">○提出　△おくれて提出（あとの日に記録）　色つきはまだ。マスを押すと変えられます。名前を押すと欠席になり、「まだ」に数えません。</p><div class="row" style="margin-bottom:14px"><button class="btn main" id="cp">まだの人をコピー</button></div>' +
-    '<div class="panel"><h2>この日の宿題</h2><div class="checks">' + db.items.map((it) => '<label><input type="checkbox" data-on="' + it.id + '"' + (isOn(d, it) ? ' checked' : '') + '>' + esc(it.emoji + ' ' + it.name) + '</label>' + (isOn(d, it) ? '<input type="text" data-memo="' + it.id + '" aria-label="' + esc(it.name) + 'のメモ" placeholder="メモ（例：ドリル12ページ）" value="' + esc((peek(d).memo || {})[it.id] || '') + '">' : '')).join('') + '</div></div>';
+    '<div class="panel"><h2>昨日までの忘れ</h2><div id="fgList"></div></div><div class="panel"><h2>この日の宿題</h2><div class="checks">' + db.items.map((it) => '<label><input type="checkbox" data-on="' + it.id + '"' + (isOn(d, it) ? ' checked' : '') + '>' + esc(it.emoji + ' ' + it.name) + '</label>' + (isOn(d, it) ? '<input type="text" data-memo="' + it.id + '" aria-label="' + esc(it.name) + 'のメモ" placeholder="メモ（例：ドリル12ページ）" value="' + esc((peek(d).memo || {})[it.id] || '') + '">' : '')).join('') + '</div></div>';
   view.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => { mark(b.dataset.c, +b.dataset.n, !recOf(d, b.dataset.c)[b.dataset.n]); keep(vList); }));
+  const fg = forgot(d); forgotList($('fgList'), fg);
   view.querySelectorAll('[data-abs]').forEach((b) => (b.onclick = () => { const a = day(d).abs, n = b.dataset.abs; if (a[n]) delete a[n]; else a[n] = 1; save(); keep(vList); }));
   view.querySelectorAll('[data-on]').forEach((b) => (b.onchange = () => { day(d).on[b.dataset.on] = b.checked; save(); keep(vList); }));
   view.querySelectorAll('[data-memo]').forEach((b) => (b.onchange = () => { day(d).memo[b.dataset.memo] = b.value.trim(); save(); keep(vList); }));
-  $('cp').onclick = () => copy(jp(d) + ' まだの人\n' + its.map((it) => { const m = missing(d, it.id); return '■' + label(d, it) + '：' + (m.length ? m.map(kidText).join('、') : '全員提出'); }).join('\n'));
+  $('cp').onclick = () => copy(jp(d) + ' まだの人\n' + its.map((it) => { const m = missing(d, it.id); return '■' + label(d, it) + '：' + (m.length ? m.map(kidText).join('、') : '全員提出'); }).join('\n') + (forgotCount(forgot(d)) ? '\n\n昨日までの忘れ\n' + Object.entries(forgot(d)).map(([n, a]) => kidText(+n) + '：' + a.map((x) => md(x.d) + ' ' + item(x.id).name).join('、')).join('\n') : ''));
 }
 function keep(f) { const s = view.querySelector('.scroll'), x = s ? s.scrollLeft : 0, y = scrollY; f(); const t = view.querySelector('.scroll'); if (t) t.scrollLeft = x; scrollTo(0, y); }
 
@@ -552,6 +583,7 @@ const move = (n) => { const d = parse(cur()); d.setDate(d.getDate() + n); if (ym
 $('prevDay').onclick = () => move(-1);
 $('nextDay').onclick = () => move(1);
 $('dateIn').onchange = (e) => { const v = e.target.value; setDate(v && v <= today() ? v : null); };
+$('fgClose').onclick = () => $('fgDlg').close();
 $('late').onchange = (e) => (asLate = e.target.checked);
 render();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
