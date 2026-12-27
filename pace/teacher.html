@@ -32,6 +32,7 @@
     const OK_RANGE = 2;
     const KEY_ROOM = 'paceRunner.teacher.room';
     const KEY_PREV = 'paceRunner.teacher.prev';   // 1つ前の回（まちがえて新しく始めたときに、もどせるように）
+    const KEY_BACKUP_AT = 'paceRunner.teacher.backupAt'; // 控えを最後に作った日
     const KEY_ARCHIVE = 'paceRunner.teacher.archive'; // 過去の回の記録ぜんぶ（「過去回を調べる」で見る）
     // 年度（4月始まり）。来年度の同じ組と混ざらないように分ける
     const yearOf = (r) => { const [y, m] = String(r.date || '').split('/').map(Number); return y ? (m && m < 4 ? y - 1 : y) : 0; };
@@ -319,13 +320,15 @@
         setConfirmNewRoom(false); setInbox([]); setLiveMap({}); removedLive.current = {}; setBoardClass(null);
         setTimeout(() => { store.set(KEY_ROOM, r); setRoom(r); setLiveMap({}); after(); }, open ? 500 : 0);
       };
+      // 評価に使った設定タイムを、記録に書きこんでおく（あとで設定が変わっても評価が変わらないように）
+      const fixGrade = (x) => ({ ...x, gradeTime: x.event === 'pace' ? (x.gradeTime ?? abc.setTime ?? x.setSec ?? x.baseTotalSec) : null });
       // 種目を選ぶ＝前回の記録を「過去回」へ移して、まっさらな状態で始める
       const chooseMode = (m, min) => {
         if (anyRunning && !window.confirm('走っている子がいます。新しく始めますか？')) return;
         const old = recordsRef.current;
         if (old.length) {
           // 先に過去の回へ移してから消す（移せなかったら、消さずにやめる）
-          const kept = old.map(x => ({ ...x, gradeTime: x.event === 'pace' ? (x.gradeTime ?? abc.setTime ?? x.setSec ?? x.baseTotalSec) : null }));
+          const kept = old.map(fixGrade);
           const uids = new Set(old.map(x => x.uid));
           if (!saveArchive([...archiveRef.current.filter(x => !uids.has(x.uid)), ...kept]) || !store.set(KEY_PREV, { room, uids: [...uids] })) { msg('始められませんでした（iPadの容量不足の可能性）'); return; }
         }
@@ -438,20 +441,29 @@
         return () => clearInterval(id);
       }, [anyRunning]);
 
-      const onFiles = async (e) => {
-        const files = Array.from(e.target.files || []);
+      // ---- 控え：過去回もふくめた全部の記録を1つのファイルにする／ファイルから戻す（ある記録はとばす） ----
+      const [backupAt, setBackupAt] = useState(() => store.get(KEY_BACKUP_AT, null));
+      const saveBackup = async () => {
+        const list = mergeRecs(recordsRef.current.map(fixGrade), archiveRef.current);
+        const text = JSON.stringify({ app: 'paceRunner.teacher', v: 1, savedAt: new Date().toISOString(), records: list });
+        if (!await saveFile(`持久走の控え_${stamp().slice(0, 8)}.json`, text, 'application/json')) return;
+        const at = Date.now(); store.set(KEY_BACKUP_AT, at); setBackupAt(at);
+        msg(`${list.length}件の控えを作りました`);
+      };
+      const onBackupFile = async (e) => {
+        const f = (e.target.files || [])[0];
         e.target.value = '';
-        if (!files.length) return;
-        let added = 0, bad = 0, dup = 0;
-        for (const f of files) {
-          try {
-            const data = JSON.parse(await readFile(f));
-            const arr = Array.isArray(data) ? data : data.records;
-            if (!Array.isArray(arr)) throw new Error();
-            const r = addRecords(arr); added += r.added; dup += r.dup;
-          } catch (err) { bad++; }
-        }
-        msg(`${files.length}ファイルから ${added}件 を取り込みました${dup ? `（すでにある ${dup}件はとばしました）` : ''}${bad ? `（読めないファイル ${bad}件）` : ''}`);
+        if (!f) return;
+        let arr;
+        try {
+          const data = JSON.parse(await f.text());
+          if (data.app !== 'paceRunner.teacher' || !Array.isArray(data.records)) throw new Error();
+          arr = data.records.filter(x => x && x.uid && x.studentInfo && Array.isArray(x.lapTargets)).map(toRec);
+        } catch (err) { msg('このファイルは、持久走の控えではありません'); return; }
+        const have = new Set([...recordsRef.current, ...archiveRef.current].map(x => x.uid));
+        const add = arr.filter(x => !have.has(x.uid));
+        if (add.length && !saveArchive([...archiveRef.current, ...add])) return;
+        msg(add.length ? `${add.length}件を戻しました` : '控えの記録は、すべてもう入っています');
       };
 
       const classKey = (r) => `${r.studentInfo.grade}-${r.studentInfo.class}`;
@@ -744,6 +756,15 @@
                     </section>
                   );
                 })}
+                <section className="bg-white rounded-3xl p-5 flex flex-wrap items-center gap-3">
+                  <div className="flex-1 min-w-[16rem]">
+                    <div className="font-black text-lg">記録の控え</div>
+                    <div className="text-sm font-bold text-slate-500">記録はこの iPad の中だけにあります。ときどき控えを保存しておくと、消えても戻せます。<br />最後に保存した日：{backupAt ? clockLabel(backupAt) : 'まだありません'}</div>
+                  </div>
+                  {allRecs.length > 0 && <button onClick={saveBackup} className="bg-emerald-600 text-white px-6 py-4 rounded-2xl font-black text-lg active:scale-95">控えを保存</button>}
+                  <button onClick={() => fileRef.current.click()} className="bg-slate-200 text-slate-700 px-6 py-4 rounded-2xl font-black text-lg active:scale-95">控えから戻す</button>
+                  <input ref={fileRef} type="file" accept=".json,application/json" onChange={onBackupFile} className="hidden" />
+                </section>
               </main>
               {modals}
             </div>
