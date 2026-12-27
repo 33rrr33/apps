@@ -332,7 +332,7 @@
     const zureText = (diff) => (diff === 0 ? '0' : diff > 0 ? `+${diff}` : `−${-diff}`);
     // グラフの位置の計算（画面の絵と、保存する画像の両方で使う）。下の線が 0秒 より下になるときは、その線を出さない
     const chartGeo = (s, g) => {
-      const width = 900, height = 400, padX = 60, top = 60, bottom = 50;
+      const width = 900, height = 400, padX = 60, top = 60, bottom = 62;
       const count = s.lapTargets.length, ts = s.lapTargets.map(Number);
       const vals = [...ts.map(t => t + g.lapB), ...ts.map(t => Math.max(0, t - g.lapB)), ...s.laps.filter(Boolean).map(l => l.lapTime)];
       const maxV = Math.max(...vals), minV = Math.min(...vals);
@@ -342,16 +342,21 @@
       const line = (d) => bx.map((x, i) => [x, Y(bt[i] + d)]);
       const least = Math.min(...ts), big = count <= 12;
       return {
-        width, height, ts, big, X, mid: line(0), band: [...line(g.lapA), ...line(-g.lapA).reverse()],
+        width, height, ts, big, X, mid: line(0),
+        // ぬる順：いちばん下に赤（B より外）、その上に青（B まで）、いちばん上に緑（A まで）
+        bands: (() => {
+          const area = (d) => [...line(d), ...line(-d).reverse()], l = bx[0], R = bx[bx.length - 1], floor = height - bottom + (least - g.lapB > 0 ? 24 : 0);
+          return [['#fee2e2', [[l, 6], [R, 6], [R, floor], [l, floor]]], ['#dbeafe', area(g.lapB)], ['#dcfce7', area(g.lapA)]];
+        })(),
         lines: [[g.lapB, '#2563eb'], [-g.lapB, '#2563eb'], [g.lapA, '#16a34a'], [-g.lapA, '#16a34a']].filter(([d]) => least + d > 0).map(([d, color]) => ({ d, color, pts: line(d) })),
         dots: s.laps.map((l, i) => l && { i, x: X(i), y: Y(l.lapTime), t: l.lapTime, color: zureOf(l.diff, g).hex }).filter(Boolean)
       };
     };
     const PaceChart = ({ s, g }) => {
-      const { width, height, ts, big, X, mid, band, lines, dots } = chartGeo(s, g), P = (pts) => pts.map(p => p.join(',')).join(' ');
+      const { width, height, ts, big, X, mid, bands, lines, dots } = chartGeo(s, g), P = (pts) => pts.map(p => p.join(',')).join(' ');
       return (
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full">
-          <polygon points={P(band)} fill="#dcfce7" />
+          {bands.map(([color, pts]) => <polygon key={color} points={P(pts)} fill={color} />)}
           <polyline points={P(mid)} fill="none" stroke="#86efac" strokeWidth="4" strokeDasharray="10,8" />
           {lines.map(l => <polyline key={l.d} points={P(l.pts)} fill="none" stroke={l.color} strokeWidth="4" />)}
           {dots.length > 1 && <polyline points={P(dots.map(d => [d.x, d.y]))} fill="none" stroke="#334155" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />}
@@ -381,12 +386,14 @@
       text(String(s.date), 1568, 66, 38, '#cbd5e1', 'right', NUM);
       // グラフ
       box(24, 124, 1040, 560, null, '#e2e8f0');
-      text(`A ±${g.lapA}秒`, 110, 170, 26, '#475569'); path([[56, 160], [96, 160]], '#16a34a', 6);
-      text(`B ±${g.lapB}秒`, 320, 170, 26, '#475569'); path([[266, 160], [306, 160]], '#2563eb', 6);
-      text('自分のタイム（秒）', 540, 170, 26, '#475569'); path([[486, 160], [526, 160]], '#334155', 8);
+      const chip = (x, fill, edge) => { c.fillStyle = fill; c.fillRect(x, 146, 40, 28); if (edge) { path([[x, 146], [x + 40, 146]], edge, 5); path([[x, 174], [x + 40, 174]], edge, 5); } };
+      chip(56, '#dcfce7', '#16a34a'); text(`A ±${g.lapA}秒`, 110, 170, 26, '#475569');
+      chip(266, '#dbeafe', '#2563eb'); text(`B ±${g.lapB}秒`, 320, 170, 26, '#475569');
+      chip(486, '#fee2e2'); text('C それ以外', 540, 170, 26, '#475569');
+      path([[716, 160], [756, 160]], '#334155', 8); text('自分のタイム（秒）', 770, 170, 26, '#475569');
       const o = chartGeo(s, g);
       c.save(); c.translate(44, 206); c.scale(1000 / o.width, 460 / o.height);
-      c.beginPath(); o.band.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = '#dcfce7'; c.fill();
+      o.bands.forEach(([color, pts]) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = color; c.fill(); });
       path(o.mid, '#86efac', 4, [10, 8]); o.lines.forEach(l => path(l.pts, l.color, 4));
       if (o.dots.length > 1) path(o.dots.map(d => [d.x, d.y]), '#334155', 6);
       o.dots.forEach(d => {
@@ -472,7 +479,8 @@
               <div className="flex-1 min-h-0 flex flex-col bg-white border-2 border-slate-200 rounded-3xl p-3">
                 <div className="flex items-center gap-6 px-2 text-base font-black text-slate-600 shrink-0">
                   <span className="flex items-center gap-2"><span className="w-8 h-5 rounded bg-green-100 border-y-4 border-green-600"></span>A ±{abc.lapA}秒</span>
-                  <span className="flex items-center gap-2"><span className="w-8 h-5 border-y-4 border-blue-600"></span>B ±{abc.lapB}秒</span>
+                  <span className="flex items-center gap-2"><span className="w-8 h-5 rounded bg-blue-100 border-y-4 border-blue-600"></span>B ±{abc.lapB}秒</span>
+                  <span className="flex items-center gap-2"><span className="w-8 h-5 rounded bg-red-100"></span>C それ以外</span>
                   <span className="flex items-center gap-2"><span className="w-8 h-1.5 rounded-full bg-slate-700"></span>自分のタイム（秒）</span>
                 </div>
                 <div className="flex-1 min-h-0"><PaceChart s={s} g={abc} /></div>
