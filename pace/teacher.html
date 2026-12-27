@@ -96,7 +96,7 @@
       const rnd = crypto.getRandomValues(new Uint8Array(22));
       return { topic: 'pace' + Array.from(rnd, b => abc[b % abc.length]).join(''), key: b64u.enc(crypto.getRandomValues(new Uint8Array(16))), mode: 'pace', minutes: 6, created: Date.now() };
     };
-    const joinUrlOf = (room) => new URL('./', location.href).href + '#join=' + room.topic + '.' + room.key + '.' + ((room.mode || 'pace') === 'pace' ? 'pace' + (room.minutes || 6) : room.mode);
+    const joinUrlOf = (room) => new URL('./', location.href).href + '#join=' + room.topic + '.' + room.key + '.' + ((room.mode || 'pace') === 'pace' ? 'pace' + (room.minutes || 6) : room.mode) + '.r' + (room.round || 1);
     const decryptFrom = async (keyStr, text) => {
       const [tag, iv, ct] = String(text).split('.');
       if (tag !== 'PACE2' || !iv || !ct) throw new Error('format');
@@ -287,9 +287,14 @@
       const [ttDetail, setTtDetail] = useState(null);
       const curMode = (room && room.mode) || 'pace';
       const curMin = (room && room.minutes) || 6;
+      // 第○回：先生が決めて、つながっている子どもの画面にそのまま出す
+      const curRound = (room && room.round) || 1;
+      const roundRef = useRef(curRound); roundRef.current = curRound;
+      const changeRound = (n) => { const x = { ...room, round: Math.max(1, Math.min(10, n)) }; store.set(KEY_ROOM, x); setRoom(x); sendAll({ k: 'round', n: x.round }); };
       const modeName = (m, min) => (m === 'pace' ? paceName(min) : EVENTS[m]);
       const [chosen, setChosen] = useState(false);   // 最初に種目を決めてから、一覧や受付QRへ進む
       const [pickMin, setPickMin] = useState(curMin);
+      const [pickRound, setPickRound] = useState(curRound);
       // 新しい受付に切りかえる：つながっている子どもの iPad に「リセット」が届いてから
       const switchRoom = (r, after) => {
         const open = connsRef.current.size > 0;
@@ -302,7 +307,7 @@
         if (anyRunning && !window.confirm('走っている子がいます。新しく始めますか？')) return;
         if (recordsRef.current.length && !store.set(KEY_PREV, { room, records: recordsRef.current })) { msg('始められませんでした（iPadの容量不足の可能性）'); return; }
         if (!save([])) return;
-        switchRoom({ ...newRoom(), mode: m, minutes: min || curMin }, () => {
+        switchRoom({ ...newRoom(), mode: m, minutes: min || curMin, round: pickRound }, () => {
           setView(isTT(m) ? 'tt' : 'pace'); setKlass('all'); setAbc(x => ({ ...x, setTime: null })); setSortBy('no'); setTtSort('no'); setSortRound(0); setChosen(true);
           msg('新しく始めます。受付QRを子どもに読んでもらってください');
         });
@@ -340,7 +345,7 @@
 
       // ---- 子どもから届く記録を受け取る（この画面を開いている間ずっと） ----
       const openRoom = () => { let r = store.get(KEY_ROOM, null); if (!r) { r = newRoom(); store.set(KEY_ROOM, r); setRoom(r); } setShowRoom(true); };
-      const resetRoom = () => switchRoom({ ...newRoom(), mode: curMode, minutes: curMin }, () => { setShowRoom(true); msg('受付をリセットしました。新しいQRを読んでもらってください'); });
+      const resetRoom = () => switchRoom({ ...newRoom(), mode: curMode, minutes: curMin, round: curRound }, () => { setShowRoom(true); msg('受付をリセットしました。新しいQRを読んでもらってください'); });
       // 子どもの iPad と直接つながる（先生の iPad が「受付」になる。この画面を開いている間ずっと）
       useEffect(() => {
         if (!room || !window.Peer) return;
@@ -363,7 +368,16 @@
           } else if (d.k === 'live' && obj.dev) {
             if (removedLive.current[obj.dev] === liveSig(obj)) return;
             delete removedLive.current[obj.dev];
-            setLiveMap(m => ({ ...m, [obj.dev]: { ...obj, recvAt: Date.now() } }));
+            setLiveMap(m => {
+              const cur = m[obj.dev], done = cur && cur.state === 'saved' && cur.uid !== obj.uid;
+              if (done && obj.state === 'info') return m; // 子どもが「リセット」しても、保存した結果は一覧に残す
+              const who = (e) => `${e.si.grade}-${e.si.class}-${e.si.number}`;
+              const n = { ...m };
+              if (done) n[obj.dev + '#' + cur.uid] = cur; // 同じ iPad で次の子が走るときも、前の子の結果を残す
+              if (obj.state !== 'info') Object.keys(n).forEach(k => { if (k.startsWith(obj.dev + '#') && who(n[k]) === who(obj)) delete n[k]; }); // 同じ子がもう一度走ったら、新しいほうだけ
+              n[obj.dev] = { ...obj, recvAt: Date.now() };
+              return n;
+            });
           }
         };
         const start = () => {
@@ -372,7 +386,7 @@
           peer = p;
           p.on('open', () => { if (peer === p) setLive('on'); });
           p.on('connection', (conn) => {
-            conn.on('open', () => { conns.add(conn); count(); try { conn.send({ k: 'abc', abc: abcRef.current }); } catch (e) {} });
+            conn.on('open', () => { conns.add(conn); count(); try { conn.send({ k: 'abc', abc: abcRef.current }); conn.send({ k: 'round', n: roundRef.current }); } catch (e) {} });
             conn.on('data', (d) => handle(d, conn));
             const drop = () => { conns.delete(conn); count(); };
             conn.on('close', drop); conn.on('error', drop);
@@ -515,6 +529,11 @@
           <div><button onClick={leave} className="bg-slate-700 px-4 py-2 rounded-full font-black text-sm active:scale-95">← もどる</button></div>
           <div className="flex-1 flex flex-col items-center justify-center gap-8">
             <h1 className="text-3xl font-black">今日は何を走りますか？</h1>
+            <div className="flex items-center gap-3 bg-slate-800 rounded-3xl p-2">
+              <button onClick={() => setPickRound(n => Math.max(1, n - 1))} aria-label="回をへらす" className="w-16 h-14 rounded-2xl bg-slate-700 text-3xl font-black active:scale-95">−</button>
+              <span className="text-3xl font-black w-32 text-center">第{pickRound}回</span>
+              <button onClick={() => setPickRound(n => Math.min(10, n + 1))} aria-label="回をふやす" className="w-16 h-14 rounded-2xl bg-slate-700 text-3xl font-black active:scale-95">＋</button>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-5xl">
               <div className="bg-indigo-600 rounded-3xl overflow-hidden flex flex-col">
                 <button onClick={() => chooseMode('pace', pickMin)} className="flex-1 min-h-[11rem] text-4xl font-black active:bg-indigo-500">ペース走<div className="text-2xl mt-2">{pickMin}分間</div></button>
@@ -552,8 +571,11 @@
           <header className="bg-slate-900 text-white sticky top-0 z-40 shadow-xl">
             <div className="max-w-6xl mx-auto h-16 px-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <button onClick={() => { setPickMin(curMin); setChosen(false); }} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">← もどる</button>
+                <button onClick={() => { setPickMin(curMin); setPickRound(curRound); setChosen(false); }} className="bg-slate-700 px-3 lg:px-4 py-2 rounded-full font-black text-sm whitespace-nowrap active:scale-95">← もどる</button>
                 <h1 className="text-xl font-black whitespace-nowrap">{modeName(curMode, curMin)}</h1>
+                {room && <select aria-label="第何回" value={curRound} onChange={e => changeRound(Number(e.target.value))} className="bg-slate-700 text-white rounded-xl px-2 py-1.5 font-black outline-none">
+                  {Array.from({ length: 10 }, (_, i) => i + 1).map(v => <option key={v} value={v}>第{v}回</option>)}
+                </select>}
               </div>
               <div className="flex gap-1.5 lg:gap-2">
                 {room && <span className={`self-center text-xs font-black whitespace-nowrap px-2 lg:px-3 py-1 rounded-full ${live === 'on' ? 'bg-emerald-600' : 'bg-slate-700 text-slate-300'}`}>{live === 'on' ? `● 受付中（${connCount}台）` : '○ 準備中…'}</span>}
