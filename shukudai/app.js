@@ -1,6 +1,6 @@
 'use strict';
 /* 宿題チェック
-   シールのQRの中身は「HWC-項目の記号-番号」（例 HWC-B-07）。名前は入れない。
+   シールのQRの中身は「HWC-項目の記号-番号」（例 HWC-B-07）。名前は、アプリのどこにも入れない（番号だけ）。
    項目の記号が 0 のものは「番号だけシール」で、画面で選んでいる項目に入る。 */
 const $ = (id) => document.getElementById(id);
 const view = $('view');
@@ -11,7 +11,7 @@ const KEY = 'shukudai-v1';
 
 function fresh() {
   return {
-    kids: [], // 並び順＝出席番号。'' は欠番
+    kids: [], // 並び順＝出席番号。いる番号は「3番」のような文字、'' は欠番
     items: [
       { id: 'A', name: '音読・リコーダーカード', emoji: '🎵', def: true, opt: false },
       { id: 'B', name: '漢字', emoji: '✏️', def: true, opt: false },
@@ -25,6 +25,8 @@ function fresh() {
 }
 let db = fresh();
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.items) db = Object.assign(fresh(), s); } catch (e) {}
+const noNames = (d) => { d.kids = d.kids.map((k, i) => (k ? i + 1 + '番' : '')); return d; }; // 前の版で入れた名前が残っていたら番号にする
+noNames(db);
 let saveFailed = false;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); saveFailed = false; }
@@ -44,10 +46,8 @@ function setDate(s) { picked = !s || s === today() ? null : s; render(); }
 /* ---------- 記録 ---------- */
 let tab = 'scan', sel = null;
 const kidNos = () => db.kids.map((n, i) => (n ? i + 1 : 0)).filter(Boolean);
-const kidName = (no) => db.kids[no - 1] || '';
-const autoName = (no) => kidName(no) === no + '番';
-const kidHtml = (no) => '<b>' + no + '</b>' + (autoName(no) ? '' : esc(kidName(no)));
-const kidText = (no) => (autoName(no) ? no + '番' : no + ' ' + kidName(no));
+const has = (no) => !!db.kids[no - 1];
+const kid = (no) => no + '番';
 const item = (id) => db.items.find((i) => i.id === id);
 const color = (it) => COLORS[Math.max(0, CODES.indexOf(it.id)) % COLORS.length];
 const peek = (d) => db.days[d] || {};
@@ -85,7 +85,7 @@ const forgotCount = (f) => Object.values(f).reduce((s, a) => s + a.length, 0);
 function forgotList(box, f, after) {
   const nos = Object.keys(f).map(Number);
   box.innerHTML = nos.length ? '<p class="sub">持ってきたら押してください。△（おくれて提出）になります。まちがえたら、もう一度押すと戻ります。' + BACK + '日前までを出しています。</p>' +
-    nos.map((n) => '<div class="fg"><span>' + kidHtml(n) + (autoName(n) ? '番' : '') + '</span><div>' + f[n].map((x) => '<button aria-pressed="false" data-fd="' + x.d + '" data-fi="' + x.id + '" data-fn="' + n + '">' + md(x.d) + ' ' + esc(item(x.id).emoji + ' ' + label(x.d, item(x.id))) + '</button>').join('') + '</div></div>').join('')
+    nos.map((n) => '<div class="fg"><span>' + '<b>' + kid(n) + '</b>' + '</span><div>' + f[n].map((x) => '<button aria-pressed="false" data-fd="' + x.d + '" data-fi="' + x.id + '" data-fn="' + n + '">' + md(x.d) + ' ' + esc(item(x.id).emoji + ' ' + label(x.d, item(x.id))) + '</button>').join('') + '</div></div>').join('')
     : '<p style="margin:0">昨日までの忘れはありません 🎉</p>';
   box.querySelectorAll('[data-fd]').forEach((b) => (b.onclick = () => {
     const rec = day(b.dataset.fd).rec[b.dataset.fi], n = b.dataset.fn, on = !rec[n];
@@ -148,7 +148,7 @@ function take(codes) {
     if (!m) { c.state = 'bad'; return warn('このアプリのシールではないQRがあります'); }
     const it = m[1] === '0' ? item(sel) : item(m[1]), no = +m[2];
     if (!it) { c.state = 'bad'; return warn('設定で消した項目のシールです'); }
-    if (!kidName(no)) { c.state = 'bad'; return warn(no + '番は名簿にいません'); }
+    if (!has(no)) { c.state = 'bad'; return warn(no + '番は、クラスの番号に入っていません'); }
     c.no = no; c.it = it;
     const key = it.id + no;
     if (muted.has(key)) {
@@ -215,16 +215,16 @@ async function startCam() {
       paint(over, codes);
       const good = codes.filter((c) => c.no).length;
       const had = codes.find((c) => c.state === 'had');
-      if (Date.now() > sayUntil) say(good > 1 ? good + '枚 うつっています' : had ? kidText(had.no) + '　' + had.it.name + ' は出ています' : 'シールをここに見せてください');
+      if (Date.now() > sayUntil) say(good > 1 ? good + '枚 うつっています' : had ? kid(had.no) + '　' + had.it.name + ' は出ています' : 'シールをここに見せてください');
     }
     await new Promise((r) => setTimeout(r, Math.max(20, 110 - (Date.now() - t0))));
   }
 }
 let sayUntil = 0;
 function say(t, big) { const e = $('say'); if (!e) return; e.textContent = t; e.classList.toggle('big', !!big); if (big) sayUntil = Date.now() + 1800; }
-/* いま読めた人を大きく出して、名簿の欄を光らせる */
+/* いま読めた人を大きく出して、番号の欄を光らせる */
 function flash(added) {
-  say(added.length === 1 ? '○ ' + kidText(added[0].no) + '　' + added[0].it.name : '○ ' + added.length + '枚 読みとりました', true);
+  say(added.length === 1 ? '○ ' + kid(added[0].no) + '　' + added[0].it.name : '○ ' + added.length + '枚 読みとりました', true);
   let first;
   added.forEach((c) => { const b = view.querySelector('#side [data-c="' + c.it.id + '"][data-n="' + c.no + '"]'); if (b) { b.classList.add('hit'); b.parentNode.classList.add('hitrow'); first = first || b; } });
   if (first) first.parentNode.scrollIntoView({ block: 'nearest' });
@@ -296,7 +296,7 @@ function drawCam(photo) {
     const tr = stream.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {};
     if (cap.torch) { let on = false; $('torch').hidden = false; $('torch').onclick = () => tr.applyConstraints({ advanced: [{ torch: (on = !on) }] }).catch(() => {}); }
   } else {
-    c.innerHTML = '<div class="start"><button class="btn" id="go">📷 カメラをつける</button><p>シールを見せると、名簿に○がつきます。<br>何冊でもいっしょに読みとります。</p></div>';
+    c.innerHTML = '<div class="start"><button class="btn" id="go">📷 カメラをつける</button><p>シールを見せると、番号に○がつきます。<br>何冊でもいっしょに読みとります。</p></div>';
     if (photo) {
       c.firstChild.remove(); c.append(photo);
       c.insertAdjacentHTML('beforeend', '<div class="tools"><button id="go">📷 カメラにもどる</button></div>');
@@ -315,23 +315,19 @@ function drawSide() {
     const miss = missing(d, it.id).length, base = nos.filter((n) => recOf(d, it.id)[n] || !isAbs(d, n)).length;
     return '<button class="chip" data-sel="' + it.id + '" style="--c:' + color(it) + '" aria-pressed="' + (it.id === sel) + '"><span class="n">' + esc(it.emoji + ' ' + label(d, it)) + '</span><span class="k">' + (base - miss) + '<small> / ' + base + '人' + (base && !miss ? ' 🎉' : '') + '</small></span></button>';
   }).join('');
-  const named = nos.some((n) => !autoName(n)); // 名前がなければ、名前の列は出さない
-  const thin = innerWidth < 600 && innerHeight > innerWidth; // 縦のスマホでは、名前の空白をつめる
-  const nm = (n) => (thin ? kidName(n).replace(/\s+/g, '') : kidName(n));
   const row = (n) => {
     const ab = isAbs(d, n);
-    return '<div class="rk">' + (named ? '<span class="nm' + (ab ? ' absent' : '') + '">' + esc(nm(n)) + '</span>' : '') + its.map((it) => {
+    return '<div class="rk">' + its.map((it) => {
       const r = recOf(d, it.id)[n], t = r === 2 ? ['y l', '<small>△</small>', 'おくれて提出'] : r ? ['y', '', '提出'] : ab ? ['z', '<small>休</small>', '欠席'] : it.opt ? ['z', '', 'まだ（自由）'] : ['x', '', 'まだ'];
-      return '<button class="' + t[0] + '" data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kidText(n) + ' ' + it.name + ' ' + t[2]) + '"><i>' + n + '</i>' + t[1] + '</button>';
+      return '<button class="' + t[0] + '" data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kid(n) + ' ' + it.name + ' ' + t[2]) + '"><i>' + n + '</i>' + t[1] + '</button>';
     }).join('') + '</div>';
   };
-  const head = '<div class="rk rh">' + (named ? '<span class="nm">名前</span>' : '') + its.map((it) => '<span class="hd" style="--c:' + color(it) + '">' + esc(it.emoji || it.name.slice(0, 1)) + '</span>').join('') + '</div>';
-  // 画面の広さに合わせて、名簿を何列に折り返すか決める
+  const head = '<div class="rk rh">' + its.map((it) => '<span class="hd" style="--c:' + color(it) + '">' + esc(it.emoji || it.name.slice(0, 1)) + '</span>').join('') + '</div>';
+  // 画面の広さに合わせて、番号を何列に折り返すか決める
   const W = innerWidth, low = innerHeight <= 500 && W > innerHeight;
-  const cols = Math.min(nos.length, named ? 2 : low || W >= 1000 || (W >= 600 && W < 800) ? 3 : 2), per = Math.ceil(nos.length / cols);
-  const wide = Math.min(thin ? 6 : 6.5, Math.max(2, ...nos.map((n) => [...nm(n)].reduce((a, c) => a + (c < '\u0100' ? .6 : 1), 0))));
+  const cols = Math.min(nos.length, low || W >= 1000 || (W >= 600 && W < 800) ? 3 : 2), per = Math.ceil(nos.length / cols);
   const parts = Array.from({ length: cols }, (_, k) => nos.slice(k * per, (k + 1) * per)).filter((a) => a.length);
-  s.innerHTML = its.length ? '<div class="chips">' + chips + '</div><div class="roster" style="grid-template-columns:repeat(' + parts.length + ',minmax(0,1fr));--n:' + its.length + ';--name:' + (named ? wide + .3 + 'em' : '') + '">' + parts.map((a) => '<div class="rc">' + head + a.map(row).join('') + (a.length < per ? '<div class="rk" style="visibility:hidden"></div>'.repeat(per - a.length) : '') + '</div>').join('') + '</div>'
+  s.innerHTML = its.length ? '<div class="chips">' + chips + '</div><div class="roster" style="grid-template-columns:repeat(' + parts.length + ',minmax(0,1fr));--n:' + its.length + '">' + parts.map((a) => '<div class="rc">' + head + a.map(row).join('') + (a.length < per ? '<div class="rk" style="visibility:hidden"></div>'.repeat(per - a.length) : '') + '</div>').join('') + '</div>'
     : '<div class="panel">今日の宿題がえらばれていません。「一覧」の下でえらべます。</div>';
   const now = s.querySelector('.roster'); if (now) now.scrollTop = top;
   s.querySelectorAll('[data-sel]').forEach((b) => (b.onclick = () => { sel = b.dataset.sel; drawSide(); toast('番号だけのシールは「' + item(sel).name + '」に入ります'); }));
@@ -355,16 +351,16 @@ async function copy(s) {
 }
 function vList() {
   const d = cur(), its = active(d);
-  view.innerHTML = '<div class="scroll"><table><thead><tr><th>名前</th>' + its.map((it) => '<th style="--c:' + color(it) + '">' + esc(it.emoji) + '<br>' + esc(label(d, it)) + '</th>').join('') + '</tr></thead><tbody>' +
-    kidNos().map((n) => { const ab = isAbs(d, n); return '<tr><th><button data-abs="' + n + '" class="' + (ab ? 'absent' : '') + '">' + kidHtml(n) + (ab ? '（欠席）' : '') + '</button></th>' + its.map((it) => { const r = recOf(d, it.id)[n]; const t = r === 2 ? ['late', '△', 'おくれて提出'] : r ? ['ok', '○', '提出'] : ab ? ['late', '－', '欠席'] : ['no', '', 'まだ']; return '<td class="' + t[0] + '"><button data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kidText(n) + ' ' + it.name + ' ' + t[2]) + '">' + t[1] + '</button></td>'; }).join('') + '</tr>'; }).join('') +
-    '</tbody></table></div><p class="sub">○提出　△おくれて提出（あとの日に記録）　色つきはまだ。マスを押すと変えられます。名前を押すと欠席になり、「まだ」に数えません。</p><div class="row" style="margin-bottom:14px"><button class="btn main" id="cp">まだの人をコピー</button></div>' +
+  view.innerHTML = '<div class="scroll"><table><thead><tr><th>番号</th>' + its.map((it) => '<th style="--c:' + color(it) + '">' + esc(it.emoji) + '<br>' + esc(label(d, it)) + '</th>').join('') + '</tr></thead><tbody>' +
+    kidNos().map((n) => { const ab = isAbs(d, n); return '<tr><th><button data-abs="' + n + '" class="' + (ab ? 'absent' : '') + '">' + kid(n) + (ab ? '（欠席）' : '') + '</button></th>' + its.map((it) => { const r = recOf(d, it.id)[n]; const t = r === 2 ? ['late', '△', 'おくれて提出'] : r ? ['ok', '○', '提出'] : ab ? ['late', '－', '欠席'] : ['no', '', 'まだ']; return '<td class="' + t[0] + '"><button data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kid(n) + ' ' + it.name + ' ' + t[2]) + '">' + t[1] + '</button></td>'; }).join('') + '</tr>'; }).join('') +
+    '</tbody></table></div><p class="sub">○提出　△おくれて提出（あとの日に記録）　色つきはまだ。マスを押すと変えられます。番号を押すと欠席になり、「まだ」に数えません。</p><div class="row" style="margin-bottom:14px"><button class="btn main" id="cp">まだの人をコピー</button></div>' +
     '<div class="panel"><h2>昨日までの忘れ</h2><div id="fgList"></div></div><div class="panel"><h2>この日の宿題</h2><div class="checks">' + db.items.map((it) => '<label><input type="checkbox" data-on="' + it.id + '"' + (isOn(d, it) ? ' checked' : '') + '>' + esc(it.emoji + ' ' + it.name) + '</label>' + (isOn(d, it) ? '<input type="text" data-memo="' + it.id + '" aria-label="' + esc(it.name) + 'のメモ" placeholder="メモ（例：ドリル12ページ）" value="' + esc((peek(d).memo || {})[it.id] || '') + '">' : '')).join('') + '</div></div>';
   view.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => { mark(b.dataset.c, +b.dataset.n, !recOf(d, b.dataset.c)[b.dataset.n]); keep(vList); }));
   const fg = forgot(d); forgotList($('fgList'), fg);
   view.querySelectorAll('[data-abs]').forEach((b) => (b.onclick = () => { const a = day(d).abs, n = b.dataset.abs; if (a[n]) delete a[n]; else a[n] = 1; save(); keep(vList); }));
   view.querySelectorAll('[data-on]').forEach((b) => (b.onchange = () => { day(d).on[b.dataset.on] = b.checked; save(); keep(vList); }));
   view.querySelectorAll('[data-memo]').forEach((b) => (b.onchange = () => { day(d).memo[b.dataset.memo] = b.value.trim(); save(); keep(vList); }));
-  $('cp').onclick = () => copy(jp(d) + ' まだの人\n' + its.map((it) => { const m = missing(d, it.id); return '■' + label(d, it) + '：' + (m.length ? m.map(kidText).join('、') : '全員提出'); }).join('\n') + (forgotCount(forgot(d)) ? '\n\n昨日までの忘れ\n' + Object.entries(forgot(d)).map(([n, a]) => kidText(+n) + '：' + a.map((x) => md(x.d) + ' ' + item(x.id).name).join('、')).join('\n') : ''));
+  $('cp').onclick = () => copy(jp(d) + ' まだの人\n' + its.map((it) => { const m = missing(d, it.id); return '■' + label(d, it) + '：' + (m.length ? m.map(kid).join('、') : '全員提出'); }).join('\n') + (forgotCount(forgot(d)) ? '\n\n昨日までの忘れ\n' + Object.entries(forgot(d)).map(([n, a]) => kid(+n) + '：' + a.map((x) => md(x.d) + ' ' + item(x.id).name).join('、')).join('\n') : ''));
 }
 function keep(f) { const s = view.querySelector('.scroll'), x = s ? s.scrollLeft : 0, y = scrollY; f(); const t = view.querySelector('.scroll'); if (t) t.scrollLeft = x; scrollTo(0, y); }
 
@@ -385,16 +381,16 @@ function vSum() {
   const its = db.items.filter((it) => count[it.id]);
   const lack = (n) => its.reduce((s, it) => s + (it.opt ? 0 : st[n][it.id].no), 0);
   view.innerHTML = '<div class="panel"><div class="row"><input type="date" id="from" aria-label="はじめの日" value="' + a + '"><span>から</span><input type="date" id="to" aria-label="おわりの日" value="' + b + '"></div></div>' +
-    (its.length ? '<div class="scroll"><table><thead><tr><th>名前</th><th>出していない<br>合計</th>' + its.map((it) => '<th style="--c:' + color(it) + '">' + esc(it.emoji + ' ' + it.name) + '<br>' + count[it.id] + '回</th>').join('') + '</tr></thead><tbody>' +
-      kidNos().map((n) => '<tr><th style="padding:8px 10px">' + kidHtml(n) + '</th><td class="num' + (lack(n) ? ' no' : '') + '"><b>' + lack(n) + '</b></td>' + its.map((it) => { const c = st[n][it.id]; return '<td class="num">' + (it.opt ? '<span class="ok">提出 ' + (c.ok + c.late) + '</span>' : (c.no || '<span class="sub">0</span>') + (c.late ? ' <span class="sub">△' + c.late + '</span>' : '')) + '</td>'; }).join('') + '</tr>').join('') +
+    (its.length ? '<div class="scroll"><table><thead><tr><th>番号</th><th>出していない<br>合計</th>' + its.map((it) => '<th style="--c:' + color(it) + '">' + esc(it.emoji + ' ' + it.name) + '<br>' + count[it.id] + '回</th>').join('') + '</tr></thead><tbody>' +
+      kidNos().map((n) => '<tr><th style="padding:8px 10px">' + kid(n) + '</th><td class="num' + (lack(n) ? ' no' : '') + '"><b>' + lack(n) + '</b></td>' + its.map((it) => { const c = st[n][it.id]; return '<td class="num">' + (it.opt ? '<span class="ok">提出 ' + (c.ok + c.late) + '</span>' : (c.no || '<span class="sub">0</span>') + (c.late ? ' <span class="sub">△' + c.late + '</span>' : '')) + '</td>'; }).join('') + '</tr>').join('') +
       '</tbody></table></div><p class="sub">数字は「出していない回数」、△は「おくれて提出」の回数です。「自由」の項目は出した回数を出し、合計に入れません。だれも出していない日は数えません。</p><button class="btn main" id="csv">表をファイルに保存（Excel用）</button>'
       : '<div class="panel">この期間の記録はまだありません。</div>');
   $('from').onchange = (e) => { from = e.target.value || null; vSum(); };
   $('to').onchange = (e) => { to = e.target.value || null; vSum(); };
   if (its.length) $('csv').onclick = () => {
     const q = (s) => '"' + (/^[=+\-@]/.test(s) ? "'" : '') + String(s).replace(/"/g, '""') + '"';
-    const rows = [['番号', '名前', '出していない合計'].concat(...its.map((it) => [it.name + ' 提出', it.name + ' おくれて', it.name + ' 出していない']))];
-    kidNos().forEach((n) => rows.push([n, kidName(n), lack(n)].concat(...its.map((it) => { const c = st[n][it.id]; return [c.ok, c.late, c.no]; }))));
+    const rows = [['番号', '出していない合計'].concat(...its.map((it) => [it.name + ' 提出', it.name + ' おくれて', it.name + ' 出していない']))];
+    kidNos().forEach((n) => rows.push([n, lack(n)].concat(...its.map((it) => { const c = st[n][it.id]; return [c.ok, c.late, c.no]; }))));
     give(new Blob(['\ufeff' + rows.map((r) => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' }), '宿題_' + a + '_' + b + '.csv');
   };
 }
@@ -425,7 +421,7 @@ function fit(x, text, left, top, w, h, max) {
     if (lines.length * s * 1.15 <= h && lines.length <= 2) return lines.forEach((l, i) => x.fillText(l, left, top + h / 2 + (i - (lines.length - 1) / 2) * s * 1.15));
   }
 }
-function sticker(x, L, S, showName) {
+function sticker(x, L, S) {
   const w = S.w * MM, h = S.h * MM, X = L.x, Y = L.y;
   if (S.line) { x.strokeStyle = '#bbb'; x.lineWidth = 2; x.strokeRect(X, Y, w, h); }
   const q = qrcode(1, 'M'); q.addData(L.code, 'Alphanumeric'); q.make();
@@ -434,11 +430,9 @@ function sticker(x, L, S, showName) {
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect(qx + c * m, qy + r * m, m, m);
   const tx = qx + side + 3.6 * MM, tw = X + w - tx - 2.6 * MM, th = h - 6 * MM, ty = Y + 3 * MM;
   x.textBaseline = 'middle'; x.textAlign = 'left';
-  const name = showName && !autoName(L.no) ? kidName(L.no) : '';
   x.fillStyle = L.color; x.fillRect(tx, ty, tw, th * .36);
   x.fillStyle = '#fff'; fit(x, L.title, tx + 1 * MM, ty, tw - 2 * MM, th * .36, th * .24);
-  x.fillStyle = '#111'; fit(x, L.no + '番', tx, ty + th * .38, tw, th * (name ? .34 : .6), th * (name ? .32 : .46));
-  if (name) fit(x, name, tx, ty + th * .72, tw, th * .28, th * .22);
+  x.fillStyle = '#111'; fit(x, L.no + '番', tx, ty + th * .38, tw, th * .6, th * .5);
 }
 /* 画像を1ページ1枚でならべたPDFをつくる（A4・余白ゼロ、大きさがずれない） */
 function pdf(jpgs, w, h) {
@@ -458,30 +452,29 @@ function pdf(jpgs, w, h) {
   put('xref\n0 ' + off.length + '\n0000000000 65535 f \n' + off.slice(1).map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer<</Size ' + off.length + '/Root 1 0 R>>\nstartxref\n' + x + '\n%%EOF');
   return new Blob(parts, { type: 'application/pdf' });
 }
-function parseNos(s) {
+function parseNos(s, all) {
   const out = new Set();
   s.normalize('NFKC').split(/[,、\s]+/).filter(Boolean).forEach((p) => { const m = /^(\d+)(?:[-~〜ー](\d+))?$/.exec(p); if (m) for (let i = +m[1]; i <= Math.min(+(m[2] || m[1]), 999); i++) out.add(i); });
-  return kidNos().filter((n) => out.has(n));
+  return all ? [...out] : kidNos().filter((n) => out.has(n));
 }
 let made = null;
 function vPrint() {
   made = null;
-  view.innerHTML = '<div class="panel"><h2>ノートに貼るシールを作る</h2><p class="sub">項目ごとのシールをそれぞれのノートに貼ると、いろいろなノートが混ざっていても自動で分かれます。QRに入るのは番号だけで、名前は入りません。</p><div class="checks">' +
+  view.innerHTML = '<div class="panel"><h2>ノートに貼るシールを作る</h2><p class="sub">項目ごとのシールをそれぞれのノートに貼ると、いろいろなノートが混ざっていても自動で分かれます。</p><div class="checks">' +
     db.items.map((it) => '<label><input type="checkbox" data-p="' + it.id + '" checked>' + esc(it.emoji + ' ' + it.name) + '</label>').join('') +
     '<label><input type="checkbox" data-p="0">番号だけ（読みとる画面でえらんだ項目に入る）</label></div>' +
     '<label class="f">用紙<select id="sheet">' + Object.entries(SHEETS).map(([k, s]) => '<option value="' + k + '">' + s.name + '</option>').join('') + '</select></label>' +
     '<label class="f">ならべ方<select id="order"><option value="item">項目ごと（先生が貼るとき）</option><option value="kid">子どもごと（切って配るとき）</option></select></label>' +
     '<label class="f">作る人の番号（空なら全員）<input type="text" id="who" placeholder="例：3, 12, 20-25"></label>' +
     '<label class="f">何枚目のシールから印刷するか（使いかけの用紙のとき）<input type="number" id="skip" min="1" value="1" inputmode="numeric"></label>' +
-    '<div class="checks"><label><input type="checkbox" id="nm" checked>シールに名前も印刷する</label></div>' +
     '<button class="btn main" id="mk">シールを作る</button></div><div id="out"></div>';
   $('mk').onclick = make;
 }
 async function make() {
   const ids = [...view.querySelectorAll('[data-p]:checked')].map((e) => e.dataset.p);
-  const who = $('who').value.trim(), nos = who ? parseNos(who) : kidNos(), S = SHEETS[$('sheet').value], per = S.c * S.r, showName = $('nm').checked;
+  const who = $('who').value.trim(), nos = who ? parseNos(who) : kidNos(), S = SHEETS[$('sheet').value], per = S.c * S.r;
   if (!ids.length) return toast('項目をえらんでください');
-  if (!nos.length) return toast('その番号の人は名簿にいません');
+  if (!nos.length) return toast('その番号は、クラスの番号に入っていません');
   const skip = Math.min(per, Math.max(1, parseInt($('skip').value, 10) || 1)) - 1;
   const one = (id, no) => { const it = item(id); return { no, code: 'HWC-' + id + '-' + String(no).padStart(2, '0'), title: it ? it.name : '宿題', color: it ? color(it) : '#333333' }; };
   const list = $('order').value === 'item' ? ids.flatMap((i) => nos.map((n) => one(i, n))) : nos.flatMap((n) => ids.map((i) => one(i, n)));
@@ -495,7 +488,7 @@ async function make() {
       for (let i = 0; i < per; i++) {
         const L = list[p * per + i - skip]; if (!L) continue;
         L.x = (S.x + (i % S.c) * S.w) * MM; L.y = (S.y + Math.floor(i / S.c) * S.h) * MM;
-        sticker(x, L, S, showName);
+        sticker(x, L, S);
       }
       const b = await new Promise((r) => cv.toBlob(r, 'image/jpeg', .92));
       jpgs.push(new Uint8Array(await b.arrayBuffer()));
@@ -513,32 +506,31 @@ async function make() {
 
 /* ---------- 画面：設定 ---------- */
 function rosterHtml(first) {
-  return '<div class="panel"><h2>' + (first ? 'はじめに、クラスの名簿を入れます' : '名簿') + '</h2>' +
-    (first ? '<ol class="sub"><li>名簿を入れる</li><li>「シール」で印刷して、ノートに貼る</li><li>集めたノートを並べて「よみとる」</li></ol>' : '') +
-    '<p class="sub">1行に1人、出席番号の順に。Excelの名前の列をそのまま貼りつけられます。いない番号は空の行にしてください（転出したときも、行を消さずに空にすると、ほかの子の番号がずれません）。</p>' +
-    '<textarea id="names" aria-label="名簿" placeholder="青木 さくら&#10;石田 はると&#10;上野 ゆい">' + esc(db.kids.map((n, i) => (n === i + 1 + '番' ? '' + (i + 1) + '番' : n)).join('\n')) + '</textarea>' +
-    '<div class="row" style="margin-top:10px"><button class="btn main" id="saveNames">名簿を保存</button></div>' +
-    '<div class="row" style="margin-top:14px"><span class="sub">名前を入れずに番号だけで使う：</span><input type="number" id="num" min="1" max="99" value="30" style="width:80px" aria-label="人数" inputmode="numeric">人 <button class="btn" id="numGo">番号だけで作る</button></div>' +
-    '<p class="sub" style="margin:12px 0 0">名前と記録はこの端末の中だけに保存され、インターネットには送られません。</p></div>';
+  const n = db.kids.length || 30, gap = db.kids.map((k, i) => (k ? 0 : i + 1)).filter(Boolean).join(', ');
+  return '<div class="panel"><h2>' + (first ? 'はじめに、クラスの人数を入れます' : 'クラスの番号') + '</h2>' +
+    (first ? '<ol class="sub"><li>人数を入れる</li><li>「シール」で印刷して、ノートに貼る</li><li>「よみとる」で、シールを見せる</li></ol>' : '') +
+    '<label class="f">最後の出席番号<input type="number" id="num" min="1" max="99" value="' + n + '" inputmode="numeric"></label>' +
+    '<label class="f">いない番号（あれば）<input type="text" id="gap" placeholder="例：4, 17" value="' + gap + '"></label>' +
+    '<button class="btn main" id="numGo">' + (first ? 'この人数で始める' : '保存') + '</button>' +
+    '<p class="sub" style="margin:12px 0 0">名前は使いません。記録はこの端末の中だけに保存され、インターネットには送られません。</p></div>';
 }
 function wireRoster() {
-  const put = (a) => {
-    while (a.length && !a[a.length - 1]) a.pop();
-    if (!a.length) return toast('名前を入れてください');
-    const first = !db.kids.length;
-    if (!first && kidNos().some((n) => !a[n - 1]) && !confirm('名簿からいなくなる人がいます。保存しますか？')) return;
-    db.kids = a; save(); toast(kidNos().length + '人の名簿を保存しました');
+  $('numGo').onclick = () => {
+    const n = parseInt($('num').value, 10), gap = parseNos($('gap').value, true), first = !db.kids.length;
+    if (!(n >= 1 && n <= 99)) return toast('番号は1から99で入れてください');
+    const a = Array.from({ length: n }, (_, i) => (gap.includes(i + 1) ? '' : i + 1 + '番'));
+    if (!a.some(Boolean)) return toast('いない番号を見直してください');
+    if (kidNos().some((k) => !a[k - 1]) && !confirm('なくなる番号があります。保存しますか？')) return;
+    db.kids = a; save(); toast(kidNos().length + '人で保存しました');
     if (first) tab = 'print';
     render();
   };
-  $('saveNames').onclick = () => put($('names').value.split(/\r?\n/).map((s) => s.replace(/\s+/g, ' ').trim()));
-  $('numGo').onclick = () => { const n = Math.min(99, parseInt($('num').value, 10) || 0); if (n > 0) put(Array.from({ length: n }, (_, i) => i + 1 + '番')); };
 }
 function vSet() {
   view.innerHTML = rosterHtml(false) +
     '<div class="panel"><h2>宿題の項目</h2>' + db.items.map((it) => '<div class="item"><input type="text" data-e="' + it.id + '" aria-label="絵文字" value="' + esc(it.emoji) + '" style="text-align:center"><input type="text" data-nm="' + it.id + '" aria-label="項目の名前" value="' + esc(it.name) + '"><button class="x" data-del="' + it.id + '" aria-label="' + esc(it.name) + 'を消す">✕</button><div class="checks"><label><input type="checkbox" data-def="' + it.id + '"' + (it.def ? ' checked' : '') + '>毎日ある</label><label><input type="checkbox" data-opt="' + it.id + '"' + (it.opt ? ' checked' : '') + '>自由（出さなくてもよい）</label></div></div>').join('') +
     '<button class="btn" id="add">＋ 項目をふやす</button></div>' +
-    '<div class="panel"><h2>記録の控え</h2><p class="sub">端末の買いかえや、ブラウザのデータを消したときのために、ときどき書き出しておくと安心です。控えには名前が入るので、置き場所に気をつけてください。</p><div class="row"><button class="btn" id="exp">控えを書き出す</button><label class="btn file">控えから戻す<input type="file" id="imp" accept=".json,application/json"></label><button class="btn danger" id="wipe">記録だけ全部消す</button></div></div>';
+    '<div class="panel"><h2>記録の控え</h2><p class="sub">端末の買いかえや、ブラウザのデータを消したときのために、ときどき書き出しておくと安心です。</p><div class="row"><button class="btn" id="exp">控えを書き出す</button><label class="btn file">控えから戻す<input type="file" id="imp" accept=".json,application/json"></label><button class="btn danger" id="wipe">記録だけ全部消す</button></div></div>';
   wireRoster();
   const on = (a, f) => view.querySelectorAll('[data-' + a + ']').forEach((e) => { e.onchange = () => { f(item(e.dataset[a]), e); save(); }; });
   on('e', (it, e) => (it.emoji = e.value.trim()));
@@ -553,11 +545,11 @@ function vSet() {
       const s = JSON.parse(await e.target.files[0].text());
       const okItems = Array.isArray(s.items) && s.items.every((i) => /^[A-Z]$/.test(i.id) && typeof i.name === 'string' && typeof i.emoji === 'string');
       if (!okItems || !Array.isArray(s.kids) || !s.kids.every((k) => typeof k === 'string') || !s.days || typeof s.days !== 'object') throw 0;
-      if (confirm('いまの名簿と記録を、控えの内容に入れかえますか？')) { db = Object.assign(fresh(), s); save(); toast('控えから戻しました'); render(); }
+      if (confirm('いまの番号と記録を、控えの内容に入れかえますか？')) { db = noNames(Object.assign(fresh(), s)); save(); toast('控えから戻しました'); render(); }
     } catch (x) { toast('控えのファイルではないようです'); }
     e.target.value = '';
   };
-  $('wipe').onclick = () => { if (confirm('これまでの提出の記録をすべて消しますか？（名簿と項目は残ります）')) { db.days = {}; save(); toast('記録を消しました'); } };
+  $('wipe').onclick = () => { if (confirm('これまでの提出の記録をすべて消しますか？（番号と項目は残ります）')) { db.days = {}; save(); toast('記録を消しました'); } };
 }
 
 /* ---------- 全体 ---------- */
