@@ -424,7 +424,7 @@
     };
 
     // ================== レポート画面（1画面スクショ用・Excelの記録用紙の形） ==================
-    const ReportView = ({ s, records = [], onBack, sendState = null, onResend }) => {
+    const ReportView = ({ s, abc, records = [], onBack, sendState = null, onResend }) => {
       const recorded = s.laps.filter(Boolean);
       const okCount = recorded.filter(l => Math.abs(l.diff) <= OK_RANGE).length;
       const totalDiff = s.totalTime - s.baseTotalSec;
@@ -438,6 +438,7 @@
         .map(toReport)
         .sort((a, b) => a.round - b.round || String(a.date).localeCompare(String(b.date)));
       const best = same.length ? Math.min(...same.map(r => r.totalTime)) : null;
+      const j = judgeOf(s, abc);
       const cell = 'border border-slate-200 px-1 py-1.5';
       const rowHead = 'border border-slate-200 bg-slate-50 text-left px-2 text-xs font-black text-slate-500 whitespace-nowrap';
 
@@ -514,6 +515,15 @@
 
             {/* 右：まとめ＋これまでの回 */}
             <div className="col-span-3 flex flex-col gap-2 min-h-0 font-mono">
+              {j && (
+                <div className="p-2 rounded-2xl border border-slate-200 flex items-center gap-3 font-sans">
+                  <div className={`w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center text-4xl font-black ${GRADE_TW[j.grade]}`}>{j.grade}</div>
+                  <div className="text-xs font-black text-slate-500 leading-relaxed">
+                    <div>ペース <span className="text-slate-900">{j.lap}</span>（いちばんのずれ {j.worst}秒）</div>
+                    <div>{formatTime(abcTarget(s, abc))} 以内 <span className={j.timeOK ? 'text-sky-700' : 'text-rose-600'}>{j.timeOK ? 'できた' : 'こえた'}</span></div>
+                  </div>
+                </div>
+              )}
               <div className="bg-orange-50 p-2 rounded-2xl text-center border border-orange-100">
                 <div className="text-[10px] font-black text-orange-400">平均（1周）</div>
                 <div className="text-3xl font-black text-orange-600">{avg.toFixed(1)}<small className="text-sm ml-1">秒</small></div>
@@ -545,22 +555,44 @@
               </div>
             </div>
           </div>
+          <div className="px-4 pb-2 shrink-0"><GradeRule r={s} abc={abc} /></div>
           <div className="h-1 bg-orange-600 w-full shrink-0"></div>
         </div>
       );
     };
 
+    // ---- ABC評価（計算は先生用 teacher.html の judge と同じ。規準は、つながったときに先生の iPad から届く） ----
+    const KEY_ABC = 'paceRunner.v2.abc';
+    const cleanAbc = (a) => {
+      const n = (v, d) => (Number.isFinite(Number(v)) && v != null ? Number(v) : d);
+      return { lapA: 5, lapB: 10, setTime: n(a && a.setTime, null) };
+    };
+    const abcTarget = (r, abc) => (abc.setTime != null ? abc.setTime : r.setSec ? Number(r.setSec) : r.baseTotalSec);
+    const judgeOf = (r, abc) => {
+      const done = (r.laps || []).filter(Boolean);
+      if (!done.length) return null;
+      const worst = Math.max(...done.map(l => Math.abs(l.diff))), allDone = done.length === r.lapTargets.length;
+      const lap = !allDone ? 'C' : worst <= abc.lapA ? 'A' : worst <= abc.lapB ? 'B' : 'C';
+      const timeOK = allDone && r.totalTime <= abcTarget(r, abc);
+      return { grade: lap === 'A' && timeOK ? 'A' : lap === 'C' ? 'C' : 'B', lap, worst, timeOK };
+    };
+    const GRADE_TW = { A: 'bg-sky-600 text-white', B: 'bg-amber-400 text-slate-900', C: 'bg-slate-500 text-white' };
+    const GradeRule = ({ r, abc }) => (
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm font-black text-slate-600">
+        <span className="text-slate-900">めあて</span>
+        <span><b className="text-sky-600 text-lg">A</b> どの周も予定の ±{abc.lapA}秒以内 ＋ {formatTime(abcTarget(r, abc))} 以内でゴール</span>
+        <span><b className="text-amber-500 text-lg">B</b> どの周も ±{abc.lapB}秒以内</span>
+        <span><b className="text-slate-500 text-lg">C</b> それより大きくずれた周がある</span>
+      </div>
+    );
+
     // ================== わたしの記録（自分の履歴＋先生に送る） ==================
     const personKey = (si) => `${si.grade}-${si.class}-${si.number}`;
     const personLabel = (si) => `${si.grade}年${si.class}組${si.number}番`;
 
-    const MyRecordsView = ({ records, onOpen, onBack, onDelete, persisted, showMessage }) => {
-      // この iPad で記録した人（ふつうは自分だけ）。いちばん新しい記録の人を最初に出す
-      const people = [];
-      records.forEach(r => { if (r.studentInfo && !people.some(p => personKey(p) === personKey(r.studentInfo))) people.push(r.studentInfo); });
-      const [who, setWho] = useState(people[0] ? personKey(people[0]) : null);
+    const MyRecordsView = ({ me, abc, records, onOpen, onBack, onDelete, persisted, showMessage }) => {
+      // いま選んでいる走者（自分）の記録だけを出す。同じ iPad を使ったほかの子の記録は出さない
       const [confirmUid, setConfirmUid] = useState(null);
-      const me = people.find(p => personKey(p) === who) || people[0];
       const myTT = me ? records.filter(r => isTT(eventOf(r)) && r.studentInfo && personKey(r.studentInfo) === personKey(me)) : [];
       const mine = me ? records.filter(r => eventOf(r) === 'pace' && r.studentInfo && personKey(r.studentInfo) === personKey(me)).map(toReport)
         .sort((a, b) => a.round - b.round || String(a.date).localeCompare(String(b.date))) : [];
@@ -584,14 +616,6 @@
             </div>
           </header>
           <main className="p-4 max-w-4xl mx-auto w-full space-y-3">
-            {people.length > 1 && (
-              <div className="flex gap-2 flex-wrap">
-                {people.map(p => (
-                  <button key={personKey(p)} onClick={() => setWho(personKey(p))}
-                    className={`px-4 py-2 rounded-full font-black font-mono ${personKey(p) === personKey(me) ? 'bg-indigo-600 text-white' : 'bg-white text-slate-500 border border-slate-200'}`}>{personLabel(p)}</button>
-                ))}
-              </div>
-            )}
             {!me || (!mine.length && !myTT.length) ? (
               <div className="text-center text-slate-400 font-bold py-20">まだ記録がありません。<br />走り終えて「iPadに保存」すると、ここにたまっていきます。</div>
             ) : (
@@ -611,6 +635,7 @@
                       <div key={r.uid} className="flex items-center">
                         <button onClick={() => onOpen(r)} className="flex-1 min-w-0 flex items-center gap-4 px-5 py-4 text-left active:bg-indigo-50">
                           <span className="bg-indigo-600 text-white px-3 py-1 rounded-lg font-black shrink-0">第{r.round}回</span>
+                          {judgeOf(r, abc) && <span className={`w-9 h-9 rounded-lg flex items-center justify-center font-black text-lg shrink-0 ${GRADE_TW[judgeOf(r, abc).grade]}`}>{judgeOf(r, abc).grade}</span>}
                           <span className="text-xs text-slate-400 font-mono w-28 shrink-0">{r.date}</span>
                           <span className="text-xs text-slate-500 font-black shrink-0">{r.lapCount}周・目標 {formatTime(r.baseTotalSec)}</span>
                           <span className="flex-1"></span>
@@ -982,6 +1007,16 @@
         if (!rm) return;
         for (const r of loadRecordsLocal()) if (r.toRoom === rm.topic && !sentRef.current.has(r.uid)) await sendRec(r);
       };
+      const [abc, setAbc] = useState(() => cleanAbc(store.get(KEY_ABC, null)));
+      // 先生が受付をリセットしたとき：走っている途中・保存前なら、そのまま最後までできる
+      const onRoomReset = () => {
+        const ss = store.get(KEY_SESSIONS, []) || [], tt = store.get(KEY_TT, null) || {};
+        const busy = ss.some(x => x && (x.runningSince || ((x.laps || []).some(Boolean) && !x.isSaved))) || tt.runningSince || (tt.total != null && !tt.savedUid);
+        if (busy) { showMessage('受付が新しくなりました。終わったら先生のQRを読んでね'); return; }
+        const rm = store.get(KEY_ROOM, null);
+        if (rm) { const x = { ...rm, at: 0 }; store.set(KEY_ROOM, x); setRoom(x); }
+        setViewMode('dashboard');
+      };
       // 走っている様子（リアルタイム）を先生へ
       const liveRef = useRef(null);
       const sendLive = async (obj, since) => {
@@ -997,7 +1032,12 @@
       useEffect(() => {
         Link.setHandlers(
           () => { flushOutbox(); if (liveRef.current) sendLive(liveRef.current.obj, liveRef.current.from); },
-          (d) => { if (d && d.k === 'ack' && d.uid) markSent(d.uid); }
+          (d) => {
+            if (!d) return;
+            if (d.k === 'ack' && d.uid) markSent(d.uid);
+            else if (d.k === 'abc') { const a = cleanAbc(d.abc); store.set(KEY_ABC, a); setAbc(a); }
+            else if (d.k === 'reset') onRoomReset();
+          }
         );
         const off = Link.onChange(setLinkOpen);
         if (room) Link.start(room); else Link.stop();
@@ -1007,6 +1047,10 @@
 
       // 先生のQRで開いたとき：つながったことを知らせて、年・組・番号の入力から始める
       const startFromJoin = (rm) => {
+        const today = todayISO().replace(/-/g, '/');
+        const recs = loadRecordsLocal();
+        const late = (r) => r.toRoom !== rm.topic && !sentRef.current.has(r.uid) && String(r.date).startsWith(today);
+        if (rm && recs.some(late)) writeRecords(recs.map(r => (late(r) ? { ...r, toRoom: rm.topic } : r))); // 今日の、まだ届いていない記録も新しい受付へ送る
         setRoom(rm);
         setViewMode('dashboard');
         const cur = sessions[currentIdx];
@@ -1151,7 +1195,7 @@
         const rr = report.uid ? allRecords.find(r => r.uid === report.uid) : null;
         const sendState = !rr || !rr.toRoom || !room || rr.toRoom !== room.topic ? null
           : sent.has(rr.uid) ? 'sent' : linkOpen ? 'sending' : 'wait';
-        return <ReportView s={report} records={allRecords} onBack={() => setViewMode(reportBack)}
+        return <ReportView s={report} abc={abc} records={allRecords} onBack={() => setViewMode(reportBack)}
           sendState={sendState} onResend={() => { if (Link.isOpen()) flushOutbox(); else { Link.start(store.get(KEY_ROOM, null)); showMessage('先生の iPad につなぎ直しています…'); } }} />;
       }
       const mode = room && EVENTS[room.mode] ? room.mode : 'pace';
@@ -1190,7 +1234,7 @@
         );
       }
       if (viewMode === 'history') {
-        return <MyRecordsView records={allRecords} persisted={persisted} showMessage={showMessage}
+        return <MyRecordsView me={isTT(mode) ? (store.get(KEY_TT, null) || {}).studentInfo || s.studentInfo : s.studentInfo} abc={abc} records={allRecords} persisted={persisted} showMessage={showMessage}
           onDelete={deleteRecord}
           onBack={() => setViewMode('dashboard')}
           onOpen={(rep) => { setReport(rep); setReportBack('history'); setViewMode('result'); }} />;
@@ -1368,6 +1412,7 @@
             </section>}
 
             {/* 3. ラップ配分（目標を決めると出てくる） */}
+            {stepIs('strategy') && <div className="bg-white px-5 py-3 rounded-2xl border border-slate-200"><GradeRule r={s} abc={abc} /></div>}
             {stepIs('strategy') && <section className={`bg-white p-5 rounded-[2rem] shadow-sm border-2 ${stepIs('info', 'course') ? 'locked-section' : !stepIs('strategy') ? 'step-done' : 'border-emerald-600 ring-4 ring-emerald-500/10'}`}>
               <div className="flex justify-between items-center mb-3 text-emerald-600 font-black text-lg">
                 <div className="flex items-center gap-3"><Icon name="Zap" size={24} /> 3. ラップ配分</div>
