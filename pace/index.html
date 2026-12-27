@@ -107,10 +107,10 @@
     };
     // 先生のQR（…/pace/#join=部屋.カギ）を読む
     const parseJoin = (text) => {
-      const m = String(text || '').match(/[#&?]join=([A-Za-z0-9_-]{8,64})\.([A-Za-z0-9_-]{16,64})(?:\.(pace\d{0,2}|tt1000|tt800))?(?:\.r(\d{1,2}))?/);
+      const m = String(text || '').match(/[#&?]join=([A-Za-z0-9_-]{8,64})\.([A-Za-z0-9_-]{16,64})(?:\.(pace\d{0,2}|tt1000|tt800))?(?:\.r(\d{1,2}))?(?:\.g(\d{2,4}))?(?:\.a(\d{1,2})b(\d{1,2}))?/);
       if (!m) return null;
       const md = m[3] || 'pace', isPace = md.startsWith('pace');
-      return { topic: m[1], key: m[2], mode: isPace ? 'pace' : md, minutes: isPace ? Number(md.slice(4)) || null : null, round: Number(m[4]) || null, at: Date.now() };
+      return { topic: m[1], key: m[2], mode: isPace ? 'pace' : md, minutes: isPace ? Number(md.slice(4)) || null : null, round: Number(m[4]) || null, goal: Number(m[5]) || null, lapA: Number(m[6]) || null, lapB: Number(m[7]) || null, at: Date.now() };
     };
     const joinedAtStart = (() => {
       const r = parseJoin(location.hash);
@@ -296,7 +296,7 @@
         laps: targets.map((_, i) => (r.laps && r.laps[i]) || null),
         totalTime: Number(r.totalTime) || 0,
         baseTotalSec: r.baseTotalSec != null ? Number(r.baseTotalSec) : sum(targets),
-        date: r.date
+        date: r.date, setSec: r.setSec, grading: r.grading || null
       };
     };
 
@@ -327,17 +327,17 @@
     };
 
     // ================== ペースグラフ ==================
-    // 色の意味は1つだけ：予定とのずれが 5秒以内＝緑、10秒以内＝黄、それより大きい＝赤
-    const zureOf = (diff) => { const d = Math.abs(diff); return d <= 5 ? { hex: '#16a34a', tw: 'bg-green-200' } : d <= 10 ? { hex: '#eab308', tw: 'bg-yellow-200' } : { hex: '#ef4444', tw: 'bg-red-200' }; };
-    const PaceChart = ({ s }) => {
+    // 色の意味は1つだけ：予定とのずれが A の秒数まで＝緑、B の秒数まで＝黄、それより大きい＝赤
+    const zureOf = (diff, g) => { const d = Math.abs(diff); return d <= g.lapA ? { hex: '#16a34a', tw: 'bg-green-200' } : d <= g.lapB ? { hex: '#eab308', tw: 'bg-yellow-200' } : { hex: '#ef4444', tw: 'bg-red-200' }; };
+    const PaceChart = ({ s, g }) => {
       const width = 900, height = 400, padX = 60, top = 60, bottom = 50;
       const count = s.lapTargets.length, ts = s.lapTargets.map(Number);
-      const vals = [...ts.map(t => t + 5), ...ts.map(t => Math.max(0, t - 5)), ...s.laps.filter(Boolean).map(l => l.lapTime)];
+      const vals = [...ts.map(t => t + g.lapA), ...ts.map(t => Math.max(0, t - g.lapA)), ...s.laps.filter(Boolean).map(l => l.lapTime)];
       const maxV = Math.max(...vals), minV = Math.min(...vals);
       const X = (i) => (count <= 1 ? width / 2 : padX + (i * (width - padX * 2)) / (count - 1));
       const Y = (t) => height - bottom - ((Math.max(minV, t) - minV) * (height - top - bottom)) / Math.max(1, maxV - minV);
       const bx = count <= 1 ? [padX, width - padX] : ts.map((_, i) => X(i)), bt = count <= 1 ? [ts[0], ts[0]] : ts;
-      const band = [...bx.map((x, i) => `${x},${Y(bt[i] + 5)}`), ...bx.map((x, i) => `${x},${Y(bt[i] - 5)}`).reverse()].join(' ');
+      const band = [...bx.map((x, i) => `${x},${Y(bt[i] + g.lapA)}`), ...bx.map((x, i) => `${x},${Y(bt[i] - g.lapA)}`).reverse()].join(' ');
       const done = s.laps.map((l, i) => (l ? `${X(i)},${Y(l.lapTime)}` : null)).filter(Boolean);
       const big = count <= 12;
       return (
@@ -347,7 +347,7 @@
           {done.length > 1 && <polyline points={done.join(' ')} fill="none" stroke="#334155" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />}
           {ts.map((_, i) => (
             <g key={i}>
-              {s.laps[i] && <circle cx={X(i)} cy={Y(s.laps[i].lapTime)} r={big ? 14 : 10} fill={zureOf(s.laps[i].diff).hex} stroke="#fff" strokeWidth="3" />}
+              {s.laps[i] && <circle cx={X(i)} cy={Y(s.laps[i].lapTime)} r={big ? 14 : 10} fill={zureOf(s.laps[i].diff, g).hex} stroke="#fff" strokeWidth="3" />}
               {s.laps[i] && <text x={X(i)} y={Y(s.laps[i].lapTime) - (big ? 24 : 18)} textAnchor="middle" fontSize={big ? 34 : 22} fontWeight="900" fill="#0f172a" stroke="#fff" strokeWidth="6" paintOrder="stroke">{s.laps[i].lapTime}</text>}
               <text x={X(i)} y={height - 12} textAnchor="middle" fontSize={big ? 22 : 16} fontWeight="900" fill="#64748b">{i + 1}周</text>
             </g>
@@ -357,7 +357,8 @@
     };
 
     // ================== レポート画面（1画面スクショ用・Excelの記録用紙の形） ==================
-    const ReportView = ({ s, abc, records = [], onBack, onReset, sendState = null }) => {
+    const ReportView = ({ s, abc: nowAbc, records = [], onBack, onReset, sendState = null }) => {
+      const abc = s.grading || nowAbc;
       const recorded = s.laps.filter(Boolean);
       const totalDiff = s.totalTime - s.baseTotalSec;
       const si = s.studentInfo;
@@ -398,7 +399,7 @@
                   <span className="flex items-center gap-2"><span className="w-8 h-5 rounded bg-green-100 border-2 border-dashed border-green-300"></span>めざすペース</span>
                   <span className="flex items-center gap-2"><span className="w-8 h-1.5 rounded-full bg-slate-700"></span>自分のタイム（秒）</span>
                 </div>
-                <div className="flex-1 min-h-0"><PaceChart s={s} /></div>
+                <div className="flex-1 min-h-0"><PaceChart s={s} g={abc} /></div>
               </div>
               <div className="shrink-0 border-2 border-slate-200 rounded-3xl overflow-hidden">
                 <table className={`w-full text-center border-collapse font-black table-fixed ${many ? 'text-sm' : 'text-2xl'}`}>
@@ -419,7 +420,7 @@
                       <td className={rowHead}>ずれ</td>
                       {s.lapTargets.map((_, i) => {
                         const l = s.laps[i];
-                        return <td key={i} className={`py-2 ${l ? zureOf(l.diff).tw : ''}`}>{l ? (l.diff === 0 ? '0' : l.diff > 0 ? `+${l.diff}` : `−${-l.diff}`) : ''}</td>;
+                        return <td key={i} className={`py-2 ${l ? zureOf(l.diff, abc).tw : ''}`}>{l ? (l.diff === 0 ? '0' : l.diff > 0 ? `+${l.diff}` : `−${-l.diff}`) : ''}</td>;
                       })}
                     </tr>
                   </tbody>
@@ -465,10 +466,12 @@
     const KEY_ABC = 'paceRunner.v2.abc';
     const cleanAbc = (a) => {
       const n = (v, d) => (Number.isFinite(Number(v)) && v != null ? Number(v) : d);
-      return { lapA: 5, lapB: 10, setTime: n(a && a.setTime, null) };
+      const A = n(a && a.lapA, 5), B = n(a && a.lapB, 10), ok = A >= 1 && B > A;
+      return { lapA: ok ? A : 5, lapB: ok ? B : 10, setTime: n(a && a.setTime, null) };
     };
     const abcTarget = (r, abc) => (abc.setTime != null ? abc.setTime : r.setSec ? Number(r.setSec) : r.baseTotalSec);
-    const judgeOf = (r, abc) => {
+    const judgeOf = (r, nowAbc) => {
+      const abc = r.grading || nowAbc; // 前の回の記録は、そのときの基準で
       const done = (r.laps || []).filter(Boolean);
       if (!done.length) return null;
       const worst = Math.max(...done.map(l => Math.abs(l.diff))), allDone = done.length === r.lapTargets.length;
@@ -476,7 +479,7 @@
       const timeOK = allDone && r.totalTime <= abcTarget(r, abc);
       return { grade: lap === 'A' && timeOK ? 'A' : lap === 'C' ? 'C' : 'B', lap, worst, timeOK };
     };
-    const GRADE_TW = { A: 'bg-green-200 text-black', B: 'bg-yellow-200 text-black', C: 'bg-red-200 text-black' } // 先生用と同じ色;
+    const GRADE_TW = { A: 'bg-green-200 text-black', B: 'bg-yellow-200 text-black', C: 'bg-red-200 text-black' }; // 先生用と同じ色
     const GradeRule = ({ r, abc }) => (
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm font-black text-slate-600">
         <span className="text-slate-900">めあて</span>
@@ -613,19 +616,13 @@
         className="font-black text-xl whitespace-nowrap py-2">{children}</span>;
     };
 
-    const TimeTrialView = ({ event, teacherRound, defaultInfo, records, onSave, sendStateOf, onLive, onHold, showMessage }) => {
+    const TimeTrialView = ({ event, goalSec, teacherRound, defaultInfo, records, onSave, sendStateOf, onLive, onHold, showMessage }) => {
       const dist = event === 'tt800' ? 800 : 1000;
       const blank = { step: 'info', studentInfo: { grade: '3', class: '1', number: '1', ...(defaultInfo || {}) }, round: 1, accumulated: 0, runningSince: null, total: null, savedUid: null };
       const [st, setSt] = useState(() => ({ ...blank, ...store.get(KEY_TT, {}) }));
       const [now, setNow] = useState(Date.now());
       const [confirmReset, setConfirmReset] = useState(false);
       const patch = (p) => setSt(x => ({ ...x, ...(typeof p === 'function' ? p(x) : p) }));
-      // 目標タイム（秒）：本人が走る前に決める。種目や走者が変わったら、入れ直す（その子の前回の目標があれば、それを出す）
-      const goalKey = `${event}/${personKey(st.studentInfo)}`;
-      const lastGoal = (records.filter(r => r.event === event && r.goal && r.studentInfo && personKey(r.studentInfo) === personKey(st.studentInfo))
-        .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] || {}).goal || null;
-      const goalSec = st.goalKey === goalKey ? (st.goalSec || null) : lastGoal;
-      const setGoalSec = (v) => patch({ goalKey, goalSec: v });
       // 第○回は先生が決める（走り始めたあとは、その回のまま）
       useEffect(() => { if (teacherRound && (st.step === 'info' || st.step === 'ready') && st.round !== teacherRound) patch({ round: teacherRound }); }, [teacherRound, st.step, st.round]);
       useEffect(() => { store.set(KEY_TT, st); }, [st]);
@@ -692,17 +689,10 @@
                     </label>
                   ))}
                 </div>
-                <div className="flex items-center gap-3 bg-green-50 border border-green-200 rounded-2xl p-3">
-                  <span className="font-black text-green-800 text-lg">目標タイム</span>
-                  <select aria-label="目標タイム 分" value={goalSec ? Math.floor(goalSec / 60) : ''} onChange={e => setGoalSec(e.target.value === '' ? null : Number(e.target.value) * 60 + (goalSec ? goalSec % 60 : 0))} className="p-3 bg-white rounded-xl font-black text-xl outline-none">
-                    <option value="">きめない</option>
-                    {Array.from({ length: 14 }, (_, i) => i + 2).map(v => <option key={v} value={v}>{v}分</option>)}
-                  </select>
-                  {goalSec && <select aria-label="目標タイム 秒" value={goalSec % 60} onChange={e => setGoalSec(Math.floor(goalSec / 60) * 60 + Number(e.target.value))} className="p-3 bg-white rounded-xl font-black text-xl outline-none">
-                    {Array.from({ length: 60 }, (_, i) => i).map(v => <option key={v} value={v}>{String(v).padStart(2, '0')}秒</option>)}
-                  </select>}
-                  <span className="text-sm font-bold text-slate-500">{goalSec ? '間に合ったら たっせい！' : 'めざすタイムをえらんでね'}</span>
-                </div>
+                {goalSec && <div className="flex items-center justify-center gap-6 bg-green-50 border border-green-200 rounded-2xl p-4">
+                  <span className="font-black text-green-800 text-2xl">目標タイム</span>
+                  <span className="font-mono font-black text-6xl">{formatTime(goalSec)}</span>
+                </div>}
                 <button onClick={() => patch({ step: 'ready' })} className="w-full bg-sky-600 text-white py-4 rounded-2xl font-black text-xl shadow-xl active:scale-95">決定</button>
               </section>
             )}
@@ -963,6 +953,7 @@
             if (d.k === 'ack' && d.uid) markSent(d.uid);
             else if (d.k === 'abc') { const a = cleanAbc(d.abc); store.set(KEY_ABC, a); setAbc(a); }
             else if (d.k === 'round' && d.n >= 1) { const rm = store.get(KEY_ROOM, null); if (rm && rm.round !== d.n) { const x = { ...rm, round: d.n }; store.set(KEY_ROOM, x); setRoom(x); } }
+            else if (d.k === 'goal' && d.n > 0) { const rm = store.get(KEY_ROOM, null); if (rm && rm.goal !== d.n) { const x = { ...rm, goal: d.n }; store.set(KEY_ROOM, x); setRoom(x); } }
             else if (d.k === 'reset') onRoomReset();
           }
         );
@@ -978,6 +969,7 @@
         const recs = loadRecordsLocal();
         const late = (r) => r.toRoom !== rm.topic && !sentRef.current.has(r.uid) && String(r.date).startsWith(today);
         if (rm && recs.some(late)) writeRecords(recs.map(r => (late(r) ? { ...r, toRoom: rm.topic } : r))); // 今日の、まだ届いていない記録も新しい受付へ送る
+        if (rm.lapA && rm.lapB) { const a = cleanAbc(rm); store.set(KEY_ABC, a); setAbc(a); }
         setRoom(rm);
         setViewMode('dashboard');
         const cur = sessions[currentIdx];
@@ -1066,6 +1058,7 @@
           studentInfo: { ...s.studentInfo }, totalTime: s.totalTime, laps: s.laps,
           lapTargets: s.lapTargets, baseTotalSec: s.baseTotalSec, isSaved: true, event: 'pace',
           ...(s.setSec ? { setSec: s.setSec } : {}),
+          grading: abc,
           ...(room ? { toRoom: room.topic } : {})
         };
         if (!writeRecords([rec, ...loadRecordsLocal()])) return;
@@ -1125,7 +1118,7 @@
       if (viewMode === 'dashboard' && isTT(mode)) {
         return (
           <React.Fragment>
-            <TimeTrialView key={mode + ":" + (room.at || 0)} event={mode} teacherRound={room.round || null} defaultInfo={s.studentInfo} records={allRecords} showMessage={showMessage}
+            <TimeTrialView key={mode + ":" + (room.at || 0)} event={mode} goalSec={room.goal || null} teacherRound={room.round || null} defaultInfo={s.studentInfo} records={allRecords} showMessage={showMessage}
               onHold={() => setModal('teacher')}
               onSave={(rec) => {
                 const full = { ...rec, toRoom: room.topic };
@@ -1146,7 +1139,7 @@
         );
       }
       if (viewMode === 'history') {
-        return <MyRecordsView me={isTT(mode) ? (store.get(KEY_TT, null) || {}).studentInfo || s.studentInfo : s.studentInfo} abc={abc} records={allRecords} persisted={persisted} showMessage={showMessage}
+        return <MyRecordsView me={isTT(mode) ? (store.get(KEY_TT, null) || {}).studentInfo || s.studentInfo : s.studentInfo} abc={abc} records={allRecords.map(r => ({ ...r, grading: room && r.toRoom === room.topic ? null : r.grading || cleanAbc(null) }))} persisted={persisted} showMessage={showMessage}
           onDelete={deleteRecord}
           onBack={() => setViewMode('dashboard')}
           onOpen={(rep) => { setReport(rep); setReportBack('history'); setViewMode('result'); }} />;
