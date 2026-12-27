@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ニッチボード</title>
 <meta name="description" content="スイッチニッチの棚に置くWindows端末用の表示板">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#101214">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,7 +29,8 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;margin:0;overflow:hidden}
   body{background:var(--bg);color:var(--ink);
-    font-family:"Yu Gothic UI","Yu Gothic","Meiryo UI","Hiragino Kaku Gothic ProN",system-ui,sans-serif;
+    /* 数字はOutfit、日本語はZen Maru Gothic（丸みのあるおしゃれな字）。読みこめないときはいつもの字 */
+    font-family:"Outfit","Zen Maru Gothic","Yu Gothic UI","Yu Gothic","Meiryo UI","Hiragino Kaku Gothic ProN",system-ui,sans-serif;
     font-size:clamp(12px,1.9vmin,24px);user-select:none;cursor:default}
   button,input,select,textarea{font:inherit;color:inherit}
   #board{position:absolute;inset:0;padding:var(--gap);display:grid;gap:var(--gap);
@@ -172,6 +176,16 @@
   .tEv.past{opacity:.38}
   .tent{border-left-style:dashed!important;opacity:.8}
   .tent .n{font-style:italic}
+  .dayRow{display:grid;grid-template-columns:auto 1fr;gap:.2em .9em;align-items:center;padding:.45em 0;border-top:1px solid var(--line)}
+  .dayRow:first-child{border-top:0;padding-top:0}
+  .dLbl{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:5.2em;line-height:1.15;text-align:center}
+  .dLbl b{font-size:1.45em;font-weight:700;white-space:nowrap}
+  .dLbl span{color:var(--sub);font-weight:700;font-size:1.05em}
+  .dLbl b span{font-size:.75em;color:var(--sub)} .dLbl b span.sun{color:var(--red)} .dLbl b span.sat{color:var(--blue)}
+  .dayRow.today .dLbl>span{color:var(--accent)}
+  .dEvs{min-width:0;display:flex;flex-direction:column;justify-content:center}
+  .dEvs .tEv:last-child,.dEvs .tAll:last-child{margin-bottom:0}
+  .dEvs .noEv{padding:.2em 0}
   .evDay{font-size:1.45em;color:var(--ink)!important;color:var(--sub);font-weight:700;margin:.8em 0 .25em;border-top:1px solid var(--line);padding-top:.45em}
   .ev{display:flex;gap:.5em;align-items:center;padding:.25em 0;font-size:1.7em}
   .ev .t{flex:none;width:3.2em;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;font-size:1em}
@@ -180,7 +194,7 @@
   .ev.star .n{font-weight:700;color:var(--rk)}
   @media (min-width:900px){
     .tEv .t{font-size:3.1em}.tEv .n{font-size:2.8em}.tEv.star .n{font-size:2.9em}
-    .tAll .ad{font-size:2.3em}.ev{font-size:2.3em}.evDay{font-size:2em}
+    .tAll .ad{font-size:2.3em}.ev{font-size:2.1em}.evDay{font-size:2em}.dLbl b{font-size:2.1em}.dLbl span{font-size:1.4em}
   }
   .noEv{color:var(--faint);font-size:1.4em;padding:.4em 0}
   #nextEv{background:var(--accent-soft);color:var(--accent);border-radius:calc(var(--r)*.6);padding:.4em .8em;font-weight:700;margin-bottom:.5em;font-size:1.5em;flex:none}
@@ -720,7 +734,7 @@ function fitClock(){
   if(dw>0&&dh>0)db.style.fontSize=Math.min(rest/dw,th/dh,2)+"em";
 }
 addEventListener("resize",function(){clearTimeout(fitClock.t);fitClock.t=setTimeout(fitClock,150)});
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitClock);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){fitClock();setTimeout(function(){try{fitGarbage();fitWeather()}catch(e){}},100)});
 function tick(){
   var d=new Date();
   $("time").innerHTML=d.getHours()+":"+pad(d.getMinutes())+'<span class="sec">'+pad(d.getSeconds())+"</span>";
@@ -907,24 +921,32 @@ function renderCal(){
   var later=evs.filter(function(e){return e.start>=new Date(new Date().setHours(24,0,0,0)).getTime()});
   var sortStar=function(a,b){return(isStar(b)?1:0)-(isStar(a)?1:0)};
   var html="",all=todays.filter(function(e){return e.allDay}).sort(sortStar),timed=todays.filter(function(e){return !e.allDay});
-  if(all.length)html+='<div class="tAll">'+all.map(function(e){
-    return'<span class="ad'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'" style="--c:'+esc(e.color||"#888")+'">'+(isTask(e)?"☐ ":"")+esc(e.title)+" "+"</span>"}).join("")+"</div>";
+  // 1日ずつ「左：日にち（2行）／右：その日の予定（上下まんなか）」の行にする。きょうは予定がなくても必ず出す
+  var tEvs="";
+  if(all.length)tEvs+='<div class="tAll">'+all.map(function(e){
+    return'<span class="ad'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'" style="--c:'+esc(e.color||"#888")+'">'+(isTask(e)?"☐ ":"")+esc(e.title)+"</span>"}).join("")+"</div>";
   timed.forEach(function(e){
     var cls=e.end<now?" past":(e.start<=now?" now":"");
     if(e.start>now&&!next)next=e;
-    html+='<div class="tEv'+cls+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'" style="--c:'+esc(e.color||"#888")+'">'+
+    tEvs+='<div class="tEv'+cls+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'" style="--c:'+esc(e.color||"#888")+'">'+
       '<span class="t">'+hm(new Date(e.start))+'<small>〜'+hm(new Date(e.end))+'</small></span>'+
       '<span class="n">'+(isTask(e)?"☐ ":"")+(isTent(e)?"（候補）":"")+esc(e.title)+(e.where?'<span class="wh">📍'+esc(e.where)+"</span>":"")+"</span>"+"</div>";
   });
-  if(!todays.length)html+='<div class="noEv">きょうの予定はありません 🌿</div>';
-  var lastD="",cnt=0;
+  if(!todays.length)tEvs+='<div class="noEv">予定はありません 🌿</div>';
+  function dayRow(d,rel,inner,isToday){
+    return'<div class="dayRow'+(isToday?" today":"")+'"><div class="dLbl"><b>'+d.getDate()+'日<span class="'+(d.getDay()===0||HOL[ymd(d)]?"sun":d.getDay()===6?"sat":"")+'">（'+DOW[d.getDay()]+'）</span></b>'+(rel?"<span>"+rel+"</span>":"")+'</div><div class="dEvs">'+inner+"</div></div>";
+  }
+  var html=dayRow(new Date(),"きょう",tEvs,true);
+  var groups=[],cnt=0;
   later.forEach(function(e){
     if(cnt>=14)return;cnt++;
     var d=new Date(e.start),dk=ymd(d);
     if(!next&&!e.allDay)next=e;
-    if(dk!==lastD){lastD=dk;html+='<div class="evDay">'+(dk===tmr?"あした":(d.getMonth()+1)+"/"+d.getDate())+"（"+DOW[d.getDay()]+"）</div>"}
-    html+='<div class="ev'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'"><span class="c" style="background:'+esc(e.color||"#888")+'"></span><span class="t">'+(e.allDay?"終日":hm(d))+'</span><span class="n">'+(isTask(e)?"☐ ":"")+esc(e.title)+"</span>"+"</div>";
+    if(!groups.length||groups[groups.length-1].k!==dk)groups.push({k:dk,d:d,items:[]});
+    groups[groups.length-1].items.push('<div class="ev'+(isStar(e)?" star":"")+(isTent(e)?" tent":"")+'"><span class="c" style="background:'+esc(e.color||"#888")+'"></span><span class="t">'+(e.allDay?"終日":hm(d))+'</span><span class="n">'+(isTask(e)?"☐ ":"")+esc(e.title)+"</span></div>");
   });
+  var t2=ymd(new Date(now+2*864e5));
+  groups.forEach(function(g){html+=dayRow(g.d,g.k===tmr?"あした":g.k===t2?"あさって":"",g.items.join(""),false)});
   box.innerHTML=html;
   if(next&&next.start-now<6*36e5&&next.start>now){var mm=Math.round((next.start-now)/6e4);$("nextEv").textContent="次は "+hm(new Date(next.start))+" "+next.title+"（あと"+(mm<60?mm+"分":Math.floor(mm/60)+"時間"+(mm%60)+"分")+"）"}
   else $("nextEv").textContent="";
@@ -1355,7 +1377,7 @@ function openSet(){fillSet();$("otherDev").hidden=gasOn();loadGs().catch(functio
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
 var GAS_VER=11;
 // 新しい版が公開されたら、自分で読みこみ直す（Surface・iPadをつけっぱなしでも最新に）
-var BUILD="2026-12-27c";
+var BUILD="2026-12-27e";
 function checkUpdate(){
   if(location.protocol==="file:")return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
