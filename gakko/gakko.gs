@@ -150,7 +150,7 @@ function gemini(key, model, sys, promptText, schema, extraParts) {
 // 表示するカレンダー：名前に含まれる文字（name）と、画面での呼び名（label）
 function schoolCals() {
   try { const a = JSON.parse(prop('school_cals')); if (a && a.length) return a; } catch (e) {}
-  return [{ name: '八幡小', label: '八幡小' }, { name: '候補', label: '候補' }, { name: 'RK', label: 'R' }];
+  return [{ name: '八幡小', label: '八幡小' }];
 }
 // 時間割：Googleドライブの「timetable-widget.json」（iPhoneウィジェット用と同じもの）を読む
 function timetable() {
