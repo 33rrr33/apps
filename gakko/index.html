@@ -57,6 +57,14 @@
   .day:first-child{margin-top:2px}
   .day.today{color:var(--accent)}
   .day .w0{color:#e5484d}.day .w6{color:#2f7de1}
+  .donebtn{border:0;background:var(--panel2);color:var(--sub);border-radius:999px;padding:3px 10px;font-size:.78em;font-weight:700;cursor:pointer;font-family:inherit}
+  .donebtn span{color:var(--g0)}
+  .dhd{font-size:.82em;font-weight:700;color:var(--sub);margin:12px 0 4px}
+  .dhd:first-child{margin-top:0}
+  .drow{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)}
+  .dtm{flex:none;width:3em;color:var(--sub);font-variant-numeric:tabular-nums;font-size:.9em}
+  .dtt{flex:1;min-width:0;line-height:1.35}
+  .dtt small{display:block;color:var(--faint);font-size:.78em}
   .dg{display:flex;gap:6px;padding:4px 0}
   .dg+.dg{border-top:1px solid var(--line)}
   .dd{flex:none;width:3.2em;text-align:center;padding-top:4px;line-height:1.15;color:var(--sub)}
@@ -149,7 +157,7 @@
 <div id="app">
   <section class="panel" id="cal">
     <div id="clock"><span class="tm" id="cTm"></span><span class="dt" id="cDt"></span><button class="setb" type="button" id="bSet" title="設定">⚙</button></div>
-    <div class="hd"><b>📅 予定</b><span class="sync" id="sync"></span></div>
+    <div class="hd"><b>📅 予定</b><span class="sync" id="sync"></span><button class="donebtn" type="button" id="bDone">✅ おわったもの <span id="doneN">0</span></button></div>
     <div id="warn"></div>
     <div class="list" id="calList"></div>
   </section>
@@ -158,6 +166,12 @@
     <div id="ttBox"></div>
   </section>
 </div>
+
+<!-- おわったもの -->
+<div class="ov" id="ovDone"><div class="sheet">
+  <div class="shd"><b>✅ おわったもの</b><button class="btn sub" type="button" data-close>とじる</button></div>
+  <div class="sbd" id="doneList"></div>
+</div></div>
 
 <!-- 設定 -->
 <div class="ov" id="ovSet"><div class="sheet">
@@ -192,7 +206,7 @@
 
 <script>
 "use strict";
-var GAS_VER=1;
+var GAS_VER=2;
 var LS_GAS="gakko_gas_v2",LS_KEY="gakko_key_v2",LS_CACHE="gakko_cache_v2",LS_PEND="gakko_newkey_v2",LS_HIDE="gakko_hide_v1";
 var COLORS=["var(--g0)","var(--g1)","var(--g2)","#2f7de1","#8b5cf6"];
 function $(id){return document.getElementById(id)}
@@ -232,7 +246,7 @@ function gas(action,data,ms){
 }
 
 /* ---------- 状態 ---------- */
-var C={v:0,tasks:[],events:[],cals:null,at:0};
+var C={v:0,tasks:[],done:[],events:[],cals:null,at:0};
 try{var c0=JSON.parse(lsGet(LS_CACHE,"null"));if(c0)C=Object.assign(C,c0)}catch(e){}
 function keep(){lsSet(LS_CACHE,JSON.stringify(C))}
 var hide={};lsSet(LS_HIDE,"{}"); // 切り替えはやめて、いつも全部出す
@@ -241,6 +255,7 @@ function applyState(j){
   if(!j||j.unchanged)return;
   if(j.v!==undefined)C.v=j.v;
   if(j.tasks)C.tasks=j.tasks;
+  if(j.done){C.done=j.done;renderCal()}
   if(j.cfg&&j.cfg.school_cals)C.cals=j.cfg.school_cals;
   keep();
 }
@@ -262,10 +277,10 @@ function renderChips(){}
 
 function hm(t){var d=new Date(t);return d.getHours()+":"+pad(d.getMinutes())}
 function renderCal(){
-  renderChips();
+  renderChips();if($("doneN"))$("doneN").textContent=(C.done||[]).length;
   if(!gasOn()){$("calList").innerHTML='<div class="empty">まだつながっていません。<br>右上の ⚙ →「つなぐ」の手順をしてください。<br>ほかの端末でつないであれば、その端末の ⚙ で出したQRコードを、この端末のカメラで写すだけでつながります。</div>';return}
   var now=Date.now(),t0=new Date();t0.setHours(0,0,0,0);
-  var evs=C.events.filter(function(e){return!hide[e.g]&&(e.allDay?e.end>t0.getTime():e.end>t0.getTime())});
+  var evs=C.events.filter(function(e){return e.st!=="done"&&(e.allDay?e.end>t0.getTime():e.end>t0.getTime())});
   if(!evs.length){$("calList").innerHTML='<div class="empty">'+(C.at?"これから4週間の予定はありません。":"読みこみ中…")+"</div>";return}
   evs.sort(function(a,b){var x=Math.max(a.start,t0.getTime()),y=Math.max(b.start,t0.getTime());var dx=new Date(x).setHours(0,0,0,0),dy=new Date(y).setHours(0,0,0,0);return dx-dy||(b.allDay-a.allDay)||a.start-b.start});
   var h="",cur="",cl=cals();
@@ -289,8 +304,28 @@ $("calList").addEventListener("click",function(ev){
   var b=ev.target.closest(".ck");if(!b)return;var e=C.events[+b.dataset.i];if(!e)return;
   var done=e.st!=="done",old=e.st;
   e.st=done?"done":(e.end<Date.now()?"past":"todo");keep();renderCal();
-  gas("schoolDone",{id:e.id,start:e.start,done:done},60000).then(function(){toast(done?"✅ おわったにしました（カレンダーにも✅）":"もどしました（🔲か⚠️）")},
-    function(er){e.st=old;keep();renderCal();toast("⚠ "+er.message,5000)});
+  if(done)C.done.unshift({id:e.id,start:e.start,allDay:e.allDay,title:e.title,ts:Date.now()});
+  gas("schoolDone",{id:e.id,start:e.start,done:done},60000).then(function(j){applyState(j);toast(done?"✅ おわったものに入れました（カレンダーにも✅）":"もどしました（🔲か⚠️）")},
+    function(er){e.st=old;if(done)C.done=C.done.filter(function(x){return!(x.id===e.id&&x.start===e.start)});keep();renderCal();toast("⚠ "+er.message,5000)});
+});
+/* ---------- おわったもの（チェックした日時・タイトル） ---------- */
+function md(t){var d=new Date(t);return(d.getMonth()+1)+"/"+d.getDate()+"（"+WD[d.getDay()]+"）"}
+function renderDone(){
+  var L=C.done||[];$("doneN").textContent=L.length;
+  if(!L.length){$("doneList").innerHTML='<div class="empty">まだありません。予定の □ にチェックすると、ここにたまります。</div>';return}
+  var h="",cur="";
+  L.forEach(function(x,i){var d=new Date(x.ts),k=ymd(d);
+    if(k!==cur){cur=k;h+='<div class="dhd">'+d.getFullYear()+"年"+md(x.ts)+"にチェック</div>"}
+    h+='<div class="drow"><span class="dtm">'+d.getHours()+":"+pad(d.getMinutes())+'</span><span class="dtt">✅ '+esc(x.title)+'<small>予定日 '+md(x.start)+(x.allDay?"":" "+hm(x.start))+'</small></span><button class="btn sub" style="font-size:.8em;padding:4px 10px" type="button" data-undo="'+i+'">もどす</button></div>'});
+  $("doneList").innerHTML=h;
+}
+$("bDone").addEventListener("click",function(){renderDone();openOv("ovDone")});
+$("doneList").addEventListener("click",function(ev){
+  var b=ev.target.closest("[data-undo]");if(!b)return;var x=C.done[+b.dataset.undo];if(!x)return;
+  if(!confirm("「"+x.title+"」をまだ（🔲か⚠️）にもどしますか？"))return;
+  busy(true,"もどしています…");
+  gas("schoolDone",{id:x.id,start:x.start,done:false},60000).then(function(j){busy(false);applyState(j);renderDone();pullCal();toast("もどしました")},
+    function(er){busy(false);toast("⚠ "+er.message,5000)});
 });
 /* ---------- 時間割（Googleドライブの timetable-widget.json） ---------- */
 var BELL=[["8:50","9:35"],["9:40","10:25"],["10:45","11:30"],["11:35","12:20"],["13:45","14:30"],["14:35","15:20"]];
