@@ -229,6 +229,8 @@
       return { grade, lap, worst, timeOK, allDone, target };
     };
     const gradeOf = (r, cfg) => { const j = judge(r, cfg); return j ? j.grade : null; };
+    // 過去回と控えで使う評価：1000m走・800m走は、目標タイム以内なら A、それ以外は B（目標を決めていない記録は、評価なし）
+    const pastGrade = (r, cfg) => (isTT(r.event) ? (r.goal ? (r.totalTime <= r.goal ? 'A' : 'B') : null) : gradeOf(r, cfg));
     // 評価の色（先生用だけ）：A 緑・B 黄・C 赤。うすめの色に黒い文字
     const GRADE_TW = { A: 'bg-green-300 text-black', B: 'bg-yellow-300 text-black', C: 'bg-red-300 text-black' };
     const GRADE_CARD = { A: 'bg-green-200 text-black', B: 'bg-yellow-200 text-black', C: 'bg-red-200 text-black' };
@@ -601,15 +603,14 @@
             const cols = [...new Set(rs.map(colOf))].sort();
             const nos = [...new Set(rs.map(r => num(r.studentInfo.number)))].sort((a, b) => a - b);
             const fmt = tt ? formatTT : formatTime;
-            const head = ['番号', ...cols.flatMap(c => { const [d, n] = c.split('|'), t = `第${num(n)}回（${num(d.slice(5, 7))}/${num(d.slice(8, 10))}）`; return tt ? [t] : [t, '評価']; }), 'ベスト'];
+            const head = ['番号', ...cols.flatMap(c => { const [d, n] = c.split('|'), t = `第${num(n)}回（${num(d.slice(5, 7))}/${num(d.slice(8, 10))}）`; return [t, '評価']; }), 'ベスト'];
             const rows = nos.map(no => {
               const mine = rs.filter(r => num(r.studentInfo.number) === no);
               return [no, ...cols.flatMap(c => {
                 const m = mine.filter(r => colOf(r) === c).sort((a, b) => String(a.date).localeCompare(String(b.date)));
                 const t = m.map(r => fmt(r.totalTime)).join(' ・ '), last = m[m.length - 1];
-                if (tt) return [{ v: t, s: m.some(r => r.goal && r.totalTime <= r.goal) ? 'A' : '' }];
-                const g = last && gradeOf(last, abc);
-                return [t, { v: m.map(r => gradeOf(r, abc) || '').join(' ・ '), s: g || '' }];
+                const g = last && pastGrade(last, abc);
+                return [t, { v: m.map(r => pastGrade(r, abc) || '').filter(Boolean).join(' ・ '), s: g || '' }];
               }), fmt(Math.min(...mine.map(r => r.totalTime)))];
             });
             const [g, c] = k.split('-');
@@ -619,7 +620,7 @@
         const maxLaps = Math.max(0, ...list.map(r => r.lapCount));
         const head = ['日にち', '学年', '組', '番号', '種目', '回', 'タイム', 'タイム（秒）', '予定・目標', '予定・目標との差（秒）', '評価', ...Array.from({ length: maxLaps }, (_, i) => [`${i + 1}周目 予定`, `${i + 1}周目 タイム`]).flat()];
         const rows = [...list].sort(siSort).map(r => {
-          const tt = isTT(r.event), goal = tt ? r.goal : r.baseTotalSec, g = gradeOf(r, abc);
+          const tt = isTT(r.event), goal = tt ? r.goal : r.baseTotalSec, g = pastGrade(r, abc);
           return [String(r.date), num(r.studentInfo.grade), num(r.studentInfo.class), num(r.studentInfo.number), EVENTS[r.event], r.round, tt ? formatTT(r.totalTime) : formatTime(r.totalTime), r.totalTime,
             goal ? formatTime(goal) : '', goal ? Math.round((r.totalTime - goal) * 10) / 10 : '', { v: g || '', s: g || '' },
             ...r.lapTargets.flatMap((t, i) => { const l = r.laps[i]; return [t, l ? { v: l.lapTime, s: zure(l.diff, r) } : '']; })];
@@ -1021,8 +1022,8 @@
                               <td key={c} className="py-1 px-1">
                                 {!rs.length ? <span className="text-slate-300">—</span> : rs.map(r => (
                                   <HoldButton key={r.uid} onHold={() => setHoldDel({ uids: [r.uid], label: `${labelOf(r.studentInfo)} 第${r.round}回 ${tt ? formatTT(r.totalTime) : formatTime(r.totalTime)}` })} onClick={() => (tt ? setTtDetail(r.studentInfo) : setDetail(r))} className="w-full rounded-xl py-1.5 active:bg-indigo-50 font-mono font-black text-xl flex items-center justify-center gap-1.5">
-                                    <GradeBadge g={gradeOf(r, abc)} />
-                                    <span className={tt && r.goal && r.totalTime <= r.goal ? 'bg-green-200 rounded-lg px-2' : ''}>{tt ? formatTT(r.totalTime) : formatTime(r.totalTime)}</span>
+                                    <GradeBadge g={pastGrade(r, abc)} />
+                                    <span>{tt ? formatTT(r.totalTime) : formatTime(r.totalTime)}</span>
                                   </HoldButton>
                                 ))}
                               </td>
