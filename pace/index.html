@@ -330,43 +330,45 @@
     // 色の意味は1つだけ：予定とのずれが A の秒数まで＝緑、B の秒数まで＝青、それより大きい＝赤
     const zureOf = (diff, g) => { const d = Math.abs(diff); return d <= g.lapA ? { hex: '#16a34a', tw: 'bg-green-200', bg: '#bbf7d0' } : d <= g.lapB ? { hex: '#2563eb', tw: 'bg-blue-200', bg: '#bfdbfe' } : { hex: '#ef4444', tw: 'bg-red-200', bg: '#fecaca' }; };
     const zureText = (diff) => (diff === 0 ? '0' : diff > 0 ? `+${diff}` : `−${-diff}`);
-    // グラフの位置の計算（画面の絵と、保存する画像の両方で使う）。下の線が 0秒 より下になるときは、その線を出さない
+    // グラフの位置の計算（画面の絵と、保存する画像の両方で使う）。まん中の横線＝予定どおり。上ほどおそい、下ほどはやい
     const chartGeo = (s, g) => {
-      const width = 900, height = 400, padX = 60, top = 60, bottom = 62;
-      const count = s.lapTargets.length, ts = s.lapTargets.map(Number);
-      const vals = [...ts.map(t => t + g.lapB), ...ts.map(t => Math.max(0, t - g.lapB)), ...s.laps.filter(Boolean).map(l => l.lapTime)];
-      const maxV = Math.max(...vals), minV = Math.min(...vals);
-      const X = (i) => (count <= 1 ? width / 2 : padX + (i * (width - padX * 2)) / (count - 1));
-      const Y = (t) => height - bottom - ((Math.max(minV, t) - minV) * (height - top - bottom)) / Math.max(1, maxV - minV);
-      const bx = count <= 1 ? [padX, width - padX] : ts.map((_, i) => X(i)), bt = count <= 1 ? [ts[0], ts[0]] : ts;
-      const line = (d) => bx.map((x, i) => [x, Y(bt[i] + d)]);
-      const least = Math.min(...ts), big = count <= 12;
+      const width = 900, height = 280, L = 84, R = 890, top = 6, floor = 246, mid = (top + floor) / 2, count = s.lapTargets.length;
+      const far = Math.max(...s.laps.filter(Boolean).map(l => Math.abs(l.diff)), 0);
+      const range = Math.min(g.lapB * 3, Math.max(g.lapB * 1.5, far * 1.3)); // とても大きいずれは、はしに点を打つ（数字はそのまま出す）
+      const X = (i) => L + ((i + 0.5) * (R - L)) / count;
+      const Y = (d) => mid - (Math.max(-range, Math.min(range, d)) / range) * ((floor - top) / 2);
+      const many = count > 12, size = many ? 22 : 30, rad = many ? 8 : 11, edge = size + rad + 6;
       return {
-        width, height, ts, big, X, mid: line(0),
-        // ぬる順：いちばん下に赤（B より外）、その上に青（B まで）、いちばん上に緑（A まで）
-        bands: (() => {
-          const area = (d) => [...line(d), ...line(-d).reverse()], l = bx[0], R = bx[bx.length - 1], floor = height - bottom + (least - g.lapB > 0 ? 24 : 0);
-          return [['#fee2e2', [[l, 6], [R, 6], [R, floor], [l, floor]]], ['#dbeafe', area(g.lapB)], ['#dcfce7', area(g.lapA)]];
-        })(),
-        lines: [[g.lapB, '#2563eb'], [-g.lapB, '#2563eb'], [g.lapA, '#16a34a'], [-g.lapA, '#16a34a']].filter(([d]) => least + d > 0).map(([d, color]) => ({ d, color, pts: line(d) })),
-        dots: s.laps.map((l, i) => l && { i, x: X(i), y: Y(l.lapTime), t: l.lapTime, color: zureOf(l.diff, g).hex }).filter(Boolean)
+        width, height, L, R, mid, size, rad, X, count, floor, top,
+        bands: [[g.lapA, '#dcfce7', '#16a34a'], [g.lapB, '#dbeafe', '#2563eb']].reverse().map(([d, fill, line]) => ({ d, y: Y(d), h: Y(-d) - Y(d), fill, line })),
+        dots: s.laps.map((l, i) => {
+          if (!l) return null;
+          const y = Math.max(top + (l.diff >= 0 ? edge : rad), Math.min(floor - (l.diff < 0 ? edge : rad), Y(l.diff)));
+          return { i, x: X(i), y, ty: l.diff >= 0 ? y - rad - 7 : y + rad + size * 0.86 + 3, t: zureText(l.diff), color: zureOf(l.diff, g).hex };
+        }).filter(Boolean)
       };
     };
     const PaceChart = ({ s, g }) => {
-      const { width, height, ts, big, X, mid, bands, lines, dots } = chartGeo(s, g), P = (pts) => pts.map(p => p.join(',')).join(' ');
+      const o = chartGeo(s, g), side = { x: o.L - 12, textAnchor: 'end', fontSize: 20, fontWeight: 900, fill: '#64748b' };
       return (
-        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full">
-          {bands.map(([color, pts]) => <polygon key={color} points={P(pts)} fill={color} />)}
-          <polyline points={P(mid)} fill="none" stroke="#86efac" strokeWidth="4" strokeDasharray="10,8" />
-          {lines.map(l => <polyline key={l.d} points={P(l.pts)} fill="none" stroke={l.color} strokeWidth="4" />)}
-          {dots.length > 1 && <polyline points={P(dots.map(d => [d.x, d.y]))} fill="none" stroke="#334155" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />}
-          {dots.map(d => (
-            <g key={d.i}>
-              <circle cx={d.x} cy={d.y} r={big ? 14 : 10} fill={d.color} stroke="#fff" strokeWidth="3" />
-              <text x={d.x} y={d.y - (big ? 24 : 18)} textAnchor="middle" fontSize={big ? 34 : 22} fontWeight="900" fill="#0f172a" stroke="#fff" strokeWidth="6" paintOrder="stroke">{d.t}</text>
+        <svg viewBox={`0 0 ${o.width} ${o.height}`} className="w-full h-full">
+          <rect x={o.L} y={o.top} width={o.R - o.L} height={o.floor - o.top} fill="#fee2e2" />
+          {o.bands.map(b => (
+            <g key={b.d}>
+              <rect x={o.L} y={b.y} width={o.R - o.L} height={b.h} fill={b.fill} />
+              {[b.y, b.y + b.h].map(y => <line key={y} x1={o.L} x2={o.R} y1={y} y2={y} stroke={b.line} strokeWidth="2" />)}
             </g>
           ))}
-          {ts.map((_, i) => <text key={i} x={X(i)} y={height - 12} textAnchor="middle" fontSize={big ? 22 : 16} fontWeight="900" fill="#64748b">{i + 1}周</text>)}
+          <line x1={o.L} x2={o.R} y1={o.mid} y2={o.mid} stroke="#64748b" strokeWidth="4" />
+          <text {...side} y={o.top + 22}>おそい</text><text {...side} y={o.mid + 7}>予定</text><text {...side} y={o.floor - 6}>はやい</text>
+          {o.dots.length > 1 && <polyline points={o.dots.map(d => `${d.x},${d.y}`).join(' ')} fill="none" stroke="#0f172a" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />}
+          {o.dots.map(d => (
+            <g key={d.i}>
+              <circle cx={d.x} cy={d.y} r={o.rad} fill={d.color} stroke="#fff" strokeWidth="3" />
+              <text x={d.x} y={d.ty} textAnchor="middle" fontSize={o.size} fontWeight="900" fill="#0f172a" stroke="#fff" strokeWidth="5" paintOrder="stroke">{d.t}</text>
+            </g>
+          ))}
+          {s.lapTargets.map((_, i) => <text key={i} x={o.X(i)} y={o.height - 8} textAnchor="middle" fontSize={o.count > 12 ? 15 : 20} fontWeight="900" fill="#64748b">{i + 1}周</text>)}
         </svg>
       );
     };
@@ -385,36 +387,38 @@
       text(`第${s.round || 1}回　${si.grade}年${si.class}組${si.number}番`, 32, 68, 48, '#fff');
       text(String(s.date), 1568, 66, 38, '#cbd5e1', 'right', NUM);
       // グラフ
-      box(24, 124, 1040, 560, null, '#e2e8f0');
-      const chip = (x, fill, edge) => { c.fillStyle = fill; c.fillRect(x, 146, 40, 28); if (edge) { path([[x, 146], [x + 40, 146]], edge, 5); path([[x, 174], [x + 40, 174]], edge, 5); } };
-      chip(56, '#dcfce7', '#16a34a'); text(`A ±${g.lapA}秒`, 110, 170, 26, '#475569');
-      chip(266, '#dbeafe', '#2563eb'); text(`B ±${g.lapB}秒`, 320, 170, 26, '#475569');
-      chip(486, '#fee2e2'); text('C それ以外', 540, 170, 26, '#475569');
-      path([[716, 160], [756, 160]], '#334155', 8); text('自分のタイム（秒）', 770, 170, 26, '#475569');
-      const o = chartGeo(s, g);
-      c.save(); c.translate(44, 206); c.scale(1000 / o.width, 460 / o.height);
-      o.bands.forEach(([color, pts]) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = color; c.fill(); });
-      path(o.mid, '#86efac', 4, [10, 8]); o.lines.forEach(l => path(l.pts, l.color, 4));
-      if (o.dots.length > 1) path(o.dots.map(d => [d.x, d.y]), '#334155', 6);
+      box(24, 124, 1040, 420, null, '#e2e8f0');
+      const chip = (x, fill, edge, label) => { c.fillStyle = fill; c.fillRect(x, 144, 36, 26); if (edge) { path([[x, 144], [x + 36, 144]], edge, 3); path([[x, 170], [x + 36, 170]], edge, 3); } text(label, x + 48, 167, 26, '#475569'); };
+      chip(56, '#dcfce7', '#16a34a', `A ±${g.lapA}秒`); chip(256, '#dbeafe', '#2563eb', `B ±${g.lapB}秒`); chip(466, '#fee2e2', null, 'C それ以外');
+      path([[696, 157], [732, 157]], '#64748b', 5); text('予定', 744, 167, 26, '#475569');
+      const o = chartGeo(s, g), n = o.count;
+      c.save(); c.translate(44, 194); c.scale(1000 / o.width, 1000 / o.width);
+      const fillRect = (x, y, w, h, color) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
+      fillRect(o.L, o.top, o.R - o.L, o.floor - o.top, '#fee2e2');
+      o.bands.forEach(b => { fillRect(o.L, b.y, o.R - o.L, b.h, b.fill); [b.y, b.y + b.h].forEach(y => path([[o.L, y], [o.R, y]], b.line, 2)); });
+      path([[o.L, o.mid], [o.R, o.mid]], '#64748b', 4);
+      [['おそい', o.top + 22], ['予定', o.mid + 7], ['はやい', o.floor - 6]].forEach(([t, y]) => text(t, o.L - 12, y, 20, '#64748b', 'right'));
+      if (o.dots.length > 1) path(o.dots.map(d => [d.x, d.y]), '#0f172a', 4);
       o.dots.forEach(d => {
-        c.beginPath(); c.arc(d.x, d.y, o.big ? 14 : 10, 0, Math.PI * 2); c.fillStyle = d.color; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
-        c.font = `900 ${o.big ? 34 : 22}px ${TXT}`; c.textAlign = 'center'; c.lineWidth = 6; c.strokeText(d.t, d.x, d.y - (o.big ? 24 : 18)); text(d.t, d.x, d.y - (o.big ? 24 : 18), o.big ? 34 : 22, '#0f172a', 'center');
+        c.beginPath(); c.arc(d.x, d.y, o.rad, 0, Math.PI * 2); c.fillStyle = d.color; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
+        c.font = `900 ${o.size}px ${TXT}`; c.textAlign = 'center'; c.lineWidth = 5; c.strokeText(d.t, d.x, d.ty); text(d.t, d.x, d.ty, o.size, '#0f172a', 'center');
       });
-      o.ts.forEach((_, i) => text(`${i + 1}周`, o.X(i), o.height - 12, o.big ? 22 : 16, '#64748b', 'center'));
+      s.lapTargets.forEach((_, i) => text(`${i + 1}周`, o.X(i), o.height - 8, n > 12 ? 15 : 20, '#64748b', 'center'));
       c.restore();
       // 1周ごとの表
-      const n = o.ts.length, L = 154, W = 910 / n, fs = n > 10 ? 24 : 36;
+      const T = 568, H = 102, L = 154, W = 910 / n, fs = n > 10 ? 26 : 48;
       ['', '予定', 'タイム', 'ずれ'].forEach((h, k) => {
-        const y = 708 + k * 67;
-        if (k === 0) { c.fillStyle = '#f1f5f9'; c.fillRect(24, y, 1040, 67); }
-        text(h, 44, y + 44, 28, '#64748b');
+        const y = T + k * H, base = y + H / 2;
+        if (k === 0) fillRect(24, y, 1040, H, '#f1f5f9');
+        text(h, 44, base + 11, 30, '#64748b');
         for (let i = 0; i < n; i++) {
-          const l = s.laps[i], v = k === 0 ? `${i + 1}${n > 10 ? '' : '周'}` : k === 1 ? o.ts[i] : !l ? '' : k === 2 ? l.lapTime : zureText(l.diff);
-          if (k === 3 && l) { c.fillStyle = zureOf(l.diff, g).bg; c.fillRect(L + i * W, y, W + 1, 67); }
-          text(v, L + (i + 0.5) * W, y + 45, k === 0 ? Math.min(fs, 28) : fs, k === 0 ? '#64748b' : k === 1 ? '#94a3b8' : '#0f172a', 'center', TXT, W - 4);
+          const l = s.laps[i], v = k === 0 ? `${i + 1}${n > 10 ? '' : '周'}` : k === 1 ? s.lapTargets[i] : !l ? '' : k === 2 ? l.lapTime : zureText(l.diff);
+          if (k === 3 && l) fillRect(L + i * W, y, W + 1, H, zureOf(l.diff, g).bg);
+          const size = k === 0 ? Math.min(fs, 32) : fs;
+          text(v, L + (i + 0.5) * W, base + size * 0.36, size, k === 0 ? '#64748b' : k === 1 ? '#94a3b8' : '#0f172a', 'center', TXT, W - 4);
         }
       });
-      c.strokeStyle = '#e2e8f0'; c.lineWidth = 3; c.strokeRect(24, 708, 1040, 268);
+      c.strokeStyle = '#e2e8f0'; c.lineWidth = 3; c.strokeRect(24, T, 1040, H * 4);
       // タイムと評価
       box(1088, 124, 488, 330, null, '#e2e8f0');
       text(formatTime(s.totalTime), 1332, 320, 170, '#0f172a', 'center', NUM, 450);
@@ -476,17 +480,17 @@
           <div className="flex-1 min-h-0 p-3 grid grid-cols-12 gap-3">
             {/* 左：グラフと、1周ごとの表 */}
             <div className="col-span-8 flex flex-col gap-3 min-h-0">
-              <div className="flex-1 min-h-0 flex flex-col bg-white border-2 border-slate-200 rounded-3xl p-3">
+              <div className="basis-[46%] shrink-0 min-h-0 flex flex-col gap-2 bg-white border-2 border-slate-200 rounded-3xl p-3">
                 <div className="flex items-center gap-6 px-2 text-base font-black text-slate-600 shrink-0">
-                  <span className="flex items-center gap-2"><span className="w-8 h-5 rounded bg-green-100 border-y-4 border-green-600"></span>A ±{abc.lapA}秒</span>
-                  <span className="flex items-center gap-2"><span className="w-8 h-5 rounded bg-blue-100 border-y-4 border-blue-600"></span>B ±{abc.lapB}秒</span>
-                  <span className="flex items-center gap-2"><span className="w-8 h-5 rounded bg-red-100"></span>C それ以外</span>
-                  <span className="flex items-center gap-2"><span className="w-8 h-1.5 rounded-full bg-slate-700"></span>自分のタイム（秒）</span>
+                  <span className="flex items-center gap-2"><span className="w-8 h-5 bg-green-100 border-y-2 border-green-600"></span>A ±{abc.lapA}秒</span>
+                  <span className="flex items-center gap-2"><span className="w-8 h-5 bg-blue-100 border-y-2 border-blue-600"></span>B ±{abc.lapB}秒</span>
+                  <span className="flex items-center gap-2"><span className="w-8 h-5 bg-red-100"></span>C それ以外</span>
+                  <span className="flex items-center gap-2"><span className="w-8 h-1 bg-slate-500"></span>予定</span>
                 </div>
                 <div className="flex-1 min-h-0"><PaceChart s={s} g={abc} /></div>
               </div>
-              <div className="shrink-0 border-2 border-slate-200 rounded-3xl overflow-hidden">
-                <table className={`w-full text-center border-collapse font-black table-fixed ${many ? 'text-sm' : 'text-2xl'}`}>
+              <div className="flex-1 min-h-0 border-2 border-slate-200 rounded-3xl overflow-hidden">
+                <table className={`w-full h-full text-center border-collapse font-black table-fixed ${many ? 'text-base' : 'text-4xl'}`}>
                   <tbody className="divide-y-2 divide-slate-100">
                     <tr className="bg-slate-100 text-slate-500 text-base">
                       <td className="w-24 py-1.5"></td>
