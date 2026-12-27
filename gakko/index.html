@@ -294,7 +294,7 @@ function renderCal(){
     if(k!==cur){if(cur)h+="</div></div>";cur=k;var diff=Math.round((sd-t0)/864e5),w=sd.getDay();
       h+='<div class="dg"><div class="dd'+(diff===0?" today":"")+'"><b>'+(sd.getMonth()+1)+"/"+sd.getDate()+'</b><small class="w'+w+'">（'+WD[w]+"）</small>"+(diff===0?"<i>きょう</i>":diff===1?"<i>あした</i>":"")+'</div><div class="des">'}
     var multi=e.allDay&&(e.end-e.start)>864e5+1000;
-    var t=e.allDay?(multi?"〜"+(new Date(e.end-1).getMonth()+1)+"/"+new Date(e.end-1).getDate():"終日"):hm(e.start)+"<small>"+hm(e.end)+"</small>";
+    var t=e.allDay?(multi?"〜"+(new Date(e.end-1).getMonth()+1)+"/"+new Date(e.end-1).getDate():""):hm(e.start)+"<small>"+hm(e.end)+"</small>";
     var past=!e.allDay&&e.end<now&&e.g!==0;
     var ck=e.g===0&&e.id?'<button type="button" class="ck" data-i="'+C.events.indexOf(e)+'">✓</button>':"";
     var stc=e.st==="done"?" done":e.st==="past"?" over":"";
