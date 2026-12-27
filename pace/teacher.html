@@ -158,7 +158,7 @@
       let maxV = Math.max(...vals) + 2, minV = Math.max(0, Math.min(...vals) - 2);
       if (maxV - minV < 1) maxV = minV + 10;
       const X = (i) => (count <= 1 ? width / 2 : padX + (i * (width - padX * 2)) / (count - 1));
-      const Y = (t) => height - padY - ((t - minV) * (height - padY * 2)) / (maxV - minV);
+      const Y = (t) => height - padY - ((Math.max(minV, t) - minV) * (height - padY * 2)) / (maxV - minV);
       const done = r.laps.map((l, i) => (l ? `${X(i)},${Y(l.lapTime)}` : null)).filter(Boolean);
       return (
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto">
