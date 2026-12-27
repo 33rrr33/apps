@@ -53,6 +53,7 @@
     const SESSION_COUNT = 15;
     const DEFAULT_TOTAL = 354;
     const DEFAULT_LAPS = 7;
+    const MAX_LAPS = 20;    // 選べる周の数の上限（走る時間が短くても同じ）
     const OK_RANGE = 2;     // ±2秒以内 = OK
     const NEAR_RANGE = 5;   // ±5秒以内 = 惜しい
     const MIN_LAP_SEC = 3;  // これより短いラップは二度押しとみなして無視
@@ -237,11 +238,10 @@
     const runDateOf = () => todayISO(); // 日にちは、いつもその日
     const dateLabelFrom = (iso) => iso.replace(/-/g, '/') + nowLabel().slice(10);
 
-    // over = 実際 − 目標（秒）。0以下なら余裕（貯金）＝緑、プラスなら急ぎ（借金）＝赤
+    // over = 実際 − 目標（秒）。合計のずれは文字だけで伝える（色は1周ごとのずれだけに使う）
     const bankOf = (over) => {
       if (over === null || over === undefined) return { tw: 'bg-slate-200 text-slate-400', text: '--', color: 'text-slate-400', dark: 'text-slate-400', hex: '#94a3b8' };
-      if (over <= 0) return { tw: 'bg-emerald-500 text-white', text: over === 0 ? 'ぴったり' : `貯金${-over}秒`, color: 'text-emerald-600', dark: 'text-emerald-400', hex: '#10b981' };
-      return { tw: 'bg-rose-500 text-white', text: `借金${over}秒`, color: 'text-rose-600', dark: 'text-rose-400', hex: '#e11d48' };
+      return { tw: 'bg-slate-200 text-slate-800', text: over === 0 ? 'ぴったり' : over < 0 ? `${-over}秒 はやい` : `${over}秒 おそい`, color: 'text-slate-500' };
     };
 
     const newSession = (id, keep = {}) => {
@@ -327,38 +327,114 @@
     };
 
     // ================== ペースグラフ ==================
-    // 色の意味は1つだけ：予定とのずれが A の秒数まで＝緑、B の秒数まで＝黄、それより大きい＝赤
-    const zureOf = (diff, g) => { const d = Math.abs(diff); return d <= g.lapA ? { hex: '#16a34a', tw: 'bg-green-200' } : d <= g.lapB ? { hex: '#eab308', tw: 'bg-yellow-200' } : { hex: '#ef4444', tw: 'bg-red-200' }; };
-    const PaceChart = ({ s, g }) => {
+    // 色の意味は1つだけ：予定とのずれが A の秒数まで＝緑、B の秒数まで＝青、それより大きい＝赤
+    const zureOf = (diff, g) => { const d = Math.abs(diff); return d <= g.lapA ? { hex: '#16a34a', tw: 'bg-green-200', bg: '#bbf7d0' } : d <= g.lapB ? { hex: '#2563eb', tw: 'bg-blue-200', bg: '#bfdbfe' } : { hex: '#ef4444', tw: 'bg-red-200', bg: '#fecaca' }; };
+    const zureText = (diff) => (diff === 0 ? '0' : diff > 0 ? `+${diff}` : `−${-diff}`);
+    // グラフの位置の計算（画面の絵と、保存する画像の両方で使う）。下の線が 0秒 より下になるときは、その線を出さない
+    const chartGeo = (s, g) => {
       const width = 900, height = 400, padX = 60, top = 60, bottom = 50;
       const count = s.lapTargets.length, ts = s.lapTargets.map(Number);
-      const vals = [...ts.map(t => t + g.lapA), ...ts.map(t => Math.max(0, t - g.lapA)), ...s.laps.filter(Boolean).map(l => l.lapTime)];
+      const vals = [...ts.map(t => t + g.lapB), ...ts.map(t => Math.max(0, t - g.lapB)), ...s.laps.filter(Boolean).map(l => l.lapTime)];
       const maxV = Math.max(...vals), minV = Math.min(...vals);
       const X = (i) => (count <= 1 ? width / 2 : padX + (i * (width - padX * 2)) / (count - 1));
       const Y = (t) => height - bottom - ((Math.max(minV, t) - minV) * (height - top - bottom)) / Math.max(1, maxV - minV);
       const bx = count <= 1 ? [padX, width - padX] : ts.map((_, i) => X(i)), bt = count <= 1 ? [ts[0], ts[0]] : ts;
-      const band = [...bx.map((x, i) => `${x},${Y(bt[i] + g.lapA)}`), ...bx.map((x, i) => `${x},${Y(bt[i] - g.lapA)}`).reverse()].join(' ');
-      const done = s.laps.map((l, i) => (l ? `${X(i)},${Y(l.lapTime)}` : null)).filter(Boolean);
-      const big = count <= 12;
+      const line = (d) => bx.map((x, i) => [x, Y(bt[i] + d)]);
+      const least = Math.min(...ts), big = count <= 12;
+      return {
+        width, height, ts, big, X, mid: line(0), band: [...line(g.lapA), ...line(-g.lapA).reverse()],
+        lines: [[g.lapB, '#2563eb'], [-g.lapB, '#2563eb'], [g.lapA, '#16a34a'], [-g.lapA, '#16a34a']].filter(([d]) => least + d > 0).map(([d, color]) => ({ d, color, pts: line(d) })),
+        dots: s.laps.map((l, i) => l && { i, x: X(i), y: Y(l.lapTime), t: l.lapTime, color: zureOf(l.diff, g).hex }).filter(Boolean)
+      };
+    };
+    const PaceChart = ({ s, g }) => {
+      const { width, height, ts, big, X, mid, band, lines, dots } = chartGeo(s, g), P = (pts) => pts.map(p => p.join(',')).join(' ');
       return (
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full">
-          <polygon points={band} fill="#dcfce7" />
-          <polyline points={bx.map((x, i) => `${x},${Y(bt[i])}`).join(' ')} fill="none" stroke="#86efac" strokeWidth="4" strokeDasharray="10,8" />
-          {done.length > 1 && <polyline points={done.join(' ')} fill="none" stroke="#334155" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />}
-          {ts.map((_, i) => (
-            <g key={i}>
-              {s.laps[i] && <circle cx={X(i)} cy={Y(s.laps[i].lapTime)} r={big ? 14 : 10} fill={zureOf(s.laps[i].diff, g).hex} stroke="#fff" strokeWidth="3" />}
-              {s.laps[i] && <text x={X(i)} y={Y(s.laps[i].lapTime) - (big ? 24 : 18)} textAnchor="middle" fontSize={big ? 34 : 22} fontWeight="900" fill="#0f172a" stroke="#fff" strokeWidth="6" paintOrder="stroke">{s.laps[i].lapTime}</text>}
-              <text x={X(i)} y={height - 12} textAnchor="middle" fontSize={big ? 22 : 16} fontWeight="900" fill="#64748b">{i + 1}周</text>
+          <polygon points={P(band)} fill="#dcfce7" />
+          <polyline points={P(mid)} fill="none" stroke="#86efac" strokeWidth="4" strokeDasharray="10,8" />
+          {lines.map(l => <polyline key={l.d} points={P(l.pts)} fill="none" stroke={l.color} strokeWidth="4" />)}
+          {dots.length > 1 && <polyline points={P(dots.map(d => [d.x, d.y]))} fill="none" stroke="#334155" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />}
+          {dots.map(d => (
+            <g key={d.i}>
+              <circle cx={d.x} cy={d.y} r={big ? 14 : 10} fill={d.color} stroke="#fff" strokeWidth="3" />
+              <text x={d.x} y={d.y - (big ? 24 : 18)} textAnchor="middle" fontSize={big ? 34 : 22} fontWeight="900" fill="#0f172a" stroke="#fff" strokeWidth="6" paintOrder="stroke">{d.t}</text>
             </g>
           ))}
+          {ts.map((_, i) => <text key={i} x={X(i)} y={height - 12} textAnchor="middle" fontSize={big ? 22 : 16} fontWeight="900" fill="#64748b">{i + 1}周</text>)}
         </svg>
       );
+    };
+
+    // ================== 結果を1まいの画像にして保存 ==================
+    const GRADE_WORD = { A: 'いいかんじ', B: 'このちょうし', C: 'つぎは、がんばろう' };
+    const diffWord = (d) => (d === 0 ? 'ぴったり！' : `より ${Math.abs(d)}秒 ${d < 0 ? 'はやい' : 'おそい'}`);
+    const drawReport = (s, g, grade) => {
+      const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 1000;
+      const c = cv.getContext('2d'), si = s.studentInfo, NUM = '"BIZ UDGothic", sans-serif', TXT = '"Noto Sans JP", sans-serif';
+      const text = (t, x, y, size, color, align = 'left', font = TXT, max) => { c.font = `900 ${size}px ${font}`; c.fillStyle = color; c.textAlign = align; c.fillText(t, x, y, max); };
+      const box = (x, y, w, h, fill, stroke) => { const R = 28; c.beginPath(); c.moveTo(x + R, y); c.arcTo(x + w, y, x + w, y + h, R); c.arcTo(x + w, y + h, x, y + h, R); c.arcTo(x, y + h, x, y, R); c.arcTo(x, y, x + w, y, R); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 3; c.stroke(); } };
+      const path = (pts, color, w, dash = []) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.setLineDash(dash); c.strokeStyle = color; c.lineWidth = w; c.lineJoin = c.lineCap = 'round'; c.stroke(); c.setLineDash([]); };
+      c.fillStyle = '#fff'; c.fillRect(0, 0, 1600, 1000);
+      c.fillStyle = '#0f172a'; c.fillRect(0, 0, 1600, 100);
+      text(`第${s.round || 1}回　${si.grade}年${si.class}組${si.number}番`, 32, 68, 48, '#fff');
+      text(String(s.date), 1568, 66, 38, '#cbd5e1', 'right', NUM);
+      // グラフ
+      box(24, 124, 1040, 560, null, '#e2e8f0');
+      text(`A ±${g.lapA}秒`, 110, 170, 26, '#475569'); path([[56, 160], [96, 160]], '#16a34a', 6);
+      text(`B ±${g.lapB}秒`, 320, 170, 26, '#475569'); path([[266, 160], [306, 160]], '#2563eb', 6);
+      text('自分のタイム（秒）', 540, 170, 26, '#475569'); path([[486, 160], [526, 160]], '#334155', 8);
+      const o = chartGeo(s, g);
+      c.save(); c.translate(44, 206); c.scale(1000 / o.width, 460 / o.height);
+      c.beginPath(); o.band.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = '#dcfce7'; c.fill();
+      path(o.mid, '#86efac', 4, [10, 8]); o.lines.forEach(l => path(l.pts, l.color, 4));
+      if (o.dots.length > 1) path(o.dots.map(d => [d.x, d.y]), '#334155', 6);
+      o.dots.forEach(d => {
+        c.beginPath(); c.arc(d.x, d.y, o.big ? 14 : 10, 0, Math.PI * 2); c.fillStyle = d.color; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
+        c.font = `900 ${o.big ? 34 : 22}px ${TXT}`; c.textAlign = 'center'; c.lineWidth = 6; c.strokeText(d.t, d.x, d.y - (o.big ? 24 : 18)); text(d.t, d.x, d.y - (o.big ? 24 : 18), o.big ? 34 : 22, '#0f172a', 'center');
+      });
+      o.ts.forEach((_, i) => text(`${i + 1}周`, o.X(i), o.height - 12, o.big ? 22 : 16, '#64748b', 'center'));
+      c.restore();
+      // 1周ごとの表
+      const n = o.ts.length, L = 154, W = 910 / n, fs = n > 10 ? 24 : 36;
+      ['', '予定', 'タイム', 'ずれ'].forEach((h, k) => {
+        const y = 708 + k * 67;
+        if (k === 0) { c.fillStyle = '#f1f5f9'; c.fillRect(24, y, 1040, 67); }
+        text(h, 44, y + 44, 28, '#64748b');
+        for (let i = 0; i < n; i++) {
+          const l = s.laps[i], v = k === 0 ? `${i + 1}${n > 10 ? '' : '周'}` : k === 1 ? o.ts[i] : !l ? '' : k === 2 ? l.lapTime : zureText(l.diff);
+          if (k === 3 && l) { c.fillStyle = zureOf(l.diff, g).bg; c.fillRect(L + i * W, y, W + 1, 67); }
+          text(v, L + (i + 0.5) * W, y + 45, k === 0 ? Math.min(fs, 28) : fs, k === 0 ? '#64748b' : k === 1 ? '#94a3b8' : '#0f172a', 'center', TXT, W - 4);
+        }
+      });
+      c.strokeStyle = '#e2e8f0'; c.lineWidth = 3; c.strokeRect(24, 708, 1040, 268);
+      // タイムと評価
+      box(1088, 124, 488, 330, null, '#e2e8f0');
+      text(formatTime(s.totalTime), 1332, 320, 170, '#0f172a', 'center', NUM, 450);
+      text(`予定 ${formatTime(s.baseTotalSec)} ${diffWord(s.totalTime - s.baseTotalSec)}`, 1332, 408, 34, '#475569', 'center', TXT, 450);
+      if (grade) {
+        box(1088, 478, 488, 498, { A: '#bbf7d0', B: '#bfdbfe', C: '#fecaca' }[grade]);
+        text(grade, 1332, 790, 280, '#000', 'center'); text(GRADE_WORD[grade], 1332, 900, 48, '#000', 'center', TXT, 450);
+      }
+      return cv;
+    };
+    // iPad は「画像を保存」が選べる画面が出る。パソコンは、そのままファイルとして保存される
+    const saveReportImage = async (s, g, grade) => {
+      const bin = atob(drawReport(s, g, grade).toDataURL('image/png').split(',')[1]), si = s.studentInfo;
+      const file = new File([Uint8Array.from(bin, ch => ch.charCodeAt(0))], `持久走_第${s.round || 1}回_${si.grade}年${si.class}組${si.number}番.png`, { type: 'image/png' });
+      if (navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return true; } catch (e) { if (e && e.name === 'AbortError') return false; }
+      }
+      const url = URL.createObjectURL(file), a = document.createElement('a');
+      a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      return true;
     };
 
     // ================== レポート画面（1画面スクショ用・Excelの記録用紙の形） ==================
     const ReportView = ({ s, abc: nowAbc, records = [], onBack, onReset, sendState = null }) => {
       const abc = s.grading || nowAbc;
+      const [saved, setSaved] = useState(false);
       const recorded = s.laps.filter(Boolean);
       const totalDiff = s.totalTime - s.baseTotalSec;
       const si = s.studentInfo;
@@ -370,7 +446,6 @@
         .map(toReport)
         .sort((a, b) => a.round - b.round || String(a.date).localeCompare(String(b.date)));
       const j = judgeOf(s, abc);
-      const worstLap = recorded.length ? recorded.reduce((m, l) => (Math.abs(l.diff) > Math.abs(m.diff) ? l : m)) : null;
       const many = s.lapTargets.length > 10;
       const rowHead = 'text-left pl-4 text-base font-black text-slate-500 whitespace-nowrap';
 
@@ -388,7 +463,7 @@
             {sendState === 'wait' && (
               <span className="bg-amber-500 px-4 py-2 rounded-full font-black text-sm">先生とつながったら自動で送ります</span>
             )}
-            <span className="font-black text-slate-400 whitespace-nowrap">{String(s.date).slice(0, 10)}</span>
+            <span className="font-black text-slate-400 whitespace-nowrap">{String(s.date)}</span>
           </div>
 
           <div className="flex-1 min-h-0 p-3 grid grid-cols-12 gap-3">
@@ -396,7 +471,8 @@
             <div className="col-span-8 flex flex-col gap-3 min-h-0">
               <div className="flex-1 min-h-0 flex flex-col bg-white border-2 border-slate-200 rounded-3xl p-3">
                 <div className="flex items-center gap-6 px-2 text-base font-black text-slate-600 shrink-0">
-                  <span className="flex items-center gap-2"><span className="w-8 h-5 rounded bg-green-100 border-2 border-dashed border-green-300"></span>めざすペース</span>
+                  <span className="flex items-center gap-2"><span className="w-8 h-5 rounded bg-green-100 border-y-4 border-green-600"></span>A ±{abc.lapA}秒</span>
+                  <span className="flex items-center gap-2"><span className="w-8 h-5 border-y-4 border-blue-600"></span>B ±{abc.lapB}秒</span>
                   <span className="flex items-center gap-2"><span className="w-8 h-1.5 rounded-full bg-slate-700"></span>自分のタイム（秒）</span>
                 </div>
                 <div className="flex-1 min-h-0"><PaceChart s={s} g={abc} /></div>
@@ -420,7 +496,7 @@
                       <td className={rowHead}>ずれ</td>
                       {s.lapTargets.map((_, i) => {
                         const l = s.laps[i];
-                        return <td key={i} className={`py-2 ${l ? zureOf(l.diff, abc).tw : ''}`}>{l ? (l.diff === 0 ? '0' : l.diff > 0 ? `+${l.diff}` : `−${-l.diff}`) : ''}</td>;
+                        return <td key={i} className={`py-2 ${l ? zureOf(l.diff, abc).tw : ''}`}>{l ? zureText(l.diff) : ''}</td>;
                       })}
                     </tr>
                   </tbody>
@@ -437,12 +513,10 @@
               {j && (
                 <div className={`rounded-3xl p-4 flex items-center gap-4 shrink-0 ${GRADE_TW[j.grade]}`}>
                   <div className="text-8xl font-black leading-none">{j.grade}</div>
-                  <div className="text-lg font-black leading-snug">
-                    {worstLap && (worstLap.diff === 0 ? 'ぜんぶ予定どおり！' : <React.Fragment>いちばんのずれ<br /><span className="text-2xl">{worstLap.lapNumber}周目 {Math.abs(worstLap.diff)}秒</span></React.Fragment>)}
-                    {!j.timeOK && <div>{formatTime(abcTarget(s, abc))} をこえた</div>}
-                  </div>
+                  <div className="text-3xl font-black leading-snug">{GRADE_WORD[j.grade].replace('、', '、|').split('|').map(t => <span key={t} className="inline-block">{t}</span>)}</div>
                 </div>
               )}
+              <button onClick={async () => { setSaved(await saveReportImage(s, abc, j && j.grade)); }} className="shrink-0 bg-indigo-600 text-white rounded-3xl py-4 text-2xl font-black active:scale-95">{saved ? '✓ 画像を保存' : '📷 画像を保存'}</button>
               {same.length > 1 && (
                 <div className="flex-1 min-h-0 flex flex-col border-2 border-slate-200 rounded-3xl overflow-hidden">
                   <div className="bg-slate-100 text-slate-500 font-black text-center py-1.5 shrink-0">これまでの記録</div>
@@ -479,12 +553,12 @@
       const timeOK = allDone && r.totalTime <= abcTarget(r, abc);
       return { grade: lap === 'A' && timeOK ? 'A' : lap === 'C' ? 'C' : 'B', lap, worst, timeOK };
     };
-    const GRADE_TW = { A: 'bg-green-200 text-black', B: 'bg-yellow-200 text-black', C: 'bg-red-200 text-black' }; // 先生用と同じ色
+    const GRADE_TW = { A: 'bg-green-200 text-black', B: 'bg-blue-200 text-black', C: 'bg-red-200 text-black' }; // A＝緑、B＝青、C＝赤
     const GradeRule = ({ r, abc }) => (
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm font-black text-slate-600">
         <span className="text-slate-900">めあて</span>
         <span><b className="text-green-600 text-lg">A</b> どの周も予定の ±{abc.lapA}秒以内 ＋ {formatTime(abcTarget(r, abc))} 以内でゴール</span>
-        <span><b className="text-amber-500 text-lg">B</b> どの周も ±{abc.lapB}秒以内</span>
+        <span><b className="text-blue-600 text-lg">B</b> どの周も ±{abc.lapB}秒以内</span>
         <span><b className="text-red-500 text-lg">C</b> それより大きくずれた周がある</span>
       </div>
     );
@@ -1008,15 +1082,14 @@
       // ================== アクション ==================
       // 走る時間（秒）は先生が決めたもの。何周走るかを本人が決めると、その周の数だけ予定タイムができる
       const totalOf = (x) => x.setSec || x.inputMins * 60 + x.inputSecs;
-      const maxLapsOf = (x) => Math.max(1, Math.min(20, Math.floor(totalOf(x) / 10))); // 1周が10秒より短くならないように
       const planFor = (x, n) => {
-        const total = totalOf(x), count = Math.max(1, Math.min(maxLapsOf(x), n)), laps = splitTotal(total, count);
+        const total = totalOf(x), count = Math.max(1, Math.min(MAX_LAPS, n)), laps = splitTotal(total, count);
         return { inputLaps: count, baseTotalSec: total, lapCount: count, referenceLaps: laps, lapTargets: laps,
           laps: Array(count).fill(null), totalTime: 0, accumulated: 0, runningSince: null };
       };
       const changeLaps = (n) => patchCurrent(x => planFor(x, n));
       // 走者を決めたらラップ配分へ（前に決めた配分がそのまま使えるなら残す）
-      const confirmInfo = () => patchCurrent(x => ({ ...(x.baseTotalSec === totalOf(x) && x.lapCount === x.inputLaps && x.lapCount <= maxLapsOf(x) ? {} : planFor(x, x.inputLaps)), step: 'strategy' }));
+      const confirmInfo = () => patchCurrent(x => ({ ...(x.baseTotalSec === totalOf(x) && x.lapCount === x.inputLaps && x.lapCount <= MAX_LAPS ? {} : planFor(x, x.inputLaps)), step: 'strategy' }));
 
       const adjustLap = (idx, delta) => {
         if (s.step !== 'strategy') return;
@@ -1039,7 +1112,7 @@
         if (!isRunning || nextLapIdx < 0) return;
         const exact = getElapsed(s, t);
         const prevAcc = nextLapIdx === 0 ? 0 : s.laps[nextLapIdx - 1].accumulatedTime;
-        if (exact - prevAcc < MIN_LAP_SEC) return; // 二度押し防止
+        if (exact - prevAcc < Math.min(MIN_LAP_SEC, s.lapTargets[nextLapIdx] / 2)) return; // 二度押し防止（1周の予定が短いときは、その半分まで）
         const acc = Math.round(exact);
         const lapTime = acc - prevAcc;
         const laps = [...s.laps];
@@ -1065,7 +1138,7 @@
         if (room) sendRec(rec);
         patchSession(idx, { isSaved: true, savedUid: rec.uid });
         setModal(null);
-        setReport({ ...s, isSaved: true, uid: rec.uid });
+        setReport({ ...s, isSaved: true, uid: rec.uid, date: rec.date });
         setReportBack('dashboard');
         setViewMode('result');
         showMessage('iPadに保存しました！レポートを撮影しましょう');
@@ -1151,7 +1224,7 @@
       const lapElapsed = Math.max(0, elapsed - lapStart);
       const remain = curTarget - lapElapsed;
       const lastDone = recordedCount > 0 ? s.laps[recordedCount - 1] : null;
-      const bank = lastDone ? plannedCum[recordedCount - 1] - lastDone.accumulatedTime : 0; // ＋なら貯金
+      const bank = lastDone ? plannedCum[recordedCount - 1] - lastDone.accumulatedTime : 0; // ＋なら予定よりはやい
       const progress = curTarget ? Math.min(100, (lapElapsed / curTarget) * 100) : 0;
       const remainColor = remain >= 0 ? 'text-emerald-400' : 'text-rose-400';
       const barColor = remain >= 0 ? 'bg-emerald-500' : 'bg-rose-500';
@@ -1228,7 +1301,7 @@
                       <span className="font-black text-emerald-700 px-2">何周走る？</span>
                       <button onClick={() => changeLaps(s.lapCount - 1)} disabled={s.lapCount <= 1} aria-label="1周へらす" className="w-12 h-12 bg-white border border-emerald-200 rounded-xl font-black text-2xl active:scale-90 disabled:opacity-30">−</button>
                       <span className="font-mono font-black text-3xl w-20 text-center">{s.lapCount}<small className="text-base">周</small></span>
-                      <button onClick={() => changeLaps(s.lapCount + 1)} disabled={s.lapCount >= maxLapsOf(s)} aria-label="1周ふやす" className="w-12 h-12 bg-white border border-emerald-200 rounded-xl font-black text-2xl active:scale-90 disabled:opacity-30">＋</button>
+                      <button onClick={() => changeLaps(s.lapCount + 1)} disabled={s.lapCount >= MAX_LAPS} aria-label="1周ふやす" className="w-12 h-12 bg-white border border-emerald-200 rounded-xl font-black text-2xl active:scale-90 disabled:opacity-30">＋</button>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1280,7 +1353,7 @@
                         </div>
                         {lastDone && (
                           <div className={`mt-2 rounded-xl px-3 py-1.5 text-center text-xl font-black ${bankOf(-bank).tw}`}>
-                            {bank === 0 ? 'ぴったり目標ペース' : bank > 0 ? `余裕　貯金 ${bank}秒` : `急ぎ　借金 ${-bank}秒`}
+                            {bank === 0 ? 'ぴったり目標ペース' : `予定より ${bankOf(-bank).text}`}
                           </div>
                         )}
                       </div>
@@ -1333,7 +1406,7 @@
                               <td className="text-2xl text-slate-400 border-l font-black">{tv}</td>
                               <td className={`${dense ? 'text-3xl' : 'text-4xl'} font-black border-l`}>{lap ? lap.lapTime : isNext ? <span className="text-indigo-300">{Math.floor(lapElapsed)}</span> : '--'}</td>
                               <td className="border-l">
-                                {lap ? <span className={`inline-block px-3 py-1 rounded-2xl font-black text-sm ${bankOf(lap.diff).tw}`}>{bankOf(lap.diff).text}</span> : '--'}
+                                {lap ? <span className={`inline-block px-3 py-1 rounded-2xl font-black text-sm text-slate-900 ${zureOf(lap.diff, s.grading || abc).tw}`}>{zureText(lap.diff)}秒</span> : '--'}
                               </td>
                               <td className="border-l text-sm text-slate-400">
                                 {lap ? formatTime(lap.accumulatedTime) : formatTime(plannedCum[i])}
