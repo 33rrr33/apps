@@ -1399,7 +1399,7 @@ function fillSet(){
 }
 function openSet(){fillSet();$("otherDev").hidden=gasOn();loadGs().catch(function(){});$("set").classList.add("on");checkNight(new Date());if(gasOn())gas("ping").then(function(j){D.cfg=j.cfg;lsSet(LS_CACHE,JSON.stringify(D));fillSet();
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
-var GAS_VER=13;
+var GAS_VER=14;
 // 新しい版が公開されたら、自分で読みこみ直す（Surface・iPadをつけっぱなしでも最新に）
 var BUILD="2026-12-27j";
 function checkUpdate(){

@@ -13,7 +13,7 @@
  * Googleの中（スクリプト プロパティ）にしまいます。
  */
 const KEY = '__KEY__';
-const VERSION = 13;
+const VERSION = 14;
 const MAX_MSGS = 80;
 
 /* ===================== 入口 ===================== */
@@ -63,6 +63,7 @@ function route(req) {
     case 'schoolRead': return schoolRead(req);
     case 'schoolDone': return { ok2: schoolDone(String(req.id || ''), +req.start, !!req.done) };
     case 'schoolMark': markSchool(); return {};
+    case 'timetable': return { tt: timetable() };
     case 'schoolApply': return schoolApply(req.events || [], req.tasks || [], req.by || '学校ミニ');
     case 'taskAdd': return edit(function (d) { addTask(d, req.text, req.due, req.by); });
     case 'taskDone': return edit(function (d) { d.tasks.forEach(function (t) { if (t.id === req.id) { t.done = !!req.done; t.doneTs = Date.now(); } }); });
@@ -705,8 +706,22 @@ function gemini(key, model, sys, promptText, schema, extraParts) {
 // 表示するカレンダー：名前に含まれる文字（name）と、画面での呼び名（label）
 function schoolCals() {
   try { const a = JSON.parse(prop('school_cals')); if (a && a.length) return a; } catch (e) {}
-  return [{ name: '八幡小', label: '八幡小' }, { name: '予定候補', label: '候補' }, { name: 'RK', label: 'R' }];
+  return [{ name: '八幡小', label: '八幡小' }, { name: '候補', label: '候補' }, { name: 'RK', label: 'R' }];
 }
+// 時間割：Googleドライブの「timetable-widget.json」（iPhoneウィジェット用と同じもの）を読む
+function timetable() {
+  const ca = CacheService.getScriptCache(), hit = ca.get('tt');
+  if (hit) return JSON.parse(hit);
+  const it = DriveApp.getFilesByName('timetable-widget.json');
+  let f = null;
+  while (it.hasNext()) { const x = it.next(); if (x.isTrashed()) continue; if (!f || x.getLastUpdated() > f.getLastUpdated()) f = x; }
+  if (!f) return null;
+  const j = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
+  try { ca.put('tt', JSON.stringify(j), 600); } catch (e) {}
+  return j;
+}
+// GASの画面で一度だけ ▶実行 して「許可」を押す（ドライブを読む許可）
+function timetableTest() { Logger.log(JSON.stringify(timetable())); }
 function calsFor(name) {
   const k = String(name || '').toUpperCase(); if (!k) return [];
   return CalendarApp.getAllCalendars().filter(function (c) { return c.getName().toUpperCase().indexOf(k) >= 0; });
