@@ -12,7 +12,7 @@
  * 下の合言葉を知っている端末（＝あなたの学校ミニ）しか使えません。
  */
 const KEY = '__KEY__';
-const VERSION = 1;
+const VERSION = 2;
 
 /* ===================== 入口 ===================== */
 function doGet() { return out({ ok: true, app: 'gakko', version: VERSION, msg: '学校ミニのしくみは動いています' }); }
@@ -36,10 +36,18 @@ function route(req) {
     case 'state': {
       const d = load();
       if (req.v && req.v === d.v) return { unchanged: true, v: d.v };
-      return { v: d.v, tasks: d.tasks, cfg: cfgFlags() };
+      return { v: d.v, tasks: d.tasks, done: d.done, cfg: cfgFlags() };
     }
     case 'schoolCal': return { events: schoolEvents(req.days || 28), cals: schoolCals() };
-    case 'schoolDone': return { ok2: schoolDone(String(req.id || ''), +req.start, !!req.done) };
+    case 'schoolDone': {
+      const r = schoolDone(String(req.id || ''), +req.start, !!req.done);
+      // おわったもの：チェックした日時とタイトルを残す（はずしたら消す）
+      return edit(function (d) {
+        d.done = d.done.filter(function (x) { return !(x.id === r.id && x.start === r.start); });
+        if (req.done) d.done.unshift({ id: r.id, start: r.start, allDay: r.allDay, title: r.title, ts: Date.now() });
+        if (d.done.length > 500) d.done = d.done.slice(0, 500);
+      });
+    }
     case 'schoolMark': markSchool(); return {};
     case 'timetable': return { tt: timetable() };
     case 'taskAdd': return edit(function (d) { addTask(d, req.text, req.due, req.by); });
@@ -79,7 +87,7 @@ function setConfig(c) {
 function cfgFlags() { return { school_cals: schoolCals() }; }
 
 /* ===================== データ（タスク） ===================== */
-function blank() { return { v: 1, tasks: [] }; }
+function blank() { return { v: 1, tasks: [], done: [] }; }
 function load() {
   const cache = CacheService.getScriptCache();
   const c = cache.get('data');
@@ -112,7 +120,7 @@ function edit(fn) {
   try {
     CacheService.getScriptCache().remove('data');
     const d = load(); fn(d); save(d);
-    return { v: d.v, tasks: d.tasks };
+    return { v: d.v, tasks: d.tasks, done: d.done };
   } finally { lock.releaseLock(); }
 }
 
@@ -214,7 +222,7 @@ function schoolDone(id, start, done) {
     if (!ev) continue;
     const mk = done ? MARK_DONE : (ev.getEndTime().getTime() < Date.now() ? MARK_LATE : MARK_TODO);
     try { ev.setTitle(withMark(mk, ev.getTitle())); } catch (err) { throw new Error('このカレンダーには書きこめません（見るだけの共有かもしれません）'); }
-    return true;
+    return { id: id, start: ev.getStartTime().getTime(), allDay: ev.isAllDayEvent(), title: splitMark(ev.getTitle()).title };
   }
   throw new Error('予定が見つかりませんでした');
 }
