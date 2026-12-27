@@ -31,6 +31,7 @@
     const KEY = 'paceRunner.teacher.records';
     const OK_RANGE = 2;
     const KEY_ROOM = 'paceRunner.teacher.room';
+    const KEY_PREV = 'paceRunner.teacher.prev';   // 1つ前の回の記録（まちがえて新しく始めたときに、もどせるように）
     const KEY_GRADING = 'paceRunner.teacher.grading';
     // ペースランニングのABC：1周ごとの予定とのずれ（秒）＋先生の設定タイム
     // ペース（lapA・lapB）は固定。変えられるのは setTime だけ
@@ -67,6 +68,7 @@
         lapTargets: targets, lapCount: targets.length,
         laps: targets.map((_, i) => (r.laps && r.laps[i]) || null),
         totalTime: num(r.totalTime),
+        goal: r.goal ? num(r.goal) : null, // 1000m走・800m走の、本人の目標タイム（秒）
         baseTotalSec: r.baseTotalSec != null ? num(r.baseTotalSec) : sum(targets)
       };
     };
@@ -110,7 +112,7 @@
         const lapTime = cums[i] - (i ? cums[i - 1] : 0);
         return { lapNumber: i + 1, lapTime, accumulatedTime: cums[i], diff: lapTime - t };
       });
-      return { uid: p.uid, date: p.date, round: p.round, event: p.e || 'pace', setSec: p.s != null ? p.s : null, studentInfo: p.si, lapTargets: targets, laps,
+      return { uid: p.uid, date: p.date, round: p.round, event: p.e || 'pace', setSec: p.s != null ? p.s : null, goal: p.g || null, studentInfo: p.si, lapTargets: targets, laps,
         totalTime: cums.length ? cums[cums.length - 1] : Number(p.T) || 0, baseTotalSec: p.b != null ? p.b : sum(targets) };
     };
     const QRImage = ({ text }) => {
@@ -190,9 +192,15 @@
       const el = running ? e.el + Math.max(0, (now - e.recvAt) / 1000) : e.el;
       const quiet = now - e.recvAt > 20 * 60 * 1000;
       const tt = isTT(e.ev);
+      const goalMet = tt && e.g && (e.state === 'goal' || e.state === 'saved') && e.el <= e.g; // 目標タイムに間に合った
       let body = null, grade = null;
       if (tt) {
-        body = <div className="font-mono font-black text-3xl leading-none">{formatTT(el)}</div>;
+        body = (
+          <React.Fragment>
+            <div className="font-mono font-black text-3xl leading-none">{formatTT(el)}</div>
+            <div className={`h-5 mt-1 text-sm leading-5 font-black ${goalMet ? 'text-black' : 'text-slate-500'}`}>{e.g ? `目標 ${formatTime(e.g)}` : ''}</div>
+          </React.Fragment>
+        );
       } else {
         const c = e.c || [], t = e.t || [], n = c.length;
         const bank = n ? sum(t.slice(0, n)) - c[n - 1] : 0;
@@ -214,7 +222,7 @@
       const waiting = e.state === 'info' || e.state === 'ready', done = e.state === 'goal' || e.state === 'saved';
       return (
         <div className="relative">
-        <button onClick={onOpen} className={`w-full h-full flex flex-col text-left rounded-xl px-2.5 py-1.5 ${grade ? GRADE_CARD[grade] : waiting ? 'bg-slate-300 text-slate-500' : done ? 'bg-indigo-100' : 'bg-white'} ${quiet && !done ? 'opacity-40' : ''} active:scale-[0.98]`}>
+        <button onClick={onOpen} className={`w-full h-full flex flex-col text-left rounded-xl px-2.5 py-1.5 ${grade ? GRADE_CARD[grade] : goalMet ? GRADE_CARD.A : waiting ? 'bg-slate-300 text-slate-500' : 'bg-white'} ${quiet && !done ? 'opacity-40' : ''} active:scale-[0.98]`}>
           <div className="w-full flex items-center gap-1.5 h-8 pr-6 whitespace-nowrap">
             <span className="font-mono font-black text-2xl leading-none">{e.si.number}<small className="text-xs">番</small></span>
             {dup && <span className="text-[10px] font-black text-rose-600">番号かぶり</span>}
@@ -282,12 +290,30 @@
       const modeName = (m, min) => (m === 'pace' ? paceName(min) : EVENTS[m]);
       const [chosen, setChosen] = useState(false);   // 最初に種目を決めてから、一覧や受付QRへ進む
       const [pickMin, setPickMin] = useState(curMin);
+      // 新しい受付に切りかえる：つながっている子どもの iPad に「リセット」が届いてから
+      const switchRoom = (r, after) => {
+        const open = connsRef.current.size > 0;
+        sendAll({ k: 'reset' });
+        setConfirmNewRoom(false); setInbox([]); setLiveMap({}); removedLive.current = {}; setBoardClass(null);
+        setTimeout(() => { store.set(KEY_ROOM, r); setRoom(r); setLiveMap({}); after(); }, open ? 500 : 0);
+      };
+      // 種目を選ぶ＝前回の記録を消して、まっさらな状態で始める
       const chooseMode = (m, min) => {
-        const base = store.get(KEY_ROOM, null) || newRoom();
-        const r = { ...base, mode: m, minutes: min || base.minutes || 6 };
-        const changed = !room || curMode !== m || (m === 'pace' && curMin !== r.minutes);
-        store.set(KEY_ROOM, r); setRoom(r); setView(isTT(m) ? 'tt' : 'pace'); setChosen(true);
-        if (changed) msg(`「${modeName(m, r.minutes)}」にしました。受付QRを子どもに読んでもらってください`);
+        if (anyRunning && !window.confirm('走っている子がいます。新しく始めますか？')) return;
+        if (recordsRef.current.length && !store.set(KEY_PREV, { room, records: recordsRef.current })) { msg('始められませんでした（iPadの容量不足の可能性）'); return; }
+        if (!save([])) return;
+        switchRoom({ ...newRoom(), mode: m, minutes: min || curMin }, () => {
+          setView(isTT(m) ? 'tt' : 'pace'); setKlass('all'); setAbc(x => ({ ...x, setTime: null })); setSortBy('no'); setTtSort('no'); setSortRound(0); setChosen(true);
+          msg('新しく始めます。受付QRを子どもに読んでもらってください');
+        });
+      };
+      // つづきから：いまの記録と受付をそのまま使う
+      const resume = () => { setView(isTT(curMode) ? 'tt' : 'pace'); setChosen(true); };
+      const backToPrev = () => {
+        const p = store.get(KEY_PREV, null);
+        if (!p || !save((p.records || []).map(toRec))) return;
+        const rm = p.room || { ...newRoom(), mode: 'pace', minutes: 6 };
+        switchRoom(rm, () => { setView(isTT(rm.mode) ? 'tt' : 'pace'); setChosen(true); });
       };
       const leave = () => {
         if (anyRunning && !window.confirm('走っている子がいます。この画面をはなれると、もどるまで様子が見えません。はなれますか？')) return;
@@ -314,13 +340,7 @@
 
       // ---- 子どもから届く記録を受け取る（この画面を開いている間ずっと） ----
       const openRoom = () => { let r = store.get(KEY_ROOM, null); if (!r) { r = newRoom(); store.set(KEY_ROOM, r); setRoom(r); } setShowRoom(true); };
-      const resetRoom = () => {
-        sendAll({ k: 'reset' });
-        setConfirmNewRoom(false); setInbox([]); setLiveMap({}); removedLive.current = {}; setBoardClass(null);
-        const r = { ...newRoom(), mode: curMode, minutes: curMin };
-        // 子どもの iPad に「リセット」が届いてから、新しい受付に切りかえる
-        setTimeout(() => { store.set(KEY_ROOM, r); setRoom(r); setLiveMap({}); setShowRoom(true); msg('受付をリセットしました。新しいQRを読んでもらってください'); }, 500);
-      };
+      const resetRoom = () => switchRoom({ ...newRoom(), mode: curMode, minutes: curMin }, () => { setShowRoom(true); msg('受付をリセットしました。新しいQRを読んでもらってください'); });
       // 子どもの iPad と直接つながる（先生の iPad が「受付」になる。この画面を開いている間ずっと）
       useEffect(() => {
         if (!room || !window.Peer) return;
@@ -508,6 +528,21 @@
                 <button key={m} onClick={() => chooseMode(m)} className="bg-sky-600 rounded-3xl min-h-[11rem] text-4xl font-black active:bg-sky-500">{EVENTS[m]}</button>
               ))}
             </div>
+            {(() => {
+              const today = room && room.created && new Date(room.created).toDateString() === new Date().toDateString();
+              const prev = records.length ? null : store.get(KEY_PREV, null);
+              const cur = records.length > 0 || Object.keys(liveMap).length > 0 || today;
+              const b = 'bg-slate-700 px-6 py-3 rounded-full font-black active:scale-95';
+              return (
+                <div className="flex flex-col items-center gap-3">
+                  <div className="text-sm font-bold text-slate-400">選ぶと、前回の記録を消して新しく始めます</div>
+                  <div className="flex flex-wrap justify-center gap-3">
+                    {cur && <button onClick={resume} className={b}>つづきから（{modeName(curMode, curMin)}・記録{records.length}件）</button>}
+                    {prev && prev.records && prev.records.length > 0 && <button onClick={backToPrev} className={b}>1つ前の記録にもどす（{prev.records.length}件）</button>}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       );
@@ -633,7 +668,7 @@
                         <td className="py-3 px-3 text-left font-mono font-black whitespace-nowrap">{labelOf(p.si)}</td>
                         {[curMode].map(ev => (
                           <React.Fragment key={ev}>
-                            <td className="font-mono font-black text-2xl">{p[ev].length ? formatTT(Math.min(...p[ev].map(r => r.totalTime))) : <span className="text-slate-300 text-base">—</span>}</td>
+                            <td className="font-mono font-black text-2xl">{p[ev].length ? <span className={p[ev].some(r => r.goal && r.totalTime <= r.goal) ? 'bg-green-200 text-black rounded-lg px-3 py-0.5' : ''}>{formatTT(Math.min(...p[ev].map(r => r.totalTime)))}</span> : <span className="text-slate-300 text-base">—</span>}</td>
                             <td className="font-black text-slate-400">{p[ev].length || ''}</td>
                           </React.Fragment>
                         ))}
@@ -794,7 +829,8 @@
                             <div key={r.uid} className="flex justify-between items-center px-4 py-2 border-t border-slate-100">
                               <span className="text-sm font-black text-slate-500 flex items-center gap-2">第{r.round}回 <input type="date" value={isoOf(r)} onChange={e => setRecordDate(r.uid, e.target.value)} className="text-xs font-mono bg-slate-100 rounded-lg px-1.5 py-1" title="日にちを変える" /></span>
                               <span className="flex items-center gap-2">
-                                <span className="font-mono font-black text-2xl">{formatTT(r.totalTime)}{r.totalTime === b && l.length > 1 && <span className="text-amber-500 text-sm">★</span>}</span>
+                                {r.goal && <span className="text-xs font-black text-slate-400">目標 {formatTime(r.goal)}</span>}
+                                <span className={`font-mono font-black text-2xl ${r.goal && r.totalTime <= r.goal ? 'bg-green-200 rounded-lg px-2' : ''}`}>{formatTT(r.totalTime)}{r.totalTime === b && l.length > 1 && <span className="text-amber-500 text-sm">★</span>}</span>
                                 <button onClick={() => setDelAsk({ uid: r.uid, label: `${labelOf(ttDetail)} ${EVENT_SHORT[ev]} 第${r.round}回（${formatTT(r.totalTime)}）` })} className="text-slate-300 hover:text-rose-500 px-1" title="この記録を消す">🗑</button>
                               </span>
                             </div>
