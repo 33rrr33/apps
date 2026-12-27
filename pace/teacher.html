@@ -231,6 +231,16 @@
     const gradeOf = (r, cfg) => { const j = judge(r, cfg); return j ? j.grade : null; };
     // 過去回と控えで使う評価：1000m走・800m走は、目標タイム以内なら A、それ以外は B（目標を決めていない記録は、評価なし）
     const pastGrade = (r, cfg) => (isTT(r.event) ? (r.goal ? (r.totalTime <= r.goal ? 'A' : 'B') : null) : gradeOf(r, cfg));
+    // 総合評価（過去回の表）：m走（1000m・800mのどちらでも）とペース走の、両方の評価がそろったら出す
+    //  ペース走が全部 C → C ／ ペース走に A があり、m走に A がある → A（C の回があってもよい）
+    //  m走が B だけでも、ペース走に A があって C が1つもなければ → A ／ それ以外 → B
+    const totalGrade = (recs, cfg) => {
+      const gs = (list) => list.map(r => pastGrade(r, cfg)).filter(Boolean);
+      const m = gs(recs.filter(r => isTT(r.event))), p = gs(recs.filter(r => !isTT(r.event)));
+      if (!m.length || !p.length) return null;
+      if (p.every(g => g === 'C')) return 'C';
+      return p.includes('A') && (m.includes('A') || !p.includes('C')) ? 'A' : 'B';
+    };
     // 評価の色（先生用だけ）：A 緑・B 黄・C 赤。うすめの色に黒い文字
     const GRADE_TW = { A: 'bg-green-300 text-black', B: 'bg-yellow-300 text-black', C: 'bg-red-300 text-black' };
     const GRADE_CARD = { A: 'bg-green-200 text-black', B: 'bg-yellow-200 text-black', C: 'bg-red-200 text-black' };
@@ -1007,7 +1017,7 @@
                   <table className="w-full text-center border-collapse">
                     <thead>
                       <tr className="bg-slate-800 text-white text-sm">
-                        <th className="py-2 px-3 text-left sticky left-0 bg-slate-800">番号</th>
+                        <th className="py-2 px-3 text-left sticky left-0 bg-slate-800"><div className="flex items-center gap-3"><span className="w-14">番号</span><span className="w-10 text-center text-lg font-black">総合</span></div></th>
                         {cols.map(c => { const [d, n, ev] = c.split('|'); const day = `${num(d.slice(5, 7))}月${num(d.slice(8, 10))}日`;
                           return <th key={c} className="p-0"><HoldButton onHold={() => setHoldDel({ uids: list.filter(r => colOf(r) === c).map(r => r.uid), label: `${EVENTS[ev]} 第${n}回（${day}）ぜんぶ` })} className="w-full py-2 px-3 whitespace-nowrap active:bg-slate-600"><div className="text-lg font-black">第{n}回</div><div className={`font-black ${isTT(ev) ? 'text-sky-300' : 'text-indigo-300'}`}>{EVENTS[ev]}</div><div className="text-xs font-bold text-slate-400">{day}</div></HoldButton></th>; })}
                       </tr>
@@ -1015,7 +1025,11 @@
                     <tbody className="divide-y divide-slate-100">
                       {lines.map(p => (
                         <tr key={keyOf(p.si)}>
-                          <td className="py-2 px-3 text-left font-mono font-black text-lg whitespace-nowrap sticky left-0 bg-white">{p.si.number}番</td>
+                          <td className="py-2 px-3 text-left font-mono font-black text-lg whitespace-nowrap sticky left-0 bg-white">
+                            <div className="flex items-center gap-3"><span className="w-14">{p.si.number}番</span>
+                              {(() => { const g = totalGrade(p.all, abc); return g ? <span className={`w-10 h-10 rounded-xl flex items-center justify-center text-2xl font-sans ${GRADE_TW[g]}`}>{g}</span> : <span className="w-10 text-center text-slate-300">—</span>; })()}
+                            </div>
+                          </td>
                           {cols.map(c => {
                             const rs = p.all.filter(r => colOf(r) === c).sort((a, b) => String(a.date).localeCompare(String(b.date))), tt = isTT(c.split('|')[2]);
                             return (
