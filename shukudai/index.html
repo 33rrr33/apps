@@ -164,6 +164,17 @@
     .camside>.row .btn{flex:1 1 auto;justify-content:center;min-height:50px}
     .camside>.hint{font-size:.8rem;margin-top:8px}
   }
+  /* iPadの横（パソコンも同じ）：結果はカメラの下に大きく出し、番号の数字を大きくする */
+  @media (min-width:900px) and (min-height:501px) and (orientation:landscape){
+    .cam{aspect-ratio:16/10;min-height:190px;overflow:visible;margin-bottom:66px}
+    .cam video,.cam canvas{border-radius:18px}
+    .cam .say,.cam .say.big{left:0;right:0;bottom:auto;top:calc(100% + 8px);height:58px;padding:0 10px;display:flex;align-items:center;justify-content:center;line-height:1.15;border-radius:14px}
+    .cam .say{font-size:1.15rem;background:#0f1513}.cam .say.big{font-size:1.6rem;background:#137a4b}
+    .camside>.hint{display:none}
+    .rh{min-height:28px}.hd{font-size:1.15rem}
+    .nums button{font-size:clamp(.95rem,2.4vh,1.4rem)}
+    .nums .y:not(.l) i{font-size:.88em;border-width:2px;min-width:2.1em}
+  }
   /* スマホの横：番号の表だけ上下に動く */
   @media (orientation:landscape) and (max-height:500px){
     body.wide .top,body.wide .hint,body.wide .camside .file,body.wide .leg{display:none}
