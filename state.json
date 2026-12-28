@@ -1645,7 +1645,7 @@
     "title": "読みに「ふ」が入る県は4つ。あと1つわかる？ #脳トレ #都道府県クイズ #Shorts",
     "made": "2026-12-27",
     "comment": "わかった人はコメントで答えてね👇 何秒でわかった？フォローすると毎日1問届きます🧠",
-    "comment_posted": false,
+    "comment_posted": true,
     "layout": "quiz",
     "publish_at": "2026-12-29T06:00:00+09:00",
     "hook_type": "挑戦型",
@@ -1699,6 +1699,24 @@
     "notify_subscribers": true,
     "comment": "いちばん難しかったのは第何問でしたか？コメントで教えてね👇",
     "comment_posted": false
+   },
+   "2026-12-31T06:00": {
+    "kind": "short",
+    "series_key": "quiz",
+    "theme": "脳トレ",
+    "num": 12,
+    "disp_num": 12,
+    "episode": "episodes/quiz/q012_pref_wa.json",
+    "id": "jFtQdepmLUQ",
+    "title": "読みの最後が「わ」の県は4つ。あと1つわかる？ #脳トレ #都道府県クイズ #Shorts",
+    "made": "2026-12-29",
+    "comment": "わかった人はコメントで答えてね👇 何秒でわかった？フォローすると毎日1問届きます🧠",
+    "layout": "quiz",
+    "publish_at": "2026-12-31T06:00:00+09:00",
+    "hook_type": "挑戦型",
+    "format": "12.5秒クイズ",
+    "topic_kind": "脳トレ",
+    "quiz_type": "pref"
    }
   },
   "parked": [],
@@ -1750,6 +1768,11 @@
    },
    "Ugywu1RuBJ_eSwJIzB94AaABAg": {
     "skipped": "動画と関係が読み取れない内容のため"
+   },
+   "Ugy2Te7PeAM6PAnw8h94AaABAg": {
+    "reply_id": "Ugy2Te7PeAM6PAnw8h94AaABAg.AexnMvIVdHqAeyw31paj3i",
+    "text": "見つけられましたね😊 ありがとうございます！明日の問題もぜひ",
+    "at": "2026-12-28T21:03+00:00"
    }
   }
  },
