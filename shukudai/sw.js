@@ -1,5 +1,5 @@
 // 宿題チェック：一度開けば、電波がなくても使えるようにする
-const CACHE = 'shukudai-v7';
+const CACHE = 'shukudai-v8';
 const CORE = ['./', './app.js', './worker.js', './manifest.json', './icon-192.png', './apple-touch-icon.png',
   './lib/qrcode.js', './lib/zxing-reader.js', './lib/zxing_reader.wasm'];
 self.addEventListener('install', (e) => {

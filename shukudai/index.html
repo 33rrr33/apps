@@ -22,15 +22,16 @@
   [hidden]{display:none!important}
   body{margin:0;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-text-size-adjust:100%;
     font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans CJK JP",sans-serif;
-    padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom))}
+    padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer;touch-action:manipulation}
   :focus-visible{outline:3px solid var(--main);outline-offset:2px}
   .wrap{max-width:1000px;margin:0 auto;padding:0 14px}
+  .top .btn{min-height:44px;padding:6px 12px;white-space:nowrap}
   .top{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0}
   h1{font-size:1.05rem;margin:0;white-space:nowrap}
   th b{margin-right:6px;font-variant-numeric:tabular-nums}
-  @media (max-width:420px){h1{font-size:.92rem}.date{font-size:.92rem}.date button{width:40px}}
+  @media (max-width:420px){.top{gap:4px}.top .btn{padding:6px 9px;font-size:.88rem}h1{font-size:.92rem}.date{font-size:.92rem}.date button{width:36px}}
   h2{font-size:1.05rem;margin:0 0 8px}
   p{margin:0 0 10px}
   .date{display:flex;align-items:center;gap:2px}
@@ -57,28 +58,28 @@
   .cam .tools{position:absolute;right:10px;top:10px;display:flex;gap:8px}
   .cam .tools button{background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 14px}
   .cam .say{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.7);border-radius:10px;padding:8px 12px;font-weight:700;text-align:center}
-  .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-bottom:12px}
-  .chip{text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px 10px;min-height:66px}
-  .chip[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
-  .chip .n{display:block;font-size:.82rem;font-weight:700;line-height:1.3}
-  .chip .k{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums}
-  .chip .k small{font-size:.8rem;color:var(--sub);font-weight:400}
-  .bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}
-  .bar i{display:block;height:100%;background:var(--c)}
   .cam .say.big{font-size:1.35rem;background:#137a4b;color:#fff}
   .hint{margin:10px 0 0}
-  .roster{display:grid;gap:0 14px}
-  .rc{display:flex;flex-direction:column;min-width:0}
-  .rk{display:grid;font-size:.92rem;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;padding:2px 0;min-height:42px;align-items:stretch;scroll-margin:60px 0 90px}
-  .rk button{border:0;border-radius:7px;padding:0;font-weight:800;font-size:1rem;line-height:1;display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;font-variant-numeric:tabular-nums}
-  .rk button i{font-style:normal}
-  .rk button small{font-size:.75em}
-  .rk .x{background:#cf4330;color:#fff}
-  .rk .y{background:var(--soft);color:var(--main)}
-  .rk .y:not(.l) i{border:2.5px solid;border-radius:99px;height:1.75em;min-width:1.75em;display:grid;place-items:center;max-height:calc(100% - 2px);box-sizing:border-box}
-  .rk .z{background:var(--line);color:var(--sub);font-size:.8rem}
-  .rh{min-height:30px}
-  .hd{text-align:center;border-bottom:4px solid var(--c);align-self:end}
+  /* 左の人数：宿題の名前と、出した人数 */
+  .leg{display:grid;gap:4px;margin-top:8px}
+  .bh{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;border:0;border-left:5px solid var(--c);background:var(--panel);border-radius:6px;text-align:left;padding:4px 8px;font-weight:700;line-height:1.25}
+  .bh .k{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .bh .k small{color:var(--sub);font-weight:400}
+  .bh em{font-style:normal;font-size:.75em;background:var(--c);color:#fff;border-radius:6px;padding:1px 6px;margin-left:4px}
+  /* 右の表：1番から縦に1列 */
+  .nums{display:flex;flex-direction:column;min-height:100%}
+  .rk{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:3px;padding:1px 0;flex:1 1 0;min-height:22px;max-height:54px}
+  .rh{flex:none;min-height:26px;position:sticky;top:0;z-index:2;background:var(--bg)}
+  .hd{text-align:center;border-bottom:4px solid var(--c);line-height:1.3}
+  .nums button{min-height:0;overflow:hidden;border:0;border-radius:7px;padding:0;font-weight:800;font-size:1.05rem;line-height:1;display:flex;align-items:center;justify-content:center;gap:1px;min-width:0;font-variant-numeric:tabular-nums}
+  .nums i{font-style:normal}
+  .nums small{font-size:.7em}
+  .nums .x{background:#cf4330;color:#fff}
+  .nums .y{background:var(--soft);color:var(--main)}
+  .nums .y:not(.l) i{border:2.5px solid;border-radius:99px;height:calc(100% - 2px);max-height:1.8em;min-width:1.9em;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+  .nums .z{background:var(--line);color:var(--sub)}
+  .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .menu .btn{min-height:60px;font-size:1rem}
   #fgBtn{background:#ffc400;border-color:#ffc400;color:#2b2100}
   dialog{border:0;border-radius:16px;background:var(--panel);color:var(--ink);padding:16px;width:min(620px,94vw);max-height:84vh;overflow:auto}
   dialog::backdrop{background:rgba(0,0,0,.5)}
@@ -88,11 +89,11 @@
   .fg button{min-height:40px;border-radius:9px;border:2px solid #e0a800;background:none;padding:2px 10px;font-size:.88rem}
   .fg button[aria-pressed=true]{border-color:var(--line);color:var(--sub);text-decoration:line-through}
   .fg button[aria-pressed=true]::before{content:"△ "}
-  .hitrow{border-radius:8px;animation:row 1.8s}
-  .hit{animation:pop .5s}
-  @keyframes row{0%,70%{background:#ffd84d;color:#1d2925}}
-  @keyframes pop{40%{transform:scale(1.5)}}
-  @media (prefers-reduced-motion:reduce){.hit{animation:none}}
+  .hitrow{border-radius:7px;animation:glow 2s}
+  .nums .hit{animation:pop .6s,glow 2s;position:relative;z-index:1}
+  @keyframes glow{0%,75%{background:#ffd84d;color:#1d2925}}
+  @keyframes pop{40%{transform:scale(1.25)}}
+  @media (prefers-reduced-motion:reduce){.nums .hit{animation:glow 2s}}
   /* 一覧・記録 */
   .scroll{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:14px}
   table{border-collapse:separate;border-spacing:0;width:100%}
@@ -122,76 +123,56 @@
   .prev{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:14px}
   .prev img{width:100%;border:1px solid var(--line);background:#fff}
   ol{padding-left:1.4em;margin:0 0 12px}
-  nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-  nav button{flex:1;max-width:160px;border:0;background:none;padding:8px 2px 10px;font-size:.74rem;font-weight:700;color:var(--sub);border-top:3px solid transparent}
-  nav button span{display:block;font-size:1.3rem;line-height:1.3}
-  nav button[aria-current=page]{color:var(--main);border-top-color:var(--main)}
-  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 18px;font-weight:700;width:max-content;max-width:92vw;z-index:9}
-  /* スマホの縦：上にカメラと人数、下に全員の番号。1画面に収める */
-  @media (max-width:799px) and (min-height:501px),(max-width:799px) and (orientation:portrait){
-    body.wide{padding-bottom:0}
-    body.wide .wrap{display:flex;flex-direction:column;height:calc(100vh - 76px);height:calc(100dvh - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-    body.wide .top{padding:0}body.wide .past{margin-bottom:6px;padding:4px 10px}
-    body.wide main{flex:1;min-height:0}
-    .scan{height:100%;gap:0 8px;grid-template-columns:42% 1fr;grid-template-rows:minmax(0,132px) 34px 38px minmax(0,1fr)}
-    .scan>.camside,.scan>#side{display:contents}
-    .cam{grid-area:1/1/3/2;height:auto;min-height:0;overflow:visible;border-radius:12px}
-    .cam .tools{left:4px;right:4px;top:4px;gap:4px;justify-content:space-between}.cam .tools button{font-size:.66rem;min-height:32px;padding:0 6px;border-radius:7px}
-    .cam .start{padding:6px}.cam .start .btn{font-size:.85rem;padding:8px 10px}.cam .start p{display:none}
-    .cam .say{left:0;right:auto;bottom:auto;top:calc(100% + 4px);width:calc(100vw - 28px);padding:3px 10px;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cam .say.big{font-size:1.02rem}
-    .camside>.row{grid-area:2/2;margin:4px 0 0!important;gap:4px;flex-wrap:nowrap}.camside>.row .btn{min-height:30px;padding:2px 4px;font-size:.7rem;justify-content:center;white-space:nowrap;flex:1 1 auto;border-radius:9px}
+  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 18px;font-weight:700;width:max-content;max-width:92vw;z-index:9}
+  body.wide{padding-bottom:0}
+  body.wide .wrap{max-width:none;display:flex;flex-direction:column;height:calc(100vh - 8px);height:calc(100dvh - 8px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  body.wide .top{padding:6px 0}
+  body.wide main{flex:1;min-height:0}
+  .scan{height:100%;grid-template-columns:38% 1fr;grid-template-rows:minmax(0,1fr)}
+  .camside{display:flex;flex-direction:column;min-height:0;overflow:auto}
+  .cam{flex:1;height:auto;min-height:150px}
+  #side{min-height:0;overflow:auto}
+  .setBtn2{display:none}
+  /* スマホの縦 */
+  @media (max-width:599px){
+    .scan{gap:8px;grid-template-columns:41% 1fr}
     .camside>.hint{display:none}
-    .chips{grid-area:1/2;margin:0;gap:3px;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;grid-template-rows:repeat(5,minmax(0,1fr))}
-    .chip{min-height:0;padding:0 7px;border-width:1.5px;border-radius:7px;display:flex;align-items:center;justify-content:space-between;gap:4px}
-    .chip .n{font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chip .k{font-size:.9rem;white-space:nowrap}.chip .k small{font-size:.68rem}
-    .roster,#side>.panel{grid-area:4/1/5/3}
-    .roster{min-height:0;overflow:auto;gap:0 8px}
-    .rk{flex:1 1 0;min-height:18px;max-height:44px;padding:1px 0;gap:2px;font-size:.72rem}.rh{flex:none;min-height:20px}.rh .hd{border-bottom-width:3px;line-height:1.3}
-    .rk button{font-size:.75rem;border-radius:5px;gap:0}.rk .y:not(.l) i{border-width:2px;height:1.6em;min-width:1.6em}
+    .cam{border-radius:12px}
+    .cam .tools{left:5px;right:5px;top:5px;gap:4px;justify-content:space-between}.cam .tools button{font-size:.68rem;min-height:36px;padding:0 6px;border-radius:8px}
+    .cam .start{padding:6px}.cam .start .btn{font-size:.85rem;padding:8px 10px}.cam .start p{display:none}
+    .cam .say{left:5px;right:5px;bottom:5px;padding:5px 6px;font-size:.82rem;line-height:1.35}.cam .say.big{font-size:1.02rem}
+    .camside>.row{margin-top:6px!important;gap:6px;flex-direction:column;align-items:stretch}.camside>.row .btn{min-height:42px;padding:4px;font-size:.8rem;justify-content:center;line-height:1.3}
+    .leg{margin-top:6px}.bh{font-size:.72rem;padding:3px 5px;border-left-width:4px}
+    .rk{gap:2px;min-height:18px}.rh{min-height:22px}.hd{border-bottom-width:3px;font-size:.9rem}
+    .nums button{font-size:.85rem;border-radius:5px}.nums .y:not(.l) i{border-width:2px}
   }
-  @media (min-width:800px),(orientation:landscape) and (max-height:500px){
-    body.wide .wrap{max-width:none}
-    .scan{grid-template-columns:minmax(300px,36%) 1fr;height:calc(100vh - 152px);height:calc(100dvh - 152px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:420px}
-    body.wide{padding-bottom:0}
-    .camside{display:flex;flex-direction:column;min-height:0}.cam{flex:1;height:auto;min-height:200px}
-    #side{display:flex;flex-direction:column;min-height:0}
-    .chips{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin-bottom:8px}
-    .chip{min-height:0;padding:5px 8px}.chip .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chip .k{font-size:1.1rem}
-    .roster{flex:1;min-height:0;overflow:auto}
-    .rk{flex:1 1 0;min-height:27px;max-height:52px;padding:1px 0}.rh{flex:none}
-  }
-  /* スマホを横にしたとき：見出しなどを省いて、カメラと番号を1画面に */
+  /* スマホの横：番号の表だけ上下に動く */
   @media (orientation:landscape) and (max-height:500px){
-    body.wide .top,body.wide .hint,body.wide .camside .file,body.wide .chips{display:none}
+    body.wide .top,body.wide .hint,body.wide .camside .file,body.wide .leg{display:none}
+    .setBtn2{display:block}
     body.wide .wrap{padding:6px max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}
-    .scan{grid-template-columns:32% 1fr;min-height:0;height:calc(100vh - 46px);height:calc(100dvh - 46px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-    .camside>.row{margin-top:5px!important}.camside>.row .btn{flex:1;min-height:32px;padding:2px 8px;font-size:.82rem}
-    .cam{min-height:0}.cam .tools{gap:4px;right:6px;top:6px}.cam .tools button{font-size:.78rem;padding:0 8px;min-height:36px}.cam .say{font-size:.82rem;left:6px;right:6px;bottom:6px}.cam .say.big{font-size:1rem}
-    body.wide nav button{padding:3px 2px 5px}body.wide nav button span{display:inline;font-size:1rem;margin-right:4px}
-    .rk{min-height:23px}.rh{min-height:22px}.rk button{font-size:.88rem}
+    .camside>.row{margin-top:5px!important;gap:6px;flex-wrap:nowrap}.camside>.row .btn{flex:1 1 auto;min-height:36px;padding:2px 6px;font-size:.76rem}
+    .cam{min-height:0}.cam .tools button{font-size:.78rem;padding:0 8px;min-height:36px}
+    .rk{min-height:28px}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>宿題チェック</h1>
+    <h1 id="ttl">宿題チェック</h1>
+    <button class="btn" id="back" hidden></button>
     <div class="date" id="date">
       <button id="prevDay" aria-label="前の日">◀</button>
       <label><span id="dateText"></span><input type="date" id="dateIn" aria-label="日付をえらぶ"></label>
       <button id="nextDay" aria-label="次の日">▶</button>
     </div>
+    <button class="btn" id="gear" aria-label="設定をひらく">⚙️ 設定</button>
+    <button class="btn" id="cam2" aria-label="よみとる画面にもどる" hidden>📷</button>
   </div>
   <div class="past" id="past" hidden><span id="pastText"></span><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="late">「おくれて提出（△）」として入れる</label></div>
   <main id="view"></main>
 </div>
-<nav id="nav">
-  <button data-tab="scan"><span>📷</span>よみとる</button>
-  <button data-tab="list"><span>✅</span>一覧</button>
-  <button data-tab="sum"><span>📊</span>記録</button>
-  <button data-tab="print"><span>🏷️</span>シール</button>
-  <button data-tab="set"><span>⚙️</span>設定</button>
-</nav>
 <dialog id="fgDlg" aria-labelledby="fgTitle"><div class="fgh"><h2 id="fgTitle">昨日までの忘れ</h2><button class="btn" id="fgClose">とじる</button></div><div id="fgBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="lib/qrcode.js"></script>

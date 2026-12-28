@@ -149,6 +149,7 @@ function take(codes) {
     const it = m[1] === '0' ? item(sel) : item(m[1]), no = +m[2];
     if (!it) { c.state = 'bad'; return warn('設定で消した項目のシールです'); }
     if (!has(no)) { c.state = 'bad'; return warn(no + '番は、クラスの番号に入っていません'); }
+    if (m[1] === '0') db.free = true; // 番号だけシールを使っている
     c.no = no; c.it = it;
     const key = it.id + no;
     if (muted.has(key)) {
@@ -227,7 +228,7 @@ function flash(added) {
   say(added.length === 1 ? '○ ' + kid(added[0].no) + '　' + added[0].it.name : '○ ' + added.length + '枚 読みとりました', true);
   let first;
   added.forEach((c) => { const b = view.querySelector('#side [data-c="' + c.it.id + '"][data-n="' + c.no + '"]'); if (b) { b.classList.add('hit'); b.parentNode.classList.add('hitrow'); first = first || b; } });
-  if (first) first.parentNode.scrollIntoView({ block: 'nearest' });
+  if (first) first.scrollIntoView({ block: 'center' });
 }
 function paint(cv, codes) {
   const x = cv.getContext('2d'), u = Math.max(cv.width, cv.height) / 1000;
@@ -310,27 +311,23 @@ function drawSide() {
   pickSel();
   const d = cur(), its = active(d), nos = kidNos(), fgn = forgotCount(forgot(d));
   const fb = $('fgBtn'); fb.textContent = '昨日までの忘れ ' + fgn + '件'; fb.hidden = !fgn; // 忘れがある日だけボタンを出す
-  const old = s.querySelector('.roster'), top = old ? old.scrollTop : 0;
-  const chips = its.map((it) => {
-    const miss = missing(d, it.id).length, base = nos.filter((n) => recOf(d, it.id)[n] || !isAbs(d, n)).length;
-    return '<button class="chip" data-sel="' + it.id + '" style="--c:' + color(it) + '" aria-pressed="' + (it.id === sel) + '"><span class="n">' + esc(it.emoji + ' ' + label(d, it)) + '</span><span class="k">' + (base - miss) + '<small> / ' + base + '人' + (base && !miss ? ' 🎉' : '') + '</small></span></button>';
-  }).join('');
-  const row = (n) => {
-    const ab = isAbs(d, n);
-    return '<div class="rk">' + its.map((it) => {
-      const r = recOf(d, it.id)[n], t = r === 2 ? ['y l', '<small>△</small>', 'おくれて提出'] : r ? ['y', '', '提出'] : ab ? ['z', '<small>休</small>', '欠席'] : it.opt ? ['z', '', 'まだ（自由）'] : ['x', '', 'まだ'];
-      return '<button class="' + t[0] + '" data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kid(n) + ' ' + it.name + ' ' + t[2]) + '"><i>' + n + '</i>' + t[1] + '</button>';
-    }).join('') + '</div>';
+  const top = s.scrollTop;
+  const cell = (it, n, ab) => {
+    const r = recOf(d, it.id)[n];
+    const t = r === 2 ? ['y l', '<small>△</small>', 'おくれて提出'] : r ? ['y', '', '提出'] : ab ? ['z', '<small>休</small>', '欠席'] : it.opt ? ['z', '', 'まだ（自由）'] : ['x', '', 'まだ'];
+    return '<button class="' + t[0] + '" data-c="' + it.id + '" data-n="' + n + '" aria-label="' + esc(kid(n) + ' ' + it.name + ' ' + t[2]) + '"><i>' + n + '</i>' + t[1] + '</button>';
   };
-  const head = '<div class="rk rh">' + its.map((it) => '<span class="hd" style="--c:' + color(it) + '">' + esc(it.emoji || it.name.slice(0, 1)) + '</span>').join('') + '</div>';
-  // 画面の広さに合わせて、番号を何列に折り返すか決める
-  const W = innerWidth, low = innerHeight <= 500 && W > innerHeight;
-  const cols = Math.min(nos.length, low || W >= 1000 || (W >= 600 && W < 800) ? 3 : 2), per = Math.ceil(nos.length / cols);
-  const parts = Array.from({ length: cols }, (_, k) => nos.slice(k * per, (k + 1) * per)).filter((a) => a.length);
-  s.innerHTML = its.length ? '<div class="chips">' + chips + '</div><div class="roster" style="grid-template-columns:repeat(' + parts.length + ',minmax(0,1fr));--n:' + its.length + '">' + parts.map((a) => '<div class="rc">' + head + a.map(row).join('') + (a.length < per ? '<div class="rk" style="visibility:hidden"></div>'.repeat(per - a.length) : '') + '</div>').join('') + '</div>'
-    : '<div class="panel">今日の宿題がえらばれていません。「一覧」の下でえらべます。</div>';
-  const now = s.querySelector('.roster'); if (now) now.scrollTop = top;
-  s.querySelectorAll('[data-sel]').forEach((b) => (b.onclick = () => { sel = b.dataset.sel; drawSide(); toast('番号だけのシールは「' + item(sel).name + '」に入ります'); }));
+  $('leg').innerHTML = its.map((it) => {
+    const miss = missing(d, it.id).length, base = nos.filter((n) => recOf(d, it.id)[n] || !isAbs(d, n)).length, st = ' style="--c:' + color(it) + '"';
+    const inner = '<span>' + esc(it.emoji + ' ' + label(d, it)) + (db.free && it.id === sel ? '<em>番号だけシール</em>' : '') + '</span><span class="k">' + (base - miss) + '<small>/' + base + (base && !miss ? ' 🎉' : '') + '</small></span>';
+    // 「番号だけシール」を使うときだけ、押して入れ先をえらべる
+    return db.free ? '<button class="bh" data-sel="' + it.id + '" aria-pressed="' + (it.id === sel) + '"' + st + '>' + inner + '</button>' : '<div class="bh"' + st + '>' + inner + '</div>';
+  }).join('');
+  s.innerHTML = its.length ? '<div class="nums" style="--n:' + its.length + '"><div class="rk rh">' + its.map((it) => '<span class="hd" style="--c:' + color(it) + '">' + esc(it.emoji || it.name.slice(0, 1)) + '</span>').join('') + '</div>' +
+    nos.map((n) => { const ab = isAbs(d, n); return '<div class="rk">' + its.map((it) => cell(it, n, ab)).join('') + '</div>'; }).join('') + '</div>'
+    : '<div class="panel">今日の宿題がえらばれていません。「設定」→「一覧」の下でえらべます。</div>';
+  s.scrollTop = top;
+  $('leg').querySelectorAll('[data-sel]').forEach((b) => (b.onclick = () => { sel = b.dataset.sel; drawSide(); toast('番号だけのシールは「' + item(sel).name + '」に入ります'); }));
   s.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => {
     const id = b.dataset.c, no = +b.dataset.n, had = !!recOf(d, id)[no];
     mark(id, no, !had); if (had) muted.set(id + no, Date.now()); else muted.delete(id + no);
@@ -338,7 +335,7 @@ function drawSide() {
   }));
 }
 function vScan() {
-  view.innerHTML = '<div class="scan"><div class="camside"><div class="cam" id="cam"></div><div class="row" style="margin-top:10px"><label class="btn file">🖼️ 写真から<input type="file" id="photo" accept="image/*" multiple></label><button class="btn" id="fgBtn"></button></div><p class="sub hint">赤はまだの人です。マスを押すと、手でも○をつけたり消したりできます。</p></div><div id="side"></div></div>';
+  view.innerHTML = '<div class="scan"><div class="camside"><div class="cam" id="cam"></div><div class="leg" id="leg"></div><div class="row" style="margin-top:10px"><label class="btn file">🖼️ 写真から<input type="file" id="photo" accept="image/*" multiple></label><button class="btn" id="fgBtn"></button><button class="btn setBtn2" data-tab="set">⚙️ 設定</button></div><p class="sub hint">赤はまだの人です。マスを押すと、手でも○をつけたり消したりできます。</p></div><div id="side"></div></div>';
   drawCam(); drawSide();
   if (!paused) startCam();
   $('fgBtn').onclick = () => { forgotList($('fgBody'), forgot(cur()), drawSide); $('fgDlg').showModal(); };
@@ -475,6 +472,7 @@ async function make() {
   const who = $('who').value.trim(), nos = who ? parseNos(who) : kidNos(), S = SHEETS[$('sheet').value], per = S.c * S.r;
   if (!ids.length) return toast('項目をえらんでください');
   if (!nos.length) return toast('その番号は、クラスの番号に入っていません');
+  if (ids.includes('0')) { db.free = true; save(); }
   const skip = Math.min(per, Math.max(1, parseInt($('skip').value, 10) || 1)) - 1;
   const one = (id, no) => { const it = item(id); return { no, code: 'HWC-' + id + '-' + String(no).padStart(2, '0'), title: it ? it.name : '宿題', color: it ? color(it) : '#333333' }; };
   const list = $('order').value === 'item' ? ids.flatMap((i) => nos.map((n) => one(i, n))) : nos.flatMap((n) => ids.map((i) => one(i, n)));
@@ -527,7 +525,7 @@ function wireRoster() {
   };
 }
 function vSet() {
-  view.innerHTML = rosterHtml(false) +
+  view.innerHTML = '<div class="menu"><button class="btn" data-tab="list">✅ 一覧・前の日</button><button class="btn" data-tab="sum">📊 記録の集計</button><button class="btn" data-tab="print">🏷️ シールを作る</button></div>' + rosterHtml(false) +
     '<div class="panel"><h2>宿題の項目</h2>' + db.items.map((it) => '<div class="item"><input type="text" data-e="' + it.id + '" aria-label="絵文字" value="' + esc(it.emoji) + '" style="text-align:center"><input type="text" data-nm="' + it.id + '" aria-label="項目の名前" value="' + esc(it.name) + '"><button class="x" data-del="' + it.id + '" aria-label="' + esc(it.name) + 'を消す">✕</button><div class="checks"><label><input type="checkbox" data-def="' + it.id + '"' + (it.def ? ' checked' : '') + '>毎日ある</label><label><input type="checkbox" data-opt="' + it.id + '"' + (it.opt ? ' checked' : '') + '>自由（出さなくてもよい）</label></div></div>').join('') +
     '<button class="btn" id="add">＋ 項目をふやす</button></div>' +
     '<div class="panel"><h2>記録の控え</h2><p class="sub">端末の買いかえや、ブラウザのデータを消したときのために、ときどき書き出しておくと安心です。</p><div class="row"><button class="btn" id="exp">控えを書き出す</button><label class="btn file">控えから戻す<input type="file" id="imp" accept=".json,application/json"></label><button class="btn danger" id="wipe">記録だけ全部消す</button></div></div>';
@@ -559,18 +557,22 @@ function render() {
   if (tab === 'scan') picked = null; // よみとる画面は、いつも今日の1日分だけ
   $('prevDay').hidden = $('nextDay').hidden = $('dateIn').hidden = tab === 'scan';
   document.body.classList.toggle('wide', !first && tab === 'scan');
-  $('nav').hidden = first;
+  const sub = ['list', 'sum', 'print'].includes(tab); // 設定の中の画面
+  $('ttl').hidden = !first && tab !== 'scan';
+  $('back').hidden = first || tab === 'scan'; $('back').textContent = sub ? '← 設定' : '← よみとる'; $('back').dataset.tab = sub ? 'set' : 'scan';
+  $('gear').hidden = first || tab !== 'scan'; $('gear').dataset.tab = 'set';
+  $('cam2').hidden = first || !sub; $('cam2').dataset.tab = 'scan';
   $('date').hidden = first || !['scan', 'list'].includes(tab);
   $('dateText').textContent = (picked ? '' : '今日 ') + jp(cur()); $('dateIn').value = cur(); $('dateIn').max = today();
   $('nextDay').disabled = !picked; $('nextDay').style.opacity = picked ? 1 : .3;
   $('past').hidden = $('date').hidden || !picked;
   $('pastText').textContent = jp(cur()) + 'の分に記録します。';
   $('late').checked = asLate;
-  $('nav').querySelectorAll('button').forEach((b) => (b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   if (first) { view.innerHTML = rosterHtml(true); wireRoster(); return; }
   ({ scan: vScan, list: vList, sum: vSum, print: vPrint, set: vSet })[tab]();
 }
-$('nav').onclick = (e) => { const b = e.target.closest('button'); if (b) { stopCam(); tab = b.dataset.tab; render(); scrollTo(0, 0); } };
+function go(t) { stopCam(); tab = t; render(); scrollTo(0, 0); }
+document.addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) go(b.dataset.tab); });
 const move = (n) => { const d = parse(cur()); d.setDate(d.getDate() + n); if (ymd(d) <= today()) setDate(ymd(d)); };
 $('prevDay').onclick = () => move(-1);
 $('nextDay').onclick = () => move(1);
