@@ -128,6 +128,15 @@ def header_lines(q):
     return [(f"「{q['target']}」を", YEL), (f"{q.get('count', 3)}個さがせ！", WHITE)]
 
 
+def cta_line(c, q, t, default):
+    """下のひとこと。答えが出たら「何秒でわかった？」を大きく出してコメントを誘う。"""
+    if t >= REVEAL and not q.get("no_seconds_cta"):
+        rr(c, (120, 1592, 960, 1670), 28, (255, 214, 10))
+        txt(c, (540, 1631), "何秒でわかった？コメントで教えて！", 46, INK, anchor="mm")
+    else:
+        txt(c, (540, 1610), q.get("cta", default), 40, WHITE, anchor="mm", stroke=4, sf=(0, 0, 0))
+
+
 def frame(q, cells, ans, t):
     c = grad(W, H, NAVY0, NAVY1).convert("RGBA")
     d = ImageDraw.Draw(c)
@@ -150,7 +159,7 @@ def frame(q, cells, ans, t):
         txt(c, (540, 480), "正解は…！" if q["type"] == "pref" else "正解はここ！", 64, RED, anchor="mm", stroke=6, sf=(255, 255, 255))
     if q["type"] == "pref":
         draw_pref(c, q, cells, ans, t)
-        txt(c, (540, 1610), q.get("cta", "わかったらコメントで答えて！"), 40, WHITE, anchor="mm", stroke=4, sf=(0, 0, 0))
+        cta_line(c, q, t, "わかったらコメントで答えて！")
         d.rectangle((0, 0, int(W * t / DURATION), 10), fill=YEL)
         return c.convert("RGB")
     # 盤面
@@ -173,7 +182,7 @@ def frame(q, cells, ans, t):
             rad = s * 0.62 * (1.6 - 0.6 * k)
             d.ellipse((cx - rad, cy - rad, cx + rad, cy + rad), outline=RED, width=10)
     # 下のひとこと（ショートのタイトルより上）
-    txt(c, (540, 1610), q.get("cta", "見つけたら「見つけた」とコメント！"), 40, WHITE, anchor="mm", stroke=4, sf=(0, 0, 0))
+    cta_line(c, q, t, "見つけたら「見つけた」とコメント！")
     # 上の進行バー
     d.rectangle((0, 0, int(W * t / DURATION), 10), fill=YEL)
     return c.convert("RGB")

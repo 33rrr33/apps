@@ -1671,6 +1671,20 @@
     "format": "12.5秒クイズ",
     "topic_kind": "脳トレ",
     "quiz_type": "odd_char"
+   },
+   "2027-01-02T17:30": {
+    "id": "UPjESTt50L8",
+    "title": "【脳トレ20問】全部わかったら天才｜違う字探し・数字探し・都道府県クイズ【頭の体操】",
+    "kind": "long",
+    "type": "quiz_long",
+    "layout": "quiz_long",
+    "episode": "episodes/long/lq001.json",
+    "publish_at": "2027-01-02T17:30:00+09:00",
+    "made": "2026-12-28",
+    "thumbnail": true,
+    "notify_subscribers": true,
+    "comment": "20問中、何問わかりましたか？「◯問」とコメントで教えてね👇",
+    "comment_posted": false
    }
   },
   "parked": [],
