@@ -132,6 +132,12 @@
   .toast{position:fixed;left:50%;bottom:50%;transform:translateX(-50%);background:rgba(40,35,30,.9);color:#fff;padding:10px 18px;border-radius:14px;z-index:99;font-weight:700;pointer-events:none}
   .help li{margin-bottom:6px;font-size:.9rem}
 
+  body.easy .adv{display:none!important}
+  body:not(.easy) .easyonly{display:none!important}
+  .len.lenb{flex-direction:column;min-width:50px;height:52px;padding:2px 4px}
+  .len.lenb small{margin:0;font-size:.62rem;line-height:1}
+  .resume{height:44px;border:2px solid var(--blue);background:var(--blue-soft);color:var(--blue);border-radius:12px;padding:0 12px;font-weight:700;font-size:.9rem}
+  .tbtn.lvl{border-color:var(--blue);color:var(--blue)}
   #printArea{display:none}
   @media print{
     @page{size:A4;margin:12mm}
@@ -155,46 +161,49 @@
   <h1>🎼 がくふメーカー</h1>
   <div class="song-name" id="songName"></div>
   <button class="tbtn" id="bUndo" title="もどす">↩︎ もどす</button>
-  <button class="tbtn" id="bRedo" title="やりなおす">↪︎</button>
+  <button class="tbtn adv" id="bRedo" title="やりなおす">↪︎</button>
   <button class="tbtn main" id="bPlay">▶ きく</button>
   <button class="tbtn" id="bSongs">📂 曲</button>
   <button class="tbtn" id="bSettings">⚙️ 設定</button>
   <button class="tbtn" id="bPrint">🖨 印刷</button>
   <button class="tbtn" id="bShare">🔗 送る</button>
+  <button class="tbtn lvl" id="bLevel"></button>
   <button class="tbtn" id="bHelp">？</button>
 </div>
 
 <div class="score-wrap" id="scoreWrap">
   <div class="paper"><div id="score"></div></div>
-  <p class="hint">楽譜の音をタップすると、その音をえらんで「なおす」ことができます。<span style="color:#2f6fd0">青い音</span>＝えらんでいる音　<span style="color:#aaa">うすい休符</span>＝まだ書いていないところ</p>
+  <p class="hint easyonly">楽譜の音をタップすると、その音をなおせるよ。<span style="color:#2f6fd0">青い音</span>＝いまえらんでいる音</p>
+  <p class="hint adv">楽譜の音をタップすると、その音をえらんで「なおす」ことができます。<span style="color:#2f6fd0">青い音</span>＝えらんでいる音　<span style="color:#aaa">うすい休符</span>＝まだ書いていないところ</p>
 </div>
 
 <div class="pad">
   <div class="row">
     <div class="tabs" id="tabs"></div>
-    <div class="mode" id="modeSw">
+    <div class="mode adv" id="modeSw">
       <button data-m="write" class="on">✏️ 書く</button>
       <button data-m="fix">🔧 なおす</button>
     </div>
   </div>
   <div class="row">
     <div class="lens" id="lens"></div>
-    <button class="len" id="bDot" title="付点">・<small>付点</small></button>
-    <div class="sep"></div>
+    <button class="len lenb" id="bDot" title="付点">・<small>付点</small></button>
+    <div class="sep adv"></div>
     <button class="tool" id="bRest">休符</button>
     <button class="tool" id="bChord" title="今の音に重ねる">和音</button>
-    <button class="tool" id="bTie" title="次の音とつなぐ">タイ</button>
-    <button class="tool" id="bTrip" title="3連符">3連</button>
-    <button class="tool" id="bGrace" title="装飾音（小さい音）">装飾音</button>
+    <button class="tool adv" id="bTie" title="次の音とつなぐ">タイ</button>
+    <button class="tool adv" id="bTrip" title="3連符">3連</button>
+    <button class="tool adv" id="bGrace" title="装飾音（小さい音）">装飾音</button>
     <div class="sep"></div>
-    <button class="tool" id="bLeft">◀</button>
-    <button class="tool" id="bRight">▶</button>
-    <button class="tool" id="bUp" title="半音上げる">♯↑</button>
-    <button class="tool" id="bDown" title="半音下げる">♭↓</button>
+    <button class="tool adv" id="bLeft">◀</button>
+    <button class="tool adv" id="bRight">▶</button>
+    <button class="tool adv" id="bUp" title="半音上げる">♯↑</button>
+    <button class="tool adv" id="bDown" title="半音下げる">♭↓</button>
     <button class="tool del" id="bDel">⌫ けす</button>
   </div>
   <div class="row"><div class="status" id="status"></div>
-    <button class="tool" id="bKbd" title="パソコン・iPadのキーボードで入力">⌨️</button>
+    <button class="resume" id="bResume" hidden>✏️ つづきを書く</button>
+    <button class="tool adv" id="bKbd" title="パソコン・iPadのキーボードで入力">⌨️</button>
     <div class="mode" id="panelSw" style="margin-left:0">
       <button data-v="kb" class="on">🎹 けんばん</button>
       <button data-v="sym">🎵 記号</button>
@@ -204,8 +213,8 @@
   <input id="kbdIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="キーボード入力">
   <div id="kbWrap">
   <div class="kbinfo">
-    <div class="kbtxt" id="kbTxt"></div>
-    <div class="kbstaff" id="kbStaff"></div>
+    <div class="kbtxt adv" id="kbTxt"></div>
+    <div class="kbstaff adv" id="kbStaff"></div>
     <div class="omap" id="omap" title="タップすると、その高さのけんばんになります"></div>
   </div>
   <div class="kb-row" id="kbRow">
@@ -249,17 +258,17 @@
         <option value="4/4">4/4拍子</option><option value="3/4">3/4拍子</option>
         <option value="2/4">2/4拍子</option><option value="6/8">6/8拍子</option></select></div>
       <div><label>はやさ（1分間の拍の数）</label><input type="number" id="sTempo" min="30" max="240"></div>
-      <div><label>1段の小節の数</label><select id="sPerLine">
+      <div class="adv"><label>1段の小節の数</label><select id="sPerLine">
         <option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
     </div>
-    <div class="grid2">
+    <div class="grid2 adv">
       <div><label>弱起（アウフタクト）</label><select id="sPickup">
         <option value="0">なし（1小節目からふつうに）</option><option value="2">8分音符1つ分</option><option value="4">4分音符1つ分</option>
         <option value="6">付点4分音符1つ分</option><option value="8">4分音符2つ分</option><option value="12">4分音符3つ分</option></select></div>
       <div><label>はやさの言葉（なくてもOK）</label><input type="text" id="sTempoText" placeholder="例：Moderato、ゆっくり"></div>
     </div>
-    <label>音部記号（ト音・ヘ音）</label>
-    <div id="sClefs"></div>
+    <div class="adv"><label>音部記号（ト音・ヘ音）</label>
+    <div id="sClefs"></div></div>
     <label>楽譜にドレミを書く</label>
     <div class="seg" id="sDoremi"><button data-v="0">書かない</button><button data-v="1">音の下に書く</button></div>
     <div class="btns"><button class="btn main" id="sOk">OK</button></div>
@@ -307,7 +316,15 @@
 <div class="modal" id="mHelp" hidden>
   <div class="sheet">
     <h2>🎼 つかいかた</h2>
-    <ol class="help">
+    <ol class="help easyonly" style="font-size:1.05rem">
+      <li>下の<b>長さボタン</b>（♩4分音符 など）をえらぶ</li>
+      <li><b>けんばん</b>をタップすると、楽譜に音が出るよ</li>
+      <li>まちがえたら<b>「⌫ けす」</b>。楽譜の音をタップすると、その音をなおせるよ</li>
+      <li><b>▶ きく</b>で、書いた曲を聞いてみよう</li>
+      <li>右手・左手は、下の<b>ボタン</b>で切りかえるよ</li>
+    </ol>
+    <p class="note easyonly">もっといろいろな記号や3連符を使いたいときは、上の「🎓 くわしく」をおしてね。</p>
+    <ol class="help adv">
       <li>下の<b>パート</b>（右手・左手など）をえらびます。</li>
       <li><b>音の長さ</b>（♩ 4分音符 など）をえらんで、<b>けんばん</b>をタップすると音が書けます。</li>
       <li>休みは<b>「休符」</b>。ドミソのように重ねたいときは、ひとつ書いたあと<b>「和音」</b>をオンにしてけんばんをタップ。</li>
@@ -397,6 +414,12 @@ function persist(){
 }
 
 /* ===================== 状態 ===================== */
+let easy = localStorage.getItem('gakufu.easy')!=='0';
+function applyLevel(){
+  document.body.classList.toggle('easy',easy);
+  document.getElementById('bLevel').textContent = easy ? '🎓 くわしく' : '🙂 かんたん';
+  if(easy){ st.trip=false; st.grace=false; if(st.len===0.5) st.len=1; }
+}
 const st = {
   part:'PR', len:4, dot:false, chord:false, mode:'write', trip:false, grace:false, panel:'kb', kbdHint:false,
   cursor:{PR:0,PL:0,SR:0,SL:0},
@@ -788,7 +811,9 @@ function renderLens(){
   const el=document.getElementById('lens'); el.innerHTML='';
   LENS.forEach(L=>{
     const b=document.createElement('button');
-    b.className='len'+(st.len===L.d?' on':''); b.title=L.name; b.textContent=L.sym;
+    if(easy && L.d===0.5) return;
+    b.className='len lenb'+(st.len===L.d?' on':''); b.title=L.name;
+    b.innerHTML=L.sym+'<small>'+L.name.replace('音符','')+'</small>';
     b.onclick=()=>{ st.len=L.d; if(L.d===0.5) st.dot=false; applyLenToSelection(); renderPad(); };
     el.appendChild(b);
   });
@@ -807,7 +832,12 @@ function renderStatus(){
     t = '✏️ <b>'+(st.grace?'装飾音（小さい音）':lenName(curDur()))+(st.trip?'の3連符':'')+'</b> で書きます' + (st.chord?'（<b>和音</b>：えらんだ音に重ねます）':'') ;
     if(st.cursor[st.part]<n) t+='　<span style="color:#2f6fd0">青い音のうしろに入ります</span>';
   }
+  if(easy){
+    if(st.mode==='fix') t = ev ? '🔧 <b>青い音</b>をなおしているよ。けんばんで音を、長さボタンで長さを変えられるよ' : '楽譜の音をタップしてね';
+    else t = st.chord ? '🎵 <b>和音</b>：けんばんをタップすると、青い音に重なるよ' : '✏️ <b>'+lenName(curDur())+'</b> で書くよ。けんばんをタップしてね';
+  }
   s.innerHTML=t;
+  document.getElementById('bResume').hidden = st.mode!=='fix';
   document.getElementById('bChord').classList.toggle('on',st.chord);
   document.getElementById('bTrip').classList.toggle('on', st.mode==='fix' ? !!(ev&&ev.tp) : st.trip);
   document.getElementById('bGrace').classList.toggle('on', st.mode==='fix' ? !!(ev&&ev.g) : st.grace);
@@ -873,7 +903,7 @@ function renderKbInfo(base,oct){
   for(let o=1;o<=6;o++){
     const d=document.createElement('div');
     d.style.background=OCT_COLOR[o];
-    d.innerHTML=OCT_NAME[o]+'<small>ド〜シ</small>';
+    d.innerHTML=OCT_NAME[o]+(easy?'':'<small>ド〜シ</small>');
     if(o>=base && o<base+oct) d.classList.add('on');
     d.onclick=()=>{ st.kbOct[st.part]=Math.min(o,7-oct); renderKb(); };
     map.appendChild(d);
@@ -1043,6 +1073,7 @@ function renderSym(){
   const head=document.createElement('div'); head.className='msg'; head.style.padding='2px 0';
   head.innerHTML='えらんでいる音：<b>'+(ev.r?'休符':ev.n.map(noteName).join('・'))+'</b>';
   box.appendChild(head);
+  if(easy){ renderSymEasy(box,ev,bm,sec,btn); return; }
   let g=sec('強弱（音の大きさ）');
   DYNS.forEach(d=>btn(g,'<span class="y">'+d+'</span>',ev.dyn===d,()=>editEv(e=>{ if(e.dyn===d) delete e.dyn; else e.dyn=d; })));
   g=sec('つなぐ記号（はじめの音で「はじめ」、おわりの音で「おわり」）');
@@ -1074,6 +1105,23 @@ function renderSym(){
   btn(g,'𝄋 セーニョ',!!bm.segno,()=>editBar(m=>{ m.segno=!m.segno; }));
   btn(g,'𝄌 コーダ',!!bm.coda,()=>editBar(m=>{ m.coda=!m.coda; }));
   JUMPS.forEach(J=>btn(g,J.label,bm.j===J.k,()=>editBar(m=>{ m.j = m.j===J.k?undefined:J.k; })));
+}
+
+function renderSymEasy(box,ev,bm,sec,btn){
+  let g=sec('強さ（音の大きさ）');
+  [['pp','とても弱く'],['p','弱く'],['mf','少し強く'],['f','強く'],['ff','とても強く']].forEach(([d,l])=>btn(g,'<span class="y">'+d+'</span>'+l,ev.dyn===d,()=>editEv(e=>{ if(e.dyn===d) delete e.dyn; else e.dyn=d; })));
+  g=sec('音につける');
+  [['stac','・ スタッカート（短く）'],['acc','＞ アクセント（強く）'],['ferm','𝄐 フェルマータ（のばす）']].forEach(([k,l])=>btn(g,l,(ev.art||[]).includes(k),()=>editEv(e=>{
+    const a=new Set(e.art||[]); if(a.has(k)) a.delete(k); else a.add(k); if(a.size) e.art=[...a]; else delete e.art; }), ev.r && k!=='ferm'));
+  g=sec('スラー・クレッシェンド（はじめの音で「はじめ」→ おわりの音で「おわり」）');
+  [['sl','⌒ スラー'],['cr','＜ だんだん強く'],['dm','＞ だんだん弱く']].forEach(([k,l])=>{
+    btn(g,l+' はじめ',!!ev[k+'S'],()=>editEv(e=>{ if(e[k+'S']) delete e[k+'S']; else e[k+'S']=1; }));
+    btn(g,l+' おわり',!!ev[k+'E'],()=>editEv(e=>{ if(e[k+'E']) delete e[k+'E']; else e[k+'E']=1; }));
+  });
+  g=sec('くり返し（この音がある小節につくよ）');
+  btn(g,'𝄆 ここから くり返す',!!bm.start,()=>editBar(m=>{ m.start=!m.start; }));
+  btn(g,'ここまで くり返す 𝄇',!!bm.end,()=>editBar(m=>{ m.end=!m.end; }));
+  const n=document.createElement('div'); n.className='msg'; n.textContent='ほかの記号は、上の「🎓 くわしく」をおすと使えるよ'; box.appendChild(n);
 }
 
 /* ===================== キーボードで入力 ===================== */
@@ -1339,6 +1387,12 @@ document.querySelectorAll('.modal').forEach(m=>{
 });
 document.getElementById('bSettings').onclick=openSettings;
 document.getElementById('bHelp').onclick=()=>show('mHelp');
+document.getElementById('bLevel').onclick=()=>{
+  easy=!easy; localStorage.setItem('gakufu.easy',easy?'1':'0'); applyLevel();
+  toast(easy?'かんたんモードにしました':'くわしいモード：記号や3連符などが全部使えます');
+  renderAll();
+};
+document.getElementById('bResume').onclick=()=>{ st.cursor[st.part]=song.parts[st.part].length; setMode('write'); colorScore(); scrollToSelected(); };
 function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),1600); }
 
 /* ===================== 曲リスト ===================== */
@@ -1460,6 +1514,7 @@ async function importFromHash(){
   }
   const first=!Object.keys(songs).length;
   persist();
+  applyLevel();
   resetState();
   renderAll();
   if(first) show('mHelp');
