@@ -1685,6 +1685,20 @@
     "notify_subscribers": true,
     "comment": "20問中、何問わかりましたか？「◯問」とコメントで教えてね👇",
     "comment_posted": false
+   },
+   "2026-12-30T17:30": {
+    "id": "ALkMEPLuPMc",
+    "title": "【都道府県クイズ】すぐに思い出せる？全15問｜ヒントつき 脳トレ・高齢者・レク",
+    "kind": "long",
+    "type": "pref_long",
+    "layout": "pref_long",
+    "episode": "episodes/long/lp001.json",
+    "publish_at": "2026-12-30T17:30:00+09:00",
+    "made": "2026-12-28",
+    "thumbnail": true,
+    "notify_subscribers": true,
+    "comment": "いちばん難しかったのは第何問でしたか？コメントで教えてね👇",
+    "comment_posted": false
    }
   },
   "parked": [],

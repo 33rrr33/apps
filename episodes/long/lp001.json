@@ -1,0 +1,19 @@
+{"headline": "すぐに思い出せる？", "seed": 7,
+ "title": "【都道府県クイズ】すぐに思い出せる？全15問｜ヒントつき 脳トレ・高齢者・レク",
+ "questions": [
+  {"mode": "kanji", "ch": "福"},
+  {"mode": "yomi_start", "ch": "や"},
+  {"mode": "kanji", "ch": "川"},
+  {"mode": "yomi_start", "ch": "み"},
+  {"mode": "yomi_end", "ch": "か"},
+  {"mode": "kanji", "ch": "愛"},
+  {"mode": "yomi_has", "ch": "ひ"},
+  {"mode": "yomi_start", "ch": "い"},
+  {"mode": "yomi_end", "ch": "き"},
+  {"mode": "yomi_has", "ch": "え"},
+  {"mode": "yomi_start", "ch": "な"},
+  {"mode": "yomi_end", "ch": "ち"},
+  {"mode": "yomi_has", "ch": "ぎ"},
+  {"mode": "yomi_has", "ch": "ば"},
+  {"mode": "yomi_has", "ch": "っ"}
+ ]}
