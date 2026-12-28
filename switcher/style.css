@@ -262,3 +262,27 @@ input[type=checkbox]{accent-color:var(--yellow)}
 .hgrid b{display:block;color:#fff;font-size:14px}
 .keys kbd{font-family:var(--mono);background:#111;border:1px solid var(--line2);border-radius:4px;padding:1px 7px;color:#fff;font-size:12px}
 @media (max-height:820px){:root{--panelH:250px}.k.cam canvas{width:136px;height:77px}.k.go{height:40px}}
+
+/* ===== シンプル表示（かんたんパネル） ===== */
+#detailBtn{margin-left:6px}
+body.simple:not(.detail) .right,
+body.simple:not(.detail) .tabs,
+body.simple:not(.detail) #clock,
+body.simple:not(.detail) #fps,
+body.simple:not(.detail) #stFtb,
+body.simple:not(.detail) .phead,
+body.simple:not(.detail) .mvhint{display:none}
+body.simple:not(.detail) .mvbox{overflow:hidden}
+body.simple:not(.detail) #mv{width:200%;height:200%;margin-left:-100%}
+body.simple .pbody.ez{padding-top:10px;justify-content:safe center}
+body.simple:not(.detail){--panelH:200px}
+.ezhead .ezl2{font-size:11px;color:var(--sub);font-weight:700;margin-left:auto}
+.ezhow{display:flex;gap:4px}
+.ezhow .k.xs{height:26px;font-size:12px;padding:0 12px}
+.ezrow{display:flex;gap:6px;align-items:center}
+.ezsel{height:32px;background:#121316;color:#fff;border:1px solid #000;border-radius:6px;padding:0 8px;font-size:13px;width:150px}
+.ezin{width:210px;height:32px;background:#121316;color:#fff;border:1px solid #000;border-radius:6px;padding:0 10px;font-size:14px}
+.ezin.sm{height:28px;font-size:12px}
+.ezfx .k.go,.ezrec .k.go{width:210px}
+.k.cam canvas{width:176px;height:99px}
+@media (max-height:820px){.k.cam canvas{width:150px;height:84px}}

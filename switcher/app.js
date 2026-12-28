@@ -35,7 +35,7 @@ function defaultInput(n) { return { name: `カメラ${n}`, short: `カメラ${n}
 function defaultAudioCh() { return { gain: 0, delay: 0, eqOn: true, low: 0, mid: 0, high: 0, compOn: false, thresh: -18, ratio: 3, pan: 0, fader: 0, mode: 'on', mute: false, device: '' }; }
 function defaultState() {
   return {
-    v: 2, fps: 30, mode: 'cutbus', panel: 'easy', hwAuto: true,
+    v: 2, fps: 30, mode: 'cutbus', panel: 'easy', hwAuto: true, ez: { t1: '', t2: '' },
     pgm: 1, pvw: 2,
     trans: {
       style: 'mix', rates: { mix: 30, dip: 30, wipe: 30, dve: 30 }, dipSrc: COL1,
@@ -1502,7 +1502,7 @@ function ezHead(num, txt, extra) { return h('div', { class: 'ezhead' }, h('span'
 function ezT(fn, cls) { const e = h('span', { class: cls || '' }); ezText.push([e, fn]); return e; }
 function buildEasy() {
   const root = $('#easy'); root.innerHTML = ''; ezText.length = 0;
-  // ① 映像を選ぶ
+  // カメラ（押すとすぐ本番）
   const cams = h('div', { class: 'ezcams' });
   for (let n = 1; n <= 4; n++) {
     const cv = h('canvas', { width: 192, height: 108 });
@@ -1510,67 +1510,57 @@ function buildEasy() {
     const inner = h('span', { class: 'camin' }, cv,
       h('span', { class: 'camname' }, h('span', { class: 'kbdk' }, String(n)), S.inputs[n - 1].name),
       h('span', { class: 'badge' }));
-    cams.append(K(inner, 'cam', () => inputPress(n), () => {
-      const onPgm = S.pgm === n || (R.t > 0 && S.trans.next.bkgd && S.pvw === n && !S.trans.prevTrans);
-      return onPgm ? 'onpgm' : (S.mode === 'pp' && S.pvw === n) ? 'onpvw' : '';
-    }, `${S.inputs[n - 1].name}（キーボードの ${n}）`));
+    cams.append(K(inner, 'cam', () => { S.mode = 'cutbus'; inputPress(n); }, () => {
+      const onPgm = S.pgm === n || (R.t > 0 && S.pvw === n);
+      return onPgm ? 'onpgm' : '';
+    }, `${S.inputs[n - 1].name} に切り替える（キーボードの ${n}）`));
   }
-  const mini = h('div', { class: 'ezmini' });
-  [[MP1, '5'], [MP2, '6'], [COL1, '7'], [BARS, '9'], [BLK, '0']].forEach(([id, key]) => {
-    const sw = h('i', { class: 'sw' });
-    if (id === COL1) ezText.push([sw, () => { sw.style.background = S.colors.c1; return null; }]);
-    else if (id === BARS) sw.style.background = 'linear-gradient(90deg,#bfbfbf 14%,#bfbf00 0 28%,#00bfbf 0 42%,#00bf00 0 57%,#bf00bf 0 71%,#bf0000 0 85%,#0000bf 0)';
-    else if (id === BLK) sw.style.background = '#000';
-    else { const cv = h('canvas', { width: 64, height: 36 }); sw.append(cv); ezThumbs.push({ id, ctx: cv.getContext('2d') }); }
-    mini.append(K(h('span', { class: 'minin' }, sw, h('span', null, srcLabel(id, true)), h('span', { class: 'kbdk' }, key)), 's ezs', () => S.mode === 'pp' ? setPreview(id) : inputPress(id),
-      () => S.pgm === id ? 'onpgm' : S.mode === 'pp' && S.pvw === id ? 'onpvw' : '', srcLabel(id) + `（キーボードの ${key}）`));
-  });
-  const modeSeg = h('div', { class: 'ezseg' },
-    K('押すとすぐ本番', 'xs', () => { S.mode = 'cutbus'; changed(); }, () => S.mode === 'cutbus' ? 'yel' : '', 'カメラのボタンを押した瞬間に本番が切り替わります（いちばん簡単）'),
-    K('次に準備してから本番', 'xs', () => { S.mode = 'pp'; changed(); }, () => S.mode === 'pp' ? 'yel' : '', 'まず「次」に用意し、確認してから ② のボタンで本番へ（失敗しにくい）'));
-  root.append(h('div', { class: 'ezcol ezsrc' }, ezHead('1', '映す映像を選ぶ', modeSeg), cams, mini));
+  const how = h('div', { class: 'ezhow' },
+    K('パッと', 'xs', () => { S.hwAuto = false; changed(); }, () => !S.hwAuto ? 'yel' : '', '押した瞬間に切り替わる'),
+    K('ふわっと', 'xs', () => { S.hwAuto = true; changed(); }, () => S.hwAuto ? 'yel' : '', 'なめらかに切り替わる'));
+  root.append(h('div', { class: 'ezcol ezsrc' },
+    h('div', { class: 'ezhead' }, h('b', null, '映したいカメラを押す'), h('span', { class: 'ezl2' }, '切り替え方'), how), cams));
 
-  // ② 本番に切り替える
-  const pvBox = h('div', { class: 'pv' }, h('small', null, '次（準備）'), ezT(() => S.mode === 'pp' ? srcLabel(S.pvw) : '—'));
-  ezText.push([pvBox, () => { pvBox.style.opacity = S.mode === 'pp' ? 1 : 0.35; return null; }]);
-  const now = h('div', { class: 'eznow' },
-    h('div', { class: 'pg' }, h('small', null, 'いま本番'), ezT(() => srcLabel(S.pgm))),
-    h('span', { class: 'arrow' }, '→'), pvBox);
-  const goPP = h('div', { class: 'ezgo2' },
-    K('パッと<small>カット・Space</small>', 'go', cut, null, '「次」の映像に一瞬で切り替え'),
-    K('ふわっと<small>オート・Enter</small>', 'go', autoTrans, () => R.auto ? 'red' : '', '「次」の映像に、選んだ効果でなめらかに切り替え'));
-  const goCB = h('div', { class: 'ezgo2' },
-    K('パッと<small>押した瞬間に切替</small>', 'go', () => { S.hwAuto = false; changed(); }, () => !S.hwAuto ? 'yel' : '', 'カメラを押すと一瞬で切り替わるようにする'),
-    K('ふわっと<small>なめらかに切替</small>', 'go', () => { S.hwAuto = true; changed(); }, () => R.auto ? 'red' : S.hwAuto ? 'yel' : '', 'カメラを押すと、選んだ効果でなめらかに切り替わるようにする'));
-  ezText.push([goPP, () => { goPP.style.display = S.mode === 'pp' ? '' : 'none'; goCB.style.display = S.mode === 'pp' ? 'none' : ''; return null; }]);
-  const styles = h('div', { class: 'ezseg' }, h('span', { class: 'ezl' }, '効果'),
-    ...STYLES.map(st => K(STYLE_JA[st], 'xs', () => setStyle(st), () => S.trans.style === st ? 'yel' : '', STYLE_TIP[st])));
-  const speeds = h('div', { class: 'ezseg' }, h('span', { class: 'ezl' }, '速さ'),
-    ...[[0.5, 'はやい'], [1, 'ふつう'], [2, 'ゆっくり']].map(([sec, t]) => K(`${t}<small> ${sec}秒</small>`, 'xs', () => { const f = Math.round(sec * S.fps); for (const k of STYLES) S.trans.rates[k] = f; S.dsk.rate = f; S.ftb.rate = f; changed(); },
-      () => S.trans.rates[S.trans.style] === Math.round(sec * S.fps) ? 'yel' : '', `切り替え・テロップ・暗転を ${sec} 秒にする`)));
-  root.append(h('div', { class: 'ezcol ezgo' }, ezHead('2', '本番に切り替える'), now, goPP, goCB, styles, speeds));
+  // 重ねる：小窓・テロップ
+  const pipSel = h('select', { class: 'ezsel', title: '小窓に出すカメラ' }, ...[1, 2, 3, 4].map(n => h('option', { value: n }, S.inputs[n - 1].name)));
+  pipSel.value = S.usk.fill >= 1 && S.usk.fill <= 4 ? S.usk.fill : 2;
+  ezText.push([pipSel, () => { const f = S.usk.fill; if (f >= 1 && f <= 4 && document.activeElement !== pipSel && +pipSel.value !== f) pipSel.value = f; return null; }]);
+  pipSel.addEventListener('change', () => { if (S.usk.onAir && S.usk.type === 'dve') pipSet(+pipSel.value); });
+  const pipOn = () => S.usk.onAir && S.usk.type === 'dve';
+  const pipBtn = K(ezT(() => pipOn() ? '小窓を消す' : '小窓を出す'), 'go', () => pipOn() ? keyOnAir(false) : pipSet(+pipSel.value), () => pipOn() ? 'red' : '', '選んだカメラを右下に小さく重ねる（P）');
+  const pipMove = K('位置', 'xs', () => pipPos(S.usk.pipPos + 1), null, '小窓の場所を変える');
+  const ez = S.ez || (S.ez = { t1: '', t2: '' });
+  const t1 = h('input', { type: 'text', class: 'ezin', value: ez.t1, placeholder: '例）山田 太郎', maxLength: 40 });
+  const t2 = h('input', { type: 'text', class: 'ezin sm', value: ez.t2, placeholder: '2行目（なくてもOK）', maxLength: 60 });
+  for (const e of [t1, t2]) { e.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') telBtn.click(); }); e.addEventListener('input', () => { ez.t1 = t1.value; ez.t2 = t2.value; save(); }); }
+  const telBtn = K(ezT(() => S.dsk.onAir ? 'テロップを消す' : 'テロップを出す'), 'go', () => telopGo(), () => R.dskAuto ? 'red flash' : S.dsk.onAir ? 'red' : '', '入力した文字を画面下に出す・消す（D）');
+  root.append(h('div', { class: 'ezcol ezfx' },
+    h('div', { class: 'ezhead' }, h('b', null, '小窓（ワイプ）')),
+    h('div', { class: 'ezrow' }, pipSel, pipMove), pipBtn));
+  root.append(h('div', { class: 'ezcol ezfx' },
+    h('div', { class: 'ezhead' }, h('b', null, 'テロップ（文字）')), t1, t2, telBtn));
 
-  // ③ 重ねる
-  const pip = h('div', { class: 'ezseg' }, h('span', { class: 'ezl' }, '小窓'),
-    ...[1, 2, 3, 4].map(n => K(String(n), 'xs', () => pipSet(n), () => S.usk.onAir && S.usk.type === 'dve' && S.usk.fill === n ? 'red' : '', `${S.inputs[n - 1].name} を小窓（ワイプ）で重ねる`)),
-    K('消す', 'xs', () => { if (S.usk.type === 'dve') keyOnAir(false); }, null, '小窓を消す'),
-    K('位置', 'xs', () => pipPos(S.usk.pipPos + 1), null, '小窓の場所を変える（右上→右下→左下→左上→中央）'));
-  const tel = h('div', { class: 'ezseg' }, h('span', { class: 'ezl' }, 'テロップ'),
-    K('ふわっと出す／消す', 'xs wide', dskAutoGo, () => R.dskAuto ? 'red flash' : (S.dsk.onAir ? 'red' : ''), '静止画1 のテロップを出す・消す（D）。テロップは「メディア」タブで作れます'));
-  const key = h('div', { class: 'ezseg' }, h('span', { class: 'ezl' }, '合成'),
-    K('グリーンバック等を 入／切', 'xs wide', () => { if (!(S.usk.onAir && S.usk.type !== 'dve')) { S.usk.type = S.usk.keyType; keyOnAir(true); } else keyOnAir(false); }, () => S.usk.onAir && S.usk.type !== 'dve' ? 'red' : '', '右の「合成キー」で設定したキーを出す・消す（K）'));
-  const ftbLbl = ezT(() => R.ftbOn ? '暗転を戻す' : '暗転する');
-  const ftb = K(h('span', null, ftbLbl, h('small', null, 'F')), 'go ftb', ftbGo, () => R.ftbAuto ? 'red' : R.ftbOn ? 'red flash' : '', '画面と音をゆっくり黒に。もう一度押すと戻ります');
-  root.append(h('div', { class: 'ezcol ezfx' }, ezHead('3', '重ねる・演出'), pip, tel, key, ftb));
-
-  // ④ 残す・届ける
+  // 録画・配信
   const recLbl = ezT(() => Rec.on ? '■ 録画を止める ' + fmtTime((performance.now() - Rec.start) / 1000) : '● 録画する');
-  const rec = K(recLbl, 'go rec', () => Rec.on ? recStop() : recStart(), () => Rec.on ? 'red' : '', '本番の映像と音を録画（R）。保存先は「出力」タブで選べます');
+  const rec = K(recLbl, 'go rec', () => Rec.on ? recStop() : recStart(), () => Rec.on ? 'red' : '', '映っている映像と音を録画（R）');
   const stLbl = ezT(() => Stream.state === 'live' ? '■ 配信を止める' : Stream.state === 'connecting' ? '接続中…' : '配信する');
-  const st = K(stLbl, 'go', () => Stream.state === 'off' ? (S.out.whipUrl ? streamStart() : (selectTab('output'), toast('まず「出力」タブで配信先を設定してください', true))) : streamStop(),
-    () => Stream.state === 'live' ? 'red' : Stream.state === 'connecting' ? 'red flash' : '', '配信を始める・止める（配信先は「出力」タブで設定）');
-  const out = K('プロジェクターへ出す', 'go', () => setOutput('pgm'), () => outWin && !outWin.closed ? 'lit' : '', '本番映像だけの窓を開きます。2台目の画面に移してダブルクリックで全画面');
-  root.append(h('div', { class: 'ezcol ezrec' }, ezHead('4', '残す・届ける'), rec, st, out));
+  const st = K(stLbl, 'go', () => Stream.state === 'off' ? (S.out.whipUrl ? streamStart() : (showDetail(true), selectTab('output'), toast('配信先（WHIP の URL）を入れてください', true))) : streamStop(),
+    () => Stream.state === 'live' ? 'red' : Stream.state === 'connecting' ? 'red flash' : '', '配信を始める・止める');
+  root.append(h('div', { class: 'ezcol ezrec' }, h('div', { class: 'ezhead' }, h('b', null, '残す・届ける')), rec, st));
+}
+/** かんたんパネルのテロップ：文字から画像を作って出す／消す */
+let telopMade = '';
+function telopGo() {
+  if (S.dsk.onAir || R.dskAuto) { dskAutoGo(); return; }
+  const ez = S.ez || {}; const t1 = (ez.t1 || '').trim(), t2 = (ez.t2 || '').trim();
+  if (!t1 && !t2) { toast('テロップの文字を入れてください', true); return; }
+  const sig = t1 + '\n' + t2, slot = 19;
+  if (telopMade === sig && pool[slot] && S.mp[0].slot === slot) { dskAutoGo(); return; }
+  renderTitle({ l1: t1 || t2, l2: t1 ? t2 : '', style: 'lower', accent: '#d8262c', size: 1 }).toBlob(b =>
+    setStill(slot, b, 'テロップ ' + (t1 || t2).slice(0, 10)).then(() => {
+      telopMade = sig; S.mp[0].slot = slot; S.dsk.fill = MP1; S.dsk.key = MP1K; S.dsk.premult = true;
+      updateMP(); changed(); setTimeout(dskAutoGo, 60);
+    }), 'image/png');
 }
 function selectTab(t) {
   $$('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
@@ -1621,7 +1611,7 @@ document.addEventListener('keydown', e => {
     if (l === 'm') setStyle('mix'); else if (l === 'i') setStyle('dip'); else if (l === 'w') setStyle('wipe'); else if (l === 'v') setStyle('dve');
     else if (l === 'k') { if (!S.usk.onAir) S.usk.type = S.usk.keyType; keyOnAir(!S.usk.onAir); }
     else if (l === 'p') { if (S.usk.onAir && S.usk.type === 'dve') keyOnAir(false); else pipSet(S.usk.fill >= 1 && S.usk.fill <= 4 ? S.usk.fill : 2); }
-    else if (l === 'd') dskAutoGo(); else if (l === 't') { S.dsk.tie = !S.dsk.tie; changed(); }
+    else if (l === 'd') (S.panel === 'easy' ? telopGo() : dskAutoGo()); else if (l === 't') { S.dsk.tie = !S.dsk.tie; changed(); }
     else if (l === 'f') ftbGo(); else if (l === 'r') Rec.on ? recStop() : recStart();
   }
 });
@@ -1784,13 +1774,21 @@ function fitPanel() {
 }
 window.addEventListener('resize', fitMV); fitMV();
 function setPanel(p) {
-  S.panel = p; save();
+  S.panel = p; if (p === 'easy') S.mode = 'cutbus'; save();
+  document.body.classList.toggle('simple', p === 'easy');
+  $('#detailBtn').textContent = p === 'easy' && !document.body.classList.contains('detail') ? '⚙ くわしい設定' : '✕ 設定を閉じる';
+  setTimeout(fitMV, 0);
   $('#easy').classList.toggle('hide', p !== 'easy'); $('#hw').classList.toggle('hide', p !== 'hw'); $('#sw').classList.toggle('hide', p !== 'sw');
   fitPanel();
   $$('#panelSel button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
 }
 $$('#panelSel button').forEach(b => b.addEventListener('click', () => setPanel(b.dataset.p)));
 $$('#tabs button').forEach(b => b.addEventListener('click', () => selectTab(b.dataset.tab)));
+function showDetail(on) {
+  document.body.classList.toggle('detail', on);
+  if (!on && S.panel !== 'easy') setPanel('easy'); else setPanel(S.panel);
+}
+$('#detailBtn').addEventListener('click', () => showDetail(!document.body.classList.contains('detail')));
 function showHelp(on) { $('#help').classList.toggle('on', on); }
 $('#helpBtn').addEventListener('click', () => showHelp(true));
 $('#help').addEventListener('click', e => { if (e.target.id === 'help' || e.target.closest('.close')) showHelp(false); });
