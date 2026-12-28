@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>アスマネ - 明日をマネジメントする</title>
+<meta name="description" content="体調・体重・食事・練習・ふり返りを毎日ひとつにまとめる記録帳">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="アスマネ">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--sub:#64748b;--line:#e2e8f0;--soft:#f1f5f9;
+  --blue:#2563eb;--green:#047857;--greensoft:#ecfdf5;--red:#dc2626}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-text-size-adjust:100%;
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);
+  padding:calc(12px + env(safe-area-inset-top)) 20px 12px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:8px;font-size:1.2rem;font-weight:900;font-style:italic;letter-spacing:-.03em}
+.brand img{width:32px;height:32px;border-radius:9px}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--soft);overflow:hidden;display:grid;place-items:center;color:var(--sub);flex:none}
+.avatar img{width:100%;height:100%;object-fit:cover}
+main{max-width:480px;margin:0 auto;padding:16px 16px calc(110px + env(safe-area-inset-bottom));display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:20px;min-width:0}
+h2{font-size:.95rem;font-weight:800;margin:0 0 12px}
+label.t,.t{display:block;font-size:.8rem;font-weight:700;color:var(--sub);margin-bottom:6px}
+input[type=text],input[type=date],input[type=number],textarea{width:100%;font-size:16px;font-weight:600;background:var(--soft);
+  border:0;border-radius:16px;padding:12px 14px;min-height:48px;-webkit-appearance:none;appearance:none}
+textarea{resize:vertical;min-height:120px;display:block}
+::placeholder{color:#64748b;font-weight:400}
+.chips{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.chips button{min-height:48px;border-radius:14px;background:var(--soft);font-size:.8rem;font-weight:700;line-height:1.3}
+.chips button b{display:block;font-size:1.15rem}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff}
+.weight{display:flex;align-items:center;gap:8px;margin-top:18px}
+.weight .t{margin:0;flex:1}
+.weight input{width:130px;font-size:1.8rem;font-weight:900;text-align:right;color:var(--blue);padding:4px 12px}
+.row{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:start}
+.row+.row{margin-top:12px}
+.row .t{margin:0 0 4px}
+.media{width:64px;height:64px;border-radius:16px;overflow:hidden;background:var(--greensoft);color:var(--green);
+  border:2px dashed #6ee7b7;display:grid;place-items:center;font-size:.65rem;font-weight:700;position:relative}
+.media.on{border:0}.media img,.media video{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.media .pl{position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.3);font-size:1.1rem}
+.two{display:grid;grid-template-columns:1fr 100px;gap:10px;margin-top:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:20px;font-weight:800;background:var(--soft);padding:8px 16px}
+.btn.main{background:#000;color:#fff;min-height:60px;border-radius:28px}
+.btn.blue{background:var(--blue);color:#fff}.btn.red{color:var(--red)}
+.btn:active{transform:scale(.98)}.btn:disabled{opacity:.5}
+.note{font-size:.8rem;color:var(--sub);margin:8px 0 0}
+.state{text-align:center;margin:0;font-size:.82rem;color:var(--sub)}
+.last{border-left:4px solid var(--blue);border-radius:12px;padding:12px 16px}
+.last p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+nav{position:fixed;inset:auto 0 0;z-index:10;background:#fff;border-top:1px solid var(--line);padding:6px 12px calc(6px + env(safe-area-inset-bottom));
+  display:grid;grid-template-columns:repeat(3,1fr)}
+nav button{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;color:var(--sub)}
+nav button[aria-current=page]{color:var(--blue)}
+.log{padding:0;overflow:hidden}
+.lh{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.lh h3{margin:0;font-size:1rem}.lh p{margin:0;font-size:.8rem;color:var(--sub)}
+.lh strong{font-size:1.1rem;white-space:nowrap}
+.lb{padding:16px 20px;display:grid;gap:14px}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pics figure{margin:0;min-width:0}.pics figcaption{font-size:.75rem;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pics img,.pics video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;background:var(--soft);display:block}
+.pics video{object-fit:contain;background:#000}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{background:var(--greensoft);color:var(--green);border-radius:99px;padding:4px 12px;font-size:.82rem;font-weight:700;overflow-wrap:anywhere}
+.lb p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.92rem}
+.act{display:flex;gap:2px;border-top:1px solid var(--line);padding:4px 8px}
+.act button{min-height:46px;flex:1 0 auto;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px;font-size:.75rem;font-weight:700;color:var(--sub)}
+.act svg{width:16px;height:16px}.act .fav{color:var(--red)}.act .fav svg{fill:currentColor}
+.empty{text-align:center;color:var(--sub);padding:40px 20px}
+#chart{position:relative}#chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+#chart text{font-size:11px;fill:var(--sub)}
+#read{font-size:.9rem;margin:0 0 6px}#read b{font-size:1.5rem;font-weight:900}
+.stack{display:grid;gap:10px}
+.me{display:flex;align-items:center;gap:14px}.me .avatar{width:64px;height:64px}
+.setup{min-height:100vh;min-height:100dvh;display:grid;place-content:center;gap:16px;padding:24px;max-width:420px;margin:auto;text-align:center}
+.setup img{width:80px;height:80px;border-radius:26px;margin:auto}.setup h1{margin:0;font-size:2.2rem;font-weight:900;font-style:italic}
+.setup p{margin:0;color:var(--sub)}.setup input{text-align:center}
+dialog{border:0;border-radius:28px;padding:20px;width:min(420px,calc(100vw - 32px));color:var(--ink)}
+dialog::backdrop{background:rgba(15,23,42,.6)}dialog p{margin:0 0 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+dialog .big{width:100%;max-height:55vh;object-fit:contain;border-radius:16px;margin-bottom:12px;background:#000;display:block}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));z-index:20;background:var(--ink);color:#fff;
+  border-radius:16px;padding:12px 18px;font-size:.88rem;font-weight:700;width:max-content;max-width:calc(100vw - 32px)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="file" hidden>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={
+ log:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+ feed:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+ menu:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ cam:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+ heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
+ edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+ send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+ del:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>'};
+const icon=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const FEEL={1:['⬇️','最悪'],2:['↘️','重い'],3:['➡️','普通'],4:['↗️','良い'],5:['⬆️','スッキリ']};
+const WEATHER=['晴れ','くもり','雨','雪','室内'], MEALS=['朝','昼','夜'];
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const jpDate=s=>{const [y,m,d]=s.split('-').map(Number);return `${m}月${d}日（${'日月火水木金土'[new Date(y,m-1,d).getDay()]}）`};
+const validDate=s=>{if(typeof s!=='string'||!/^\d{4}-\d\d-\d\d$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===s};
+
+/* ---- 端末の中の保存場所 ---- */
+let db;
+const openDB=()=>new Promise((ok,ng)=>{const r=indexedDB.open('asumane',1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore('logs',{keyPath:'date'});r.result.createObjectStore('drafts',{keyPath:'date'});r.result.createObjectStore('kv')};
+  r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});
+const tx=(stores,fn)=>new Promise((ok,ng)=>{const t=db.transaction(stores,'readwrite');
+  t.oncomplete=()=>ok();t.onabort=t.onerror=()=>ng(t.error);fn(...stores.map(s=>t.objectStore(s)))});
+const read=(store,key)=>new Promise((ok,ng)=>{const o=db.transaction(store).objectStore(store),r=key===undefined?o.getAll():o.get(key);
+  r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});
+
+const logs=new Map(), drafts=new Map();
+let profile=null, view='log', form=null, openedOn=today(), shown=20, busy=false;
+const urls=new WeakMap();
+const url=b=>{if(!urls.has(b))urls.set(b,URL.createObjectURL(b));return urls.get(b)};
+const sorted=()=>[...logs.values()].sort((a,b)=>b.date<a.date?-1:1);
+
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)}
+function failed(e){console.error(e);toast(e&&e.name==='QuotaExceededError'?'端末の空きが足りず保存できませんでした。動画を減らしてみてください':'うまくできませんでした。もう一度ためしてください')}
+/* 選択肢を出して、押されたものの番号を返す（閉じたら -1） */
+function ask(html,buttons){return new Promise(ok=>{const d=$('#dlg');
+  d.innerHTML=html+`<div class="stack">${buttons.map((b,i)=>`<button class="btn ${b[1]||''}" data-i="${i}">${esc(b[0])}</button>`).join('')}<button class="btn" data-i="-1">とじる</button></div>`;
+  let v=-1;d.onclick=e=>{const b=e.target.closest('[data-i]');if(b){v=+b.dataset.i;d.close()}else if(e.target===d)d.close()};
+  d.onclose=()=>{d.innerHTML='';ok(v)};d.showModal()})}
+
+/* ---- 記録の入力 ---- */
+const blank=date=>({date,feel:0,weight:'',meals:MEALS.map(()=>({text:'',media:null})),
+  trainings:[0,1].map(()=>({text:'',media:null})),reflection:'',place:sorted()[0]?.place||'',weather:'',temp:'',fav:false});
+const copy=l=>({...l,meals:l.meals.map(x=>({...x})),trainings:l.trainings.map(x=>({...x}))});
+function openDate(date){form=drafts.get(date)||(logs.has(date)?copy(logs.get(date)):blank(date))}
+const timers=new Map();
+function writeDraft(date){clearTimeout(timers.get(date));timers.delete(date);const f=drafts.get(date);
+  return f?tx(['drafts'],s=>s.put(f)):Promise.resolve()}
+function touch(f){drafts.set(f.date,f);clearTimeout(timers.get(f.date));
+  timers.set(f.date,setTimeout(()=>writeDraft(f.date).catch(failed),400));status()}
+const flush=()=>{for(const d of [...timers.keys()])writeDraft(d).catch(failed)};
+function status(){const e=$('#state');if(e)e.textContent=drafts.has(form.date)?'まだ保存していない変更があります（書きかけは残ります）':logs.has(form.date)?'この日の記録は保存ずみです。書き足しもできます':''}
+
+async function save(){
+  if(busy)return;
+  const f=form,w=parseNum(f.weight,20,300),t=parseNum(f.temp,-50,60);
+  if(w===null)return toast('体重は20〜300の数字で入れてください');
+  if(t===null)return toast('気温の数字をたしかめてください');
+  if(!f.feel&&w===''&&!f.reflection.trim()&&![...f.meals,...f.trainings].some(x=>x.text.trim()||x.media))return toast('まだ何も入力されていません');
+  busy=true;$('#save').disabled=true;clearTimeout(timers.get(f.date));timers.delete(f.date);
+  const rec={...copy(f),weight:w,temp:t,updated:Date.now()};
+  try{await tx(['logs','drafts'],(a,b)=>{a.put(rec);b.delete(f.date)});
+    logs.set(f.date,rec);drafts.delete(f.date);navigator.storage?.persist?.();
+    view='feed';shown=20;render();scrollTo(0,0);toast('記録しました。明日もがんばりましょう！')
+  }catch(e){failed(e);const b=$('#save');if(b)b.disabled=false}
+  finally{busy=false}
+}
+/* 全角の数字も受けつける。空は ''、まちがいは null */
+function parseNum(v,min,max){const s=String(v).normalize('NFKC').replace(/[ーー−]/g,'-').replace(/。/g,'.').trim();if(!s)return '';
+  if(!/^-?\d+(\.\d+)?$/.test(s))return null;const n=Math.round(+s*10)/10;return n>=min&&n<=max?String(n):null}
+
+/* ---- 写真・動画 ---- */
+function pick(accept){return new Promise(ok=>{const i=$('#file');i.accept=accept;i.value='';i.onchange=()=>ok(i.files[0]||null);i.click()})}
+async function shrink(file,max,square){
+  const im=new Image(),u=URL.createObjectURL(file);
+  try{im.src=u;await im.decode();
+    let w=im.naturalWidth,h=im.naturalHeight,sx=0,sy=0;
+    if(square){const s=Math.min(w,h);sx=(w-s)/2;sy=(h-s)/2;w=h=s}
+    const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+    c.getContext('2d').drawImage(im,sx,sy,w,h,0,0,c.width,c.height);
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(!b)throw Error('toBlob');return b
+  }finally{URL.revokeObjectURL(u)}
+}
+async function setMedia(kind,i){
+  const f=form,item=f[kind][i];
+  if(item.media){
+    const m=item.media,v=await ask(m.type==='video'?`<video class="big" src="${url(m.blob)}" controls playsinline></video>`:`<img class="big" src="${url(m.blob)}" alt="">`,[['別のものにかえる','blue'],['はずす','red']]);
+    if(v<0)return;
+    if(v===1){item.media=null;touch(f);if(f===form&&view==='log')render();return}
+  }
+  const file=await pick(kind==='meals'?'image/*':'image/*,video/*');if(!file)return;
+  try{
+    if(file.type.startsWith('video/')){
+      if(file.size>100*1024*1024)return toast('動画が大きすぎます（100MBまで）。短くしてください');
+      toast('動画を取りこんでいます…');
+      item.media={type:'video',blob:new Blob([await file.arrayBuffer()],{type:file.type})};toast('動画をつけました')
+    }else item.media={type:'image',blob:await shrink(file,1280)};
+    touch(f);if(f===form&&view==='log')render()
+  }catch(e){console.error(e);toast('このファイルは読みこめませんでした')}
+}
+
+/* ---- 画面 ---- */
+const avatar=()=>`<span class="avatar">${profile?.icon?`<img src="${url(profile.icon)}" alt="">`:icon('menu')}</span>`;
+function render(){
+  if(!profile){$('#app').innerHTML=`<form class="setup" id="setup"><img src="icon.svg" alt=""><h1>ASUMANE</h1><p>明日をマネジメントする。</p>
+    <input type="text" id="nick" maxlength="20" placeholder="ニックネーム" aria-label="ニックネーム" autocomplete="nickname"><button class="btn blue">はじめる</button>
+    <p class="note">記録はこの端末の中だけに保存されます</p></form>`;return}
+  $('#app').innerHTML=`<header><div class="brand"><img src="icon.svg" alt="">ASUMANE</div><button data-go="menu" aria-label="マイページ">${avatar()}</button></header>
+    <main>${view==='log'?logView():view==='feed'?feedView():menuView()}</main>
+    <nav>${[['log','記録'],['feed','ふり返り'],['menu','マイページ']].map(([v,n])=>`<button data-go="${v}" ${v===view?'aria-current="page"':''}>${icon(v)}${n}</button>`).join('')}</nav>`;
+  if(view==='log')status();if(view==='menu')drawChart()
+}
+const mediaBtn=(kind,i,m,name)=>`<button class="media ${m?'on':''}" data-media="${kind}:${i}" aria-label="${name}の${kind==='meals'?'写真':'写真・動画'}">${
+  m?(m.type==='video'?`<video src="${url(m.blob)}#t=0.1" muted playsinline preload="metadata"></video><span class="pl">▶</span>`:`<img src="${url(m.blob)}" alt="">`):`<span>${icon('cam')}</span>`}</button>`;
+function logView(){
+  const f=form,prev=sorted().find(l=>l.date<f.date&&l.reflection.trim());
+  return `<section class="card"><label class="t" for="date">記録する日</label><input type="date" id="date" value="${f.date}" max="${today()}">
+  </section>
+  ${prev?`<section class="card last"><span class="t">前回（${jpDate(prev.date)}）のふり返り</span><p>${esc(prev.reflection)}</p></section>`:''}
+  <section class="card"><h2>朝の体調</h2><div class="chips">${[5,4,3,2,1].map(n=>`<button data-feel="${n}" aria-pressed="${f.feel===n}"><b>${FEEL[n][0]}</b>${FEEL[n][1]}</button>`).join('')}</div>
+    <div class="weight"><label class="t" for="w">体重</label><input type="text" inputmode="decimal" id="w" data-f="weight" value="${esc(f.weight)}" placeholder="00.0"><b>kg</b></div></section>
+  <section class="card"><h2>食事</h2>${f.meals.map((m,i)=>`<div class="row">${mediaBtn('meals',i,m.media,MEALS[i])}<div><label class="t" for="m${i}">${MEALS[i]}</label><input type="text" id="m${i}" data-item="meals:${i}" value="${esc(m.text)}" placeholder="食べたもの"></div></div>`).join('')}</section>
+  <section class="card"><h2>トレーニング</h2>${f.trainings.map((m,i)=>`<div class="row">${mediaBtn('trainings',i,m.media,'種目'+(i+1))}<div><label class="t" for="t${i}">種目 ${i+1}</label><input type="text" id="t${i}" data-item="trainings:${i}" value="${esc(m.text)}" placeholder="例: スクワット 100kg"></div></div>`).join('')}
+    <button class="btn" data-act="add" style="margin-top:14px">＋ 種目をふやす</button><p class="note">カメラのマークから、写真や動画をつけられます</p></section>
+  <section class="card"><h2>場所と天気</h2><div class="chips">${WEATHER.map(w=>`<button data-weather="${w}" aria-pressed="${f.weather===w}">${w}</button>`).join('')}</div>
+    <div class="two"><div><label class="t" for="pl">場所</label><input type="text" id="pl" data-f="place" value="${esc(f.place)}" placeholder="例: 宇治市"></div>
+    <div><label class="t" for="tp">気温 ℃</label><input type="text" id="tp" data-f="temp" value="${esc(f.temp)}" placeholder="18"></div></div></section>
+  <section class="card"><h2><label for="rf">ふり返り</label></h2><textarea id="rf" data-f="reflection" placeholder="今日の気付き、明日への課題">${esc(f.reflection)}</textarea></section>
+  <p class="state" id="state"></p><button class="btn main" id="save" data-act="save">記録を保存する</button>`}
+function feedView(){
+  const all=sorted();
+  if(!all.length)return `<div class="card empty"><p>まだ記録がありません</p><button class="btn blue" data-go="log">今日の記録をつける</button></div>`;
+  return all.slice(0,shown).map(l=>{
+    const pics=[...l.meals.map((x,i)=>[x,MEALS[i]+(x.text?'：'+x.text:'')]),...l.trainings.map((x,i)=>[x,x.text||'種目'+(i+1)])].filter(([x])=>x.media);
+    const tr=l.trainings.filter(x=>x.text.trim()),me=l.meals.map((x,i)=>x.text.trim()?`${MEALS[i]}：${x.text}`:'').filter(Boolean);
+    const sub=[l.feel?'体調 '+FEEL[l.feel][1]:'',l.place,l.weather,l.temp!==''?l.temp+'℃':''].filter(Boolean).join(' / ');
+    return `<article class="card log"><div class="lh"><div><h3>${jpDate(l.date)}</h3><p>${esc(sub)}</p></div>${l.weight!==''?`<strong>${esc(l.weight)} kg</strong>`:''}</div>
+    ${pics.length||tr.length||me.length||l.reflection.trim()?`<div class="lb">${pics.length?`<div class="pics">${pics.map(([x,c])=>`<figure>${x.media.type==='video'?`<video src="${url(x.media.blob)}#t=0.1" controls playsinline preload="metadata"></video>`:`<img src="${url(x.media.blob)}" alt="${esc(c)}" loading="lazy">`}<figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>`:''}
+    ${tr.length?`<div class="tags">${tr.map(x=>`<span>${esc(x.text)}</span>`).join('')}</div>`:''}
+    ${me.length?`<p>${esc(me.join('\n'))}</p>`:''}${l.reflection.trim()?`<p>${esc(l.reflection)}</p>`:''}</div>`:''}
+    <div class="act"><button data-fav="${l.date}" class="${l.fav?'fav':''}" aria-pressed="${!!l.fav}">${icon('heart')}お気に入り</button><button data-edit="${l.date}">${icon('edit')}なおす</button><button data-send="${l.date}">${icon('send')}送る</button><button data-del="${l.date}">${icon('del')}消す</button></div></article>`}).join('')
+    +(all.length>shown?'<button class="btn" data-act="more">もっと見る</button>':'')}
+function menuView(){return `<section class="card"><div class="me"><button data-act="icon" aria-label="アイコンの写真をかえる">${avatar()}</button><div style="flex:1;min-width:0"><label class="t" for="nm">ニックネーム</label><input type="text" id="nm" maxlength="20" value="${esc(profile.name)}"></div></div><p class="note">丸いところを押すと写真をかえられます</p></section>
+  <section class="card"><h2>体重のうつりかわり</h2><div id="chart"></div></section>
+  <section class="card"><h2>ひかえ（バックアップ）</h2><p class="note" style="margin:0 0 12px">記録はこの端末の中だけにあります。機種変更や故障にそなえて、ときどき書き出してください。写真は入りますが、動画は入りません。</p>
+  <div class="stack"><button class="btn blue" data-act="export">ひかえを書き出す</button><button class="btn" data-act="import">ひかえを読みこむ</button></div></section>`}
+
+function drawChart(){
+  const box=$('#chart'),pts=sorted().filter(l=>l.weight!=='').slice(0,30).reverse().map(l=>({d:l.date,t:Date.parse(l.date),w:+l.weight}));
+  if(pts.length<2){box.innerHTML=`<p class="note" style="margin:0">${pts.length?`いまは ${pts[0].w} kg。`:''}体重を2日分つけると、グラフが出ます</p>`;return}
+  const W=360,H=190,L=38,R=14,T=12,B=26,ws=pts.map(p=>p.w);
+  let lo=Math.min(...ws),hi=Math.max(...ws);const step=[.5,1,2,5,10,20,50,100].find(s=>(hi-lo)/s<=3)||100;
+  lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;if(lo===hi){lo-=step;hi+=step}
+  const t0=pts[0].t,t1=pts.at(-1).t,x=p=>L+(p.t-t0)/(t1-t0)*(W-L-R),y=w=>T+(hi-w)/(hi-lo)*(H-T-B),sd=s=>s.slice(5).split('-').map(Number).join('/');
+  let g='';for(let v=lo;v<=hi+1e-9;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8f0"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${+v.toFixed(1)}</text>`;
+  box.innerHTML=`<p id="read"></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="体重の折れ線グラフ。${sd(pts[0].d)}は${pts[0].w}kg、${sd(pts.at(-1).d)}は${pts.at(-1).w}kg">${g}
+   <text x="${L}" y="${H-6}">${sd(pts[0].d)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${sd(pts.at(-1).d)}</text>
+   <line id="cx" y1="${T}" y2="${H-B}" stroke="#94a3b8"/><polyline fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>x(p)+','+y(p.w)).join(' ')}"/>
+   <circle id="dot" r="5" fill="#2563eb" stroke="#fff" stroke-width="2"/></svg><p class="note">グラフを指でなぞると、その日の体重が出ます（新しい30回分）</p>`;
+  const show=p=>{$('#read').innerHTML=`<b>${p.w}</b> kg　${jpDate(p.d)}`;for(const a of ['x1','x2'])$('#cx').setAttribute(a,x(p));$('#dot').setAttribute('cx',x(p));$('#dot').setAttribute('cy',y(p.w))};
+  show(pts.at(-1));const s=box.querySelector('svg');
+  s.onpointermove=s.onpointerdown=e=>{const r=s.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;show(pts.reduce((a,b)=>Math.abs(x(b)-px)<Math.abs(x(a)-px)?b:a))};
+}
+
+/* ---- 送る・ひかえ ---- */
+function download(file){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+async function send(date){
+  const l=logs.get(date),lines=[`【${profile.name}】${jpDate(date)}の記録`];
+  if(l.feel)lines.push('体調：'+FEEL[l.feel][1]);if(l.weight!=='')lines.push(`体重：${l.weight}kg`);
+  l.meals.forEach((m,i)=>m.text.trim()&&lines.push(`${MEALS[i]}：${m.text}`));
+  l.trainings.forEach(m=>m.text.trim()&&lines.push('練習：'+m.text));if(l.reflection.trim())lines.push('ふり返り：'+l.reflection);
+  const text=lines.join('\n'),files=[...l.meals,...l.trainings].filter(x=>x.media?.type==='image').map((x,i)=>new File([x.media.blob],`${date}-${i+1}.jpg`,{type:'image/jpeg'}));
+  const v=await ask(`<h2>この内容を送ります</h2><p>${esc(text)}</p>`,files.length?[['文章と写真を送る','blue'],['文章だけ送る']]:[['送る','blue']]);if(v<0)return;
+  try{const data={text};if(files.length&&v===0){if(navigator.canShare?.({files}))data.files=files;else toast('この端末では写真を送れないため、文章だけにします')}
+    if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(text);toast('文章をコピーしました。送りたい所にはりつけてください')}
+  }catch(e){if(e.name!=='AbortError')failed(e)}
+}
+const toData=b=>new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ng(r.error);r.readAsDataURL(b)});
+async function exportAll(){
+  if(!logs.size)return toast('まだ記録がありません');
+  toast('ひかえを作っています…');
+  try{const pack=async xs=>Promise.all(xs.map(async x=>({text:x.text,image:x.media?.type==='image'?await toData(x.media.blob):null})));
+    const out={app:'asumane',version:1,profile:{name:profile.name,icon:profile.icon?await toData(profile.icon):null},logs:[]};
+    for(const l of sorted())out.logs.push({...l,meals:await pack(l.meals),trainings:await pack(l.trainings)});
+    const file=new File([JSON.stringify(out)],`アスマネ-${today()}.json`,{type:'application/json'});
+    if(await ask(`<h2>ひかえができました</h2><p>${logs.size}日分（${(file.size/1048576).toFixed(1)}MB）</p>`,[['保存する','blue']])===0)download(file)
+  }catch(e){failed(e)}
+}
+async function importAll(){
+  const file=await pick('.json,application/json');if(!file)return;
+  let n=0,skipped=0;
+  try{const j=JSON.parse(await file.text());if(j?.app!=='asumane'||!Array.isArray(j.logs))throw Error('format');
+    const str=(v,m=5000)=>typeof v==='string'?v.slice(0,m):'';
+    const img=async s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(s)?(await fetch(s)).blob():null;
+    const items=async(a,min)=>{const r=[];for(const x of Array.isArray(a)?a.slice(0,50):[]){const b=await img(x?.image);r.push({text:str(x?.text),media:b?{type:'image',blob:b}:null})}while(r.length<min)r.push({text:'',media:null});return r};
+    const add=[];
+    for(const l of j.logs){if(!validDate(l?.date))continue;
+      const updated=Number(l.updated)||0,old=logs.get(l.date);if(old&&old.updated>=updated){skipped++;continue}
+      const rec={date:l.date,updated,feel:FEEL[l.feel]?Number(l.feel):0,weight:parseNum(l.weight??'',20,300)??'',temp:parseNum(l.temp??'',-50,60)??'',meals:(await items(l.meals,3)).slice(0,3),trainings:await items(l.trainings,2),
+        reflection:str(l.reflection),place:str(l.place,100),weather:WEATHER.includes(l.weather)?l.weather:'',fav:l.fav===true};
+      /* ひかえに動画は入らないので、この端末にある動画は残す */
+      if(old)for(const k of ['meals','trainings'])old[k].forEach((x,i)=>{if(x.media?.type==='video'){while(rec[k].length<=i)rec[k].push({text:'',media:null});rec[k][i].media??=x.media}});
+      add.push(rec)}
+    n=add.length;const icon=profile.icon||await img(j.profile?.icon);
+    const p={...profile,icon};
+    await tx(['logs','kv'],(s,k)=>{add.forEach(r=>s.put(r));k.put(p,'profile')});add.forEach(r=>logs.set(r.date,r));profile=p;
+    openDate(form.date);render();toast(`${n}日分を読みこみました${skipped?`（${skipped}日分は端末の方が新しいのでそのまま）`:''}`)
+  }catch(e){console.error(e);toast('アスマネのひかえとして読みこめませんでした')}
+}
+async function saveProfile(p){await tx(['kv'],k=>k.put(p,'profile'));profile=p}
+
+/* ---- 操作 ---- */
+document.addEventListener('submit',async e=>{e.preventDefault();const name=$('#nick').value.trim();if(!name)return toast('ニックネームを入れてください');
+  try{await saveProfile({name,icon:null});render()}catch(x){failed(x)}});
+document.addEventListener('input',e=>{const d=e.target.dataset;
+  if(d.f){form[d.f]=e.target.value;touch(form)}
+  else if(d.item){const [k,i]=d.item.split(':');form[k][i].text=e.target.value;touch(form)}});
+document.addEventListener('change',e=>{
+  if(e.target.id==='date'){const v=e.target.value;if(!validDate(v)||v>today()){e.target.value=form.date;return}openDate(v);render()}
+  if(e.target.id==='nm'){const name=e.target.value.trim();if(!name){e.target.value=profile.name;return toast('ニックネームを入れてください')}saveProfile({...profile,name}).then(()=>toast('ニックネームをかえました'),failed)}});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('#app button');if(!b)return;const d=b.dataset;
+  if(d.go){view=d.go;render();scrollTo(0,0)}
+  else if(d.feel){form.feel=form.feel===+d.feel?0:+d.feel;touch(form);render()}
+  else if(d.weather){form.weather=form.weather===d.weather?'':d.weather;touch(form);render()}
+  else if(d.media){const [k,i]=d.media.split(':');setMedia(k,+i)}
+  else if(d.fav){const l=logs.get(d.fav),r={...l,fav:!l.fav,updated:Date.now()};try{await tx(['logs'],s=>s.put(r));logs.set(r.date,r);const f=drafts.get(r.date);if(f){f.fav=r.fav;touch(f)}openDate(form.date);render()}catch(x){failed(x)}}
+  else if(d.edit){openDate(d.edit);view='log';render();scrollTo(0,0)}
+  else if(d.send)send(d.send);
+  else if(d.del){if(await ask(`<h2>${jpDate(d.del)}の記録を消しますか？</h2><p>写真や動画も消えます。元にはもどせません。</p>`,[['消す','red']])!==0)return;
+    try{clearTimeout(timers.get(d.del));timers.delete(d.del);await tx(['logs','drafts'],(a,c)=>{a.delete(d.del);c.delete(d.del)});logs.delete(d.del);drafts.delete(d.del);openDate(form.date);render();toast('消しました')}catch(x){failed(x)}}
+  else if(d.act==='save')save();
+  else if(d.act==='add'){form.trainings.push({text:'',media:null});touch(form);render();$('#t'+(form.trainings.length-1)).focus()}
+  else if(d.act==='more'){shown+=20;render()}
+  else if(d.act==='export')exportAll();
+  else if(d.act==='import')importAll();
+  else if(d.act==='icon'){const f=await pick('image/*');if(f)try{await saveProfile({...profile,icon:await shrink(f,300,true)});render()}catch(x){console.error(x);toast('この写真は読みこめませんでした')}}
+});
+addEventListener('pagehide',flush);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return flush();
+  /* 開いたまま日付が変わったら、今日のページに切りかえる（書きかけは元の日に残る） */
+  if(form&&openedOn!==today()){const was=form.date===openedOn;openedOn=today();if(was){openDate(openedOn);if(view==='log')render()}}});
+
+(async()=>{try{db=await openDB();const [a,b,p]=await Promise.all([read('logs'),read('drafts'),read('kv','profile')]);
+  a.forEach(l=>logs.set(l.date,l));b.forEach(l=>drafts.set(l.date,l));profile=p||null;openDate(today());render()
+}catch(e){console.error(e);$('#app').innerHTML='<div class="setup"><p>保存場所を開けませんでした。プライベートブラウズを使っているときは、ふつうの画面で開き直してください。</p></div>'}})();
+</script>
+</body>
+</html>
