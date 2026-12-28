@@ -148,7 +148,7 @@
   }
   /* iPad：日付と設定は左の列の上にまとめ、番号の表を画面の上から下まで使う */
   @media (min-width:700px) and (min-height:501px){
-    body.wide .wrap{position:relative;padding:0 16px;--left:max(38vw,calc(100vw - var(--n,5)*68px - 40px))} /* マスは1つ約64px。残りはカメラに使う */
+    body.wide .wrap{position:relative;padding:0 16px;--left:max(38vw,calc(100vw - var(--n,5)*46px - 40px))} /* マスは1つ約42px。残りはカメラに使う */
     body.wide .top{width:calc(var(--left) - 8px);padding:8px 0}
     body.wide h1{display:none}
     body.wide .date{font-size:1.25rem}body.wide .date label{padding-left:0}
@@ -170,7 +170,7 @@
     .setBtn2{display:block}
     body.wide .wrap{padding:6px max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}
     .camside>.row{margin-top:5px!important;gap:6px;flex-wrap:nowrap}.camside>.row .btn{flex:1 1 auto;min-height:36px;padding:2px 6px;font-size:.76rem}
-    .scan{grid-template-columns:minmax(32%,1fr) minmax(0,calc(var(--n,5)*60px))}
+    .scan{grid-template-columns:minmax(32%,1fr) minmax(0,calc(var(--n,5)*46px))}
     .cam{min-height:0}.cam .tools button{font-size:.78rem;padding:0 8px;min-height:36px}
     .rk{min-height:28px}
   }
