@@ -201,6 +201,7 @@ async function startCam() {
   // 画面がわのカメラは、鏡のように左右を返して見せる
   const set = stream.getVideoTracks()[0].getSettings(), flip = (set.facingMode || facing) === 'user';
   v.style.transform = flip ? 'scaleX(-1)' : '';
+  let held = [], heldAt = 0;
   while (my === loopNo) {
     if ($('dateIn').value !== cur()) return render(); // つけたまま日付が変わったとき
     const t0 = Date.now();
@@ -214,7 +215,8 @@ async function startCam() {
       take(codes);
       over.width = grab.width; over.height = grab.height;
       if (flip) codes.forEach((c) => c.p.forEach((q) => (q[0] = grab.width - q[0])));
-      paint(over, codes);
+      if (codes.length) { held = codes; heldAt = Date.now(); }
+      paint(over, codes.length || Date.now() - heldAt > 1200 ? codes : held); // シールが見えなくなっても、少しの間は残す
       const good = codes.filter((c) => c.no).length;
       const had = codes.find((c) => c.state === 'had');
       if (Date.now() > sayUntil) say(good > 1 ? good + '枚 うつっています' : had ? kid(had.no) + '　' + had.it.name + ' は出ています' : 'シールをここに見せてください');
@@ -231,16 +233,33 @@ function flash(added) {
   added.forEach((c) => { const b = view.querySelector('#side [data-c="' + c.it.id + '"][data-n="' + c.no + '"]'); if (b) { b.classList.add('hit'); b.parentNode.classList.add('hitrow'); first = first || b; } });
   if (first) first.scrollIntoView({ block: 'center' });
 }
+/* 読めたQRを四角で囲み、その上に「3番 漢字」と書く */
 function paint(cv, codes) {
-  const x = cv.getContext('2d'), u = Math.max(cv.width, cv.height) / 1000;
+  const x = cv.getContext('2d'), live = cv.id === 'over';
+  const box = $('cam'), bw = (box && box.clientWidth) || 430, bh = (box && box.clientHeight) || 300;
+  const px = 1 / Math.min(bw / cv.width, bh / cv.height); // 画面の1pxが、映像では何pxか
+  const many = codes.filter((c) => c.no).length > 6; // たくさん並べたときは、重ならないよう絵文字で短く
+  const tags = [];
   codes.forEach((c) => {
     x.beginPath(); c.p.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath();
-    x.lineWidth = 5 * u; x.strokeStyle = c.state === 'bad' ? '#ff8a5c' : '#3ee08f'; x.stroke();
-    if (!c.no) return;
-    x.fillStyle = 'rgba(62,224,143,.45)'; x.fill();
-    const cx = c.p.reduce((s, q) => s + q[0], 0) / 4, cy = c.p.reduce((s, q) => s + q[1], 0) / 4;
-    x.font = '800 ' + 26 * u + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.lineWidth = 6 * u; x.strokeStyle = '#07281a'; x.strokeText(c.no, cx, cy); x.fillStyle = '#fff'; x.fillText(c.no, cx, cy);
+    x.lineJoin = 'round';
+    x.lineWidth = 7 * px; x.strokeStyle = '#fff'; x.stroke();
+    x.lineWidth = 4 * px; x.strokeStyle = c.no ? '#0fae5b' : '#ff6a2b'; x.stroke();
+    if (c.no) tags.push(c);
+  });
+  tags.forEach((c) => {
+    const xs = c.p.map((q) => q[0]), ys = c.p.map((q) => q[1]), l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
+    const text = many ? c.no + (c.it.emoji || c.it.name.slice(0, 1)) : c.no + '番 ' + c.it.name;
+    let f = many ? Math.min(13 * px, Math.sqrt(cv.width * cv.height / tags.length) * .24) : Math.min(24 * px, Math.max(15 * px, (r - l) * .32));
+    x.font = '800 ' + f + 'px ' + FONT;
+    const room = cv.width - 16 * px, w0 = x.measureText(text).width;
+    if (w0 + f > room) { f *= room / (w0 + f); x.font = '800 ' + f + 'px ' + FONT; }
+    const w = x.measureText(text).width + f * .8, h = f * 1.5, gap = many ? f * .3 : 6 * px;
+    const left = Math.min(cv.width - w - 4 * px, Math.max(4 * px, (l + r - w) / 2));
+    let top = t - h - gap;
+    if (top < (live && !many ? 50 * px : 2 * px)) top = Math.min(cv.height - h - 2 * px, b + gap); // 上に場所がないときは下に書く
+    x.fillStyle = '#0b7a40'; x.fillRect(left, top, w, h);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, left + w / 2, top + h / 2 + f * .04);
   });
 }
 function stopCam() {
