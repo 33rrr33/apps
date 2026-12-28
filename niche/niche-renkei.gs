@@ -13,7 +13,7 @@
  * Googleの中（スクリプト プロパティ）にしまいます。
  */
 const KEY = '__KEY__';
-const VERSION = 14;
+const VERSION = 15;
 const MAX_MSGS = 80;
 
 /* ===================== 入口 ===================== */
@@ -229,7 +229,7 @@ function listEvents(days) {
     });
   });
   res.sort(function (a, b) { return a.start - b.start; });
-  return res.slice(0, 60);
+  return res.slice(0, 400); // ボードは1か月分を出す
 }
 // 予定を入れるカレンダー：名前に「RK」など（⚙の目立たせる名前）が入っているもの。なければいつものカレンダー
 function targetCal() {
