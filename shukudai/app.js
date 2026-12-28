@@ -205,6 +205,7 @@ async function startCam() {
     if ($('dateIn').value !== cur()) return render(); // つけたまま日付が変わったとき
     const t0 = Date.now();
     if (v.videoWidth) {
+      $('cam').classList.toggle('tall', v.videoHeight > v.videoWidth); // 縦長の映像なら、わくも縦長にする
       const k = Math.min(1, 2560 / Math.max(v.videoWidth, v.videoHeight));
       grab.width = Math.round(v.videoWidth * k); grab.height = Math.round(v.videoHeight * k);
       g.drawImage(v, 0, 0, grab.width, grab.height);

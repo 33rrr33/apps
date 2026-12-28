@@ -148,14 +148,14 @@
   }
   /* iPad：日付と設定は左の列の上にまとめ、番号の表を画面の上から下まで使う */
   @media (min-width:700px) and (min-height:501px){
-    body.wide .wrap{position:relative;padding:0 16px;--left:max(38vw,calc(100vw - var(--n,5)*46px - 40px))} /* マスは1つ約42px。残りはカメラに使う */
+    body.wide .wrap{position:relative;padding:0 16px;--left:min(440px,max(38vw,calc(100vw - var(--n,5)*46px - 40px)));width:calc(var(--left) + var(--n,5)*46px + 40px);max-width:100vw} /* カメラは最大432px、マスは1つ約42px。全体をまん中に置く */
     body.wide .top{width:calc(var(--left) - 8px);padding:8px 0}
     body.wide h1{display:none}
     body.wide .date{font-size:1.25rem}body.wide .date label{padding-left:0}
     body.wide .scan{display:block}
     body.wide .camside{width:calc(var(--left) - 8px);height:100%}
     body.wide #side{position:absolute;top:8px;bottom:0;right:16px;left:calc(var(--left) + 24px)}
-    .cam{border-radius:18px}
+    .cam{border-radius:18px;flex:0 1 auto;aspect-ratio:4/3}.cam.tall{aspect-ratio:3/4}
     .cam .say{font-size:1.1rem}.cam .say.big{font-size:1.7rem;padding:14px 12px;line-height:1.3}
     .leg{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
     .bh{font-size:1.08rem;padding:6px 10px}.bh .k{font-size:1.25rem}
