@@ -312,6 +312,7 @@ function drawSide() {
   const d = cur(), its = active(d), nos = kidNos(), fgn = forgotCount(forgot(d));
   const fb = $('fgBtn'); fb.textContent = '昨日までの忘れ ' + fgn + '件'; fb.hidden = !fgn; // 忘れがある日だけボタンを出す
   const top = s.scrollTop;
+  document.body.style.setProperty('--n', its.length || 5);
   const cell = (it, n, ab) => {
     const r = recOf(d, it.id)[n];
     const t = r === 2 ? ['y l', '<small>△</small>', 'おくれて提出'] : r ? ['y', '', '提出'] : ab ? ['z', '<small>休</small>', '欠席'] : it.opt ? ['z', '', 'まだ（自由）'] : ['x', '', 'まだ'];
@@ -323,7 +324,7 @@ function drawSide() {
     // 「番号だけシール」を使うときだけ、押して入れ先をえらべる
     return db.free ? '<button class="bh" data-sel="' + it.id + '" aria-pressed="' + (it.id === sel) + '"' + st + '>' + inner + '</button>' : '<div class="bh"' + st + '>' + inner + '</div>';
   }).join('');
-  s.innerHTML = its.length ? '<div class="nums" style="--n:' + its.length + '"><div class="rk rh">' + its.map((it) => '<span class="hd" style="--c:' + color(it) + '">' + esc(it.emoji || it.name.slice(0, 1)) + '</span>').join('') + '</div>' +
+  s.innerHTML = its.length ? '<div class="nums"><div class="rk rh">' + its.map((it) => '<span class="hd" style="--c:' + color(it) + '">' + esc(it.emoji || it.name.slice(0, 1)) + '</span>').join('') + '</div>' +
     nos.map((n) => { const ab = isAbs(d, n); return '<div class="rk">' + its.map((it) => cell(it, n, ab)).join('') + '</div>'; }).join('') + '</div>'
     : '<div class="panel">今日の宿題がえらばれていません。「設定」→「一覧」の下でえらべます。</div>';
   s.scrollTop = top;
