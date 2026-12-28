@@ -32,7 +32,12 @@
   h1{font-size:1.6rem;margin:0 0 4px}
   .lead{color:var(--sub);margin:0;font-size:.9rem}
   main{max-width:620px;margin:0 auto}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+  .cat{display:flex;align-items:center;gap:8px;margin:34px 2px 0;
+    font-size:1.1rem;font-weight:800;color:var(--accent);
+    border-bottom:2px solid var(--line);padding-bottom:6px}
+  .cat .ico{font-size:1.25rem;line-height:1}
+  section:first-of-type .cat{margin-top:20px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
   a.card{display:flex;flex-direction:column;justify-content:flex-start;
     background:var(--panel);border:1px solid var(--line);border-radius:20px;
     padding:20px 16px;box-shadow:var(--shadow);text-decoration:none;color:inherit;
@@ -53,201 +58,217 @@
   <p class="lead">授業で使えるアプリ集</p>
 </header>
 <main>
-  <div class="grid">
 
-    <a class="card" href="https://33rrr33.github.io/omiseyasan/">
-      <div class="emoji">🏪</div>
-      <p class="name">おみせやさんごっこ</p>
-      <p class="desc">低学年・お金の学習ゲーム</p>
-      <span class="tag">ひらく →</span>
-    </a>
+  <section>
+    <h2 class="cat"><span class="ico">📖</span>こくご</h2>
+    <div class="grid">
+      <a class="card" href="https://33rrr33.github.io/gakushu-games/kotobasagashi/">
+        <div class="emoji">🔍</div>
+        <p class="name">ことばさがし</p>
+        <p class="desc">ひらがなの言葉さがし</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="furigana/">
+        <div class="emoji">📖</div>
+        <p class="name">ふりがなテスト</p>
+        <p class="desc">漢字の読み・ドラッグ／写真から作成</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="sakka/">
+        <div class="emoji">✏️</div>
+        <p class="name">作家の時間</p>
+        <p class="desc">言葉の宝箱で毎日10分作文</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="zenbun/">
+        <div class="emoji">📜</div>
+        <p class="name">縦書き 全文シート</p>
+        <p class="desc">文章を縦書きで印刷</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="denki/">
+        <div class="emoji">🇪🇸</div>
+        <p class="name">伝記よみサポート</p>
+        <p class="desc">ことばをタップでふりがな＆スペイン語・感想文づくり</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="https://33rrr33.github.io/sankaku-logic/">
+        <div class="emoji">🔺</div>
+        <p class="name">三角ロジック</p>
+        <p class="desc">根拠ぬきだし授業ツール</p>
+        <span class="tag">ひらく →</span>
+      </a>
+    </div>
+  </section>
 
-    <a class="card" href="https://33rrr33.github.io/okaimono/">
-      <div class="emoji">🛒</div>
-      <p class="name">はじめてのおつかい</p>
-      <p class="desc">お買い物とお釣りの学習</p>
-      <span class="tag">ひらく →</span>
-    </a>
+  <section>
+    <h2 class="cat"><span class="ico">🔢</span>さんすう</h2>
+    <div class="grid">
+      <a class="card" href="https://33rrr33.github.io/omiseyasan/">
+        <div class="emoji">🏪</div>
+        <p class="name">おみせやさんごっこ</p>
+        <p class="desc">低学年・お金の学習ゲーム</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="https://33rrr33.github.io/okaimono/">
+        <div class="emoji">🛒</div>
+        <p class="name">はじめてのおつかい</p>
+        <p class="desc">お買い物とお釣りの学習</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="https://33rrr33.github.io/tsumiki-tower/">
+        <div class="emoji">🧱</div>
+        <p class="name">さんすう つみきタワー</p>
+        <p class="desc">低学年・数と量の学習</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="https://33rrr33.github.io/gakushu-games/flashcard/">
+        <div class="emoji">➕</div>
+        <p class="name">たしざん フラッシュカード</p>
+        <p class="desc">低学年・たし算の練習</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="https://33rrr33.github.io/gakushu-games/maketen/">
+        <div class="emoji">🔟</div>
+        <p class="name">10をつくろう</p>
+        <p class="desc">たして10を見つける</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="https://33rrr33.github.io/gakushu-games/tarinai/">
+        <div class="emoji">🧮</div>
+        <p class="name">たりない かず</p>
+        <p class="desc">あといくつ？の練習</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="kuku/">
+        <div class="emoji">✖️</div>
+        <p class="name">九九フラッシュカード</p>
+        <p class="desc">じゅんばん・ランダムでタップしてめくる</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="math/">
+        <div class="emoji">📝</div>
+        <p class="name">算数プリントメーカー</p>
+        <p class="desc">にがて発見＆プリント作成</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="wariai-print/">
+        <div class="emoji">🇪🇸</div>
+        <p class="name">割合プリント（日本語・スペイン語）</p>
+        <p class="desc">テスト対策プリント＋タップで訳せる通訳アプリ</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="wariai/">
+        <div class="emoji">📐</div>
+        <p class="name">割合マスター</p>
+        <p class="desc">5年 割合(2)・図で考えて練習</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="math-print/">
+        <div class="emoji">🧮</div>
+        <p class="name">算数プリント × 印刷</p>
+        <p class="desc">先生のQRから開いて送る</p>
+        <span class="tag">ひらく →</span>
+      </a>
+    </div>
+  </section>
 
-    <a class="card" href="https://33rrr33.github.io/tsumiki-tower/">
-      <div class="emoji">🧱</div>
-      <p class="name">さんすう つみきタワー</p>
-      <p class="desc">低学年・数と量の学習</p>
-      <span class="tag">ひらく →</span>
-    </a>
+  <section>
+    <h2 class="cat"><span class="ico">🎼</span>おんがく・たいいく・ほか</h2>
+    <div class="grid">
+      <a class="card" href="gakufu/">
+        <div class="emoji">🎼</div>
+        <p class="name">がくふメーカー</p>
+        <p class="desc">けんばんをタップしてきれいな楽譜に・連弾OK</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="pace/teacher.html">
+        <div class="emoji">📋</div>
+        <p class="name">持久走まとめ（先生用）</p>
+        <p class="desc">子どものQRを読み取って、ペース走の記録をクラスでまとめる</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="presen/">
+        <div class="emoji">🎤</div>
+        <p class="name">プレゼンわざずかん</p>
+        <p class="desc">5年生の提案プレゼンのワザ</p>
+        <span class="tag">ひらく →</span>
+      </a>
+    </div>
+  </section>
 
-    <a class="card" href="https://33rrr33.github.io/sankaku-logic/">
-      <div class="emoji">🔺</div>
-      <p class="name">三角ロジック</p>
-      <p class="desc">根拠ぬきだし授業ツール</p>
-      <span class="tag">ひらく →</span>
-    </a>
+  <section>
+    <h2 class="cat"><span class="ico">🧰</span>先生の道具（授業・校務）</h2>
+    <div class="grid">
+      <a class="card" href="shukudai/">
+        <div class="emoji">✅</div>
+        <p class="name">宿題チェック</p>
+        <p class="desc">ノートのQRシールをまとめて読み取って、提出をチェック</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="note/">
+        <div class="emoji">📓</div>
+        <p class="name">さらさらノート</p>
+        <p class="desc">手書き・PDF書きこみ・暗記テープ・音声入力ができるノート</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="print/teacher.html">
+        <div class="emoji">🖨️</div>
+        <p class="name">印刷ステーション</p>
+        <p class="desc">児童のPDFをまとめて印刷</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="https://slide-sync-38rj.onrender.com">
+        <div class="emoji">📽️</div>
+        <p class="name">スライド同期</p>
+        <p class="desc">PDFスライドを同期共有</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="https://kadai-hyoka.onrender.com">
+        <div class="emoji">🤖</div>
+        <p class="name">パフォーマンス課題 評価</p>
+        <p class="desc">課題をAIでABC評価</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="yotei/">
+        <div class="emoji">🎙</div>
+        <p class="name">しゃべって予定帳</p>
+        <p class="desc">話すだけで予定が整理される・ADHD向け</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="switcher/">
+        <div class="emoji">🎬</div>
+        <p class="name">ライブスイッチャー</p>
+        <p class="desc">4入力の映像切替・録画・配信（Mac/Chrome）</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="outline/">
+        <div class="emoji">✒️</div>
+        <p class="name">アウトラインメーカー</p>
+        <p class="desc">画像・PDFをパス化してSVG保存</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="hayaoshi/">
+        <div class="emoji">🔔</div>
+        <p class="name">早押しボタン</p>
+        <p class="desc">親機に押した順が出るクイズ用ボタン</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="niche/">
+        <div class="emoji">🏠</div>
+        <p class="name">ニッチボード</p>
+        <p class="desc">スイッチニッチ用の時計・天気・ごみの日・伝言（Windows）</p>
+        <span class="tag">ひらく →</span>
+      </a>
+      <a class="card" href="gakko/">
+        <div class="emoji">🏫</div>
+        <p class="name">学校ミニ</p>
+        <p class="desc">横向きiPhone用。学校の予定とタスク。写真や声から自動で入れる</p>
+        <span class="tag">ひらく →</span>
+      </a>
+    </div>
+  </section>
 
-    <a class="card" href="https://slide-sync-38rj.onrender.com">
-      <div class="emoji">📽️</div>
-      <p class="name">スライド同期</p>
-      <p class="desc">PDFスライドを同期共有</p>
-      <span class="tag">ひらく →</span>
-    </a>
-
-    <a class="card" href="https://kadai-hyoka.onrender.com">
-      <div class="emoji">🤖</div>
-      <p class="name">パフォーマンス課題 評価</p>
-      <p class="desc">課題をAIでABC評価</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="https://33rrr33.github.io/gakushu-games/flashcard/">
-      <div class="emoji">➕</div>
-      <p class="name">たしざん フラッシュカード</p>
-      <p class="desc">低学年・たし算の練習</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="https://33rrr33.github.io/gakushu-games/maketen/">
-      <div class="emoji">🔟</div>
-      <p class="name">10をつくろう</p>
-      <p class="desc">たして10を見つける</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="https://33rrr33.github.io/gakushu-games/tarinai/">
-      <div class="emoji">🧮</div>
-      <p class="name">たりない かず</p>
-      <p class="desc">あといくつ？の練習</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="https://33rrr33.github.io/gakushu-games/kotobasagashi/">
-      <div class="emoji">🔍</div>
-      <p class="name">ことばさがし</p>
-      <p class="desc">ひらがなの言葉さがし</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="shukudai/">
-      <div class="emoji">✅</div>
-      <p class="name">宿題チェック</p>
-      <p class="desc">ノートのQRシールをまとめて読み取って、提出をチェック</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="note/">
-      <div class="emoji">📓</div>
-      <p class="name">さらさらノート</p>
-      <p class="desc">手書き・PDF書きこみ・暗記テープ・音声入力ができるノート</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="pace/teacher.html">
-      <div class="emoji">📋</div>
-      <p class="name">持久走まとめ（先生用）</p>
-      <p class="desc">子どものQRを読み取って、ペース走の記録をクラスでまとめる</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="gakufu/">
-      <div class="emoji">🎼</div>
-      <p class="name">がくふメーカー</p>
-      <p class="desc">けんばんをタップしてきれいな楽譜に・連弾OK</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="kuku/">
-      <div class="emoji">✖️</div>
-      <p class="name">九九フラッシュカード</p>
-      <p class="desc">じゅんばん・ランダムでタップしてめくる</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="furigana/">
-      <div class="emoji">📖</div>
-      <p class="name">ふりがなテスト</p>
-      <p class="desc">漢字の読み・ドラッグ／写真から作成</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="sakka/">
-      <div class="emoji">✏️</div>
-      <p class="name">作家の時間</p>
-      <p class="desc">言葉の宝箱で毎日10分作文</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="print/teacher.html">
-      <div class="emoji">🖨️</div>
-      <p class="name">印刷ステーション</p>
-      <p class="desc">児童のPDFをまとめて印刷</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="math/">
-      <div class="emoji">📝</div>
-      <p class="name">算数プリントメーカー</p>
-      <p class="desc">にがて発見＆プリント作成</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="wariai-print/">
-      <div class="emoji">🇪🇸</div>
-      <p class="name">割合プリント（日本語・スペイン語）</p>
-      <p class="desc">テスト対策プリント＋タップで訳せる通訳アプリ</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="wariai/">
-      <div class="emoji">📐</div>
-      <p class="name">割合マスター</p>
-      <p class="desc">5年 割合(2)・図で考えて練習</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="math-print/">
-      <div class="emoji">🧮</div>
-      <p class="name">算数プリント × 印刷</p>
-      <p class="desc">先生のQRから開いて送る</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="denki/">
-      <div class="emoji">🇪🇸</div>
-      <p class="name">伝記よみサポート</p>
-      <p class="desc">ことばをタップでふりがな＆スペイン語・感想文づくり</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="zenbun/">
-      <div class="emoji">📜</div>
-      <p class="name">縦書き 全文シート</p>
-      <p class="desc">文章を縦書きで印刷</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="presen/">
-      <div class="emoji">🎤</div>
-      <p class="name">プレゼンわざずかん</p>
-      <p class="desc">5年生の提案プレゼンのワザ</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="yotei/">
-      <div class="emoji">🎙</div>
-      <p class="name">しゃべって予定帳</p>
-      <p class="desc">話すだけで予定が整理される・ADHD向け</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="switcher/">
-      <div class="emoji">🎬</div>
-      <p class="name">ライブスイッチャー</p>
-      <p class="desc">4入力の映像切替・録画・配信（Mac/Chrome）</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="outline/">
-      <div class="emoji">✒️</div>
-      <p class="name">アウトラインメーカー</p>
-      <p class="desc">画像・PDFをパス化してSVG保存</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="hayaoshi/">
-      <div class="emoji">🔔</div>
-      <p class="name">早押しボタン</p>
-      <p class="desc">親機に押した順が出るクイズ用ボタン</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="niche/">
-      <div class="emoji">🏠</div>
-      <p class="name">ニッチボード</p>
-      <p class="desc">スイッチニッチ用の時計・天気・ごみの日・伝言（Windows）</p>
-      <span class="tag">ひらく →</span>
-    </a>
-    <a class="card" href="gakko/">
-      <div class="emoji">🏫</div>
-      <p class="name">学校ミニ</p>
-      <p class="desc">横向きiPhone用。学校の予定とタスク。写真や声から自動で入れる</p>
-      <span class="tag">ひらく →</span>
-    </a>
-
-  </div>
   <footer>このページはホーム画面に追加できます。<br>共有ボタン → 「ホーム画面に追加」<br>
   <a href="all/" style="color:var(--accent);font-weight:700;text-decoration:none;display:inline-block;margin-top:10px">準備中も含む全部を見る →</a></footer>
 </main>
