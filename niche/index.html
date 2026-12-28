@@ -176,9 +176,12 @@
   .tEv.past{opacity:.38}
   .tent{border-left-style:dashed!important;opacity:.8}
   .tent .n{font-style:italic}
-  .dayRow{display:grid;grid-template-columns:auto 1fr;gap:.2em .9em;align-items:center;padding:.45em 0;border-top:1px solid var(--line)}
+  .dayRow{display:grid;grid-template-columns:max-content 1fr;gap:.2em .9em;align-items:center;padding:.45em 0;border-top:1px solid var(--line)}
   .dayRow:first-child{border-top:0;padding-top:0}
-  .dLbl{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:5.2em;line-height:1.15;text-align:center}
+  .dLbl{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.15;text-align:left}
+  /* 月・日・曜日はどの行も同じ位置から始まるように幅をそろえる */
+  .dLbl b i{font-style:normal;display:inline-block;font-variant-numeric:tabular-nums}
+  .dLbl b i.m{width:2.25em} .dLbl b i.d{width:2.25em}
   .dLbl b{font-size:1.45em;font-weight:700;white-space:nowrap}
   .dLbl span{color:var(--sub);font-weight:700;font-size:1.05em}
   .dLbl b span{font-size:.75em;color:var(--sub)} .dLbl b span.sun{color:var(--red)} .dLbl b span.sat{color:var(--blue)}
@@ -949,8 +952,7 @@ function renderCal(){
   });
   if(!todays.length)tEvs+='<div class="noEv">予定はありません 🌿</div>';
   function dayRow(d,rel,inner,isToday){
-    var mo=d.getMonth()!==new Date().getMonth()?(d.getMonth()+1)+"月":"";
-    return'<div class="dayRow'+(isToday?" today":"")+'"><div class="dLbl"><b>'+mo+d.getDate()+'日<span class="'+(d.getDay()===0||HOL[ymd(d)]?"sun":d.getDay()===6?"sat":"")+'">（'+DOW[d.getDay()]+'）</span></b>'+(rel?"<span>"+rel+"</span>":"")+'</div><div class="dEvs">'+inner+"</div></div>";
+    return'<div class="dayRow'+(isToday?" today":"")+'"><div class="dLbl"><b><i class="m">'+(d.getMonth()+1)+'月</i><i class="d">'+d.getDate()+'日</i><span class="'+(d.getDay()===0||HOL[ymd(d)]?"sun":d.getDay()===6?"sat":"")+'">（'+DOW[d.getDay()]+'）</span></b>'+(rel?"<span>"+rel+"</span>":"")+'</div><div class="dEvs">'+inner+"</div></div>";
   }
   var html=dayRow(new Date(),"きょう",tEvs,true);
   var groups=[],cnt=0;
@@ -1400,7 +1402,7 @@ function openSet(){fillSet();$("otherDev").hidden=gasOn();loadGs().catch(functio
   if((j.version||0)<GAS_VER)st("gasSt","err","GASのコードが古いです。「コードをコピー」→ GASに貼り直して💾保存 →「デプロイを管理」→ 鉛筆 → バージョン「新バージョン」→「デプロイ」で新しくしてください（URLは変わりません）")},function(){})}
 var GAS_VER=13;
 // 新しい版が公開されたら、自分で読みこみ直す（Surface・iPadをつけっぱなしでも最新に）
-var BUILD="2026-12-28a";
+var BUILD="2026-12-28b";
 function checkUpdate(){
   if(location.protocol==="file:")return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
