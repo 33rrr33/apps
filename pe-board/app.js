@@ -408,9 +408,8 @@ const sizeOf = k => { gOv.innerHTML = inner(mk(k, 0, 0)); const b = gOv.getBBox(
 let ready = 0;
 useSozai(SOZAI, sizeOf, () => { clearTimeout(ready); ready = setTimeout(() => { boxes.clear(); draw(); const y = $('list').scrollTop; palette(); $('list').scrollTop = y; tools(); }, 60); });
 const draft = get(DRAFT, null), d0 = clean(draft);
-st = d0 ? { id:draft.id ? d0.id : '', name:draft.name ? d0.name : '', bg:d0.bg, items:d0.items } : { id:'', name:'', bg:'yard', items:[] };
+st = d0 ? { id:draft.id ? d0.id : '', name:draft.name ? d0.name : '', bg:d0.bg, items:d0.items } : { id:'', name:'', bg:'plain', items:[] };
 if (st.id && !boards().some(b => b.id === st.id)) st.id = '';
 last = JSON.stringify(st);
 palette(); fit(); draw(); tools();
-if (!d0) sceneDlg();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
