@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>思いこみストッパー</title>
+<meta name="claude:search" content="小学5年国語「想像力のスイッチを入れよう」の自由進度学習アプリ。グループを登録し、六つのミッションから次にやるものを選んで、まだ・途中・できたのスイッチで進み具合を記録する。全グループの一覧、チェックポイント、毎日の記録、書き出しと読み込みがある。白とクリーム色に青・黄・緑・ピンクの明るい画面。">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="思いこみストッパー">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1c2a4a;--soft:#52607f;--line:#d9d5c3;--cream:#fffbea;--blue:#1f63cf;--blue2:#e3eefe;--yellow:#ffd23f;--yellow2:#fff3c4;--green:#17804c;--green2:#dcf5e6;--pink:#cf3273;--pink2:#ffe4ee}
+*{box-sizing:border-box;min-width:0}
+html{font-size:18px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:500 1rem/1.7 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow-x:clip;overflow-wrap:anywhere}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0}h1,h2,h3{line-height:1.35;font-weight:900}h2{font-size:1.5rem}h3{font-size:1.15rem}
+ruby{ruby-position:over}rt{font-size:.55em;font-weight:700}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--pink);outline-offset:2px}
+.w{max-width:1160px;margin:auto;padding:0 max(16px,3vw)}
+.btn{min-height:54px;padding:8px 22px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:700;line-height:1.3}
+.btn.main{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.small{min-height:46px;padding:4px 16px;border-width:2px}
+.btn:active{transform:translateY(2px)}
+label.f{display:block;font-weight:700}
+input[type=text],textarea{width:100%;border:3px solid var(--line);border-radius:14px;background:#fff;padding:10px 14px;min-height:54px;display:block;font-weight:500}
+textarea{min-height:92px;resize:vertical}
+input[type=text]:focus,textarea:focus{border-color:var(--blue);outline:0}
+.note{color:var(--soft);font-size:.86rem}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+section,section.w{padding-block:26px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 上のバー */
+header{background:#fff;border-bottom:3px solid var(--ink);position:sticky;top:0;z-index:5}
+header .w{display:flex;gap:8px;align-items:center;padding-block:8px}
+header b{font-weight:900;font-size:1.1rem;margin-right:auto;line-height:1.2}
+header a{display:flex;align-items:center;min-height:48px;padding:4px 16px;border-radius:14px;color:var(--ink);text-decoration:none;font-weight:700;line-height:1.2;text-align:center}
+header a[aria-current]{background:var(--ink);color:#fff}
+@media(max-width:620px){header b{display:none}header .w{justify-content:space-between;gap:2px}header a{padding:4px 8px;font-size:.85rem}}
+#warn{background:var(--pink);color:#fff;font-weight:700;padding:10px 16px;text-align:center}
+
+/* はじめの画面 */
+.hero{background:var(--blue);color:#fff;padding-block:clamp(26px,4vw,46px)}
+.hero h1{font-size:clamp(1.8rem,5vw,2.9rem);line-height:1.15}
+.hero p{max-width:36em;margin-top:12px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.four li{list-style:none}.four{padding:0}
+.plate{background:#fff;color:var(--ink);border-radius:20px;padding:16px 14px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;box-shadow:0 6px 0 #154a9e}
+.plate b{font-weight:900;line-height:1.4}.plate span{font-size:.84rem;line-height:1.5}
+.rock{width:52px;height:78px;flex:none}
+@media(max-width:760px){.four{grid-template-columns:1fr 1fr}}
+.gs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px;margin-top:16px}
+.g{border:3px solid var(--ink);border-radius:20px;background:#fff;padding:16px;text-align:left;box-shadow:0 5px 0 var(--ink);display:block;width:100%}
+.g:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.g b{font-size:1.25rem;font-weight:900;display:block;line-height:1.3}
+.dots{display:flex;gap:5px;margin-top:10px}
+.dot{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:.9rem;border:2px solid #9aa3b8;background:#fff}
+.dot.s1{background:var(--yellow);border-color:var(--yellow)}.dot.s2{background:var(--green);border-color:var(--green);color:#fff}
+.form{background:#fff;border:3px solid var(--ink);border-radius:24px;padding:clamp(16px,3vw,28px);display:grid;gap:20px}
+.mem{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+@media(max-width:620px){.mem{grid-template-columns:1fr 1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.chip{min-height:52px;padding:6px 18px;border-radius:26px;border:3px solid var(--line);background:#fff;font-weight:700;line-height:1.3}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.err{color:var(--pink);font-weight:700}
+
+/* ミッションのメニュー */
+.top{background:var(--blue2)}
+.top .w{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(1.6rem,4vw,2.2rem)}
+.next{background:var(--yellow2);border-block:3px solid var(--yellow)}
+.next .w{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding-block:14px}
+.ms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:16px}
+@media(max-width:1000px){.ms{grid-template-columns:1fr 1fr}}@media(max-width:640px){.ms{grid-template-columns:1fr}}
+.m{border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px;background:var(--t);border:4px solid transparent}
+.m.pin{border-color:var(--c)}
+.m .hd{display:flex;gap:12px;align-items:center}
+.let{width:54px;height:54px;border-radius:16px;background:var(--c);color:var(--on);display:grid;place-items:center;font-size:1.7rem;font-weight:900;flex:none}
+.m h3{word-break:keep-all}.m p{flex:1;line-height:1.6}
+.c0{--c:var(--blue);--t:var(--blue2);--on:#fff}.c1{--c:var(--pink);--t:var(--pink2);--on:#fff}.c2{--c:var(--yellow);--t:var(--yellow2);--on:var(--ink)}.c3{--c:var(--green);--t:var(--green2);--on:#fff}
+.sw{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border:3px solid var(--ink);border-radius:18px;padding:4px;gap:4px}
+.sw button{min-height:50px;border:0;border-radius:12px;background:none;font-weight:700;padding:2px}
+.sw button[aria-pressed=true]{background:#c9cfdd}
+.sw .s1[aria-pressed=true]{background:var(--yellow)}.sw .s2[aria-pressed=true]{background:var(--green);color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two .btn{padding-inline:8px}
+.pinb[aria-pressed=true]{background:var(--ink);color:#fff}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}@media(max-width:820px){.cols{grid-template-columns:1fr}}
+.ck{display:flex;gap:14px;align-items:center;min-height:60px;padding:8px 14px;border-radius:16px;background:#fff;border:3px solid var(--line);margin-top:10px;font-weight:700;cursor:pointer;line-height:1.5}
+.ck input{width:32px;height:32px;flex:none;accent-color:var(--green)}
+.ck:has(:checked){background:var(--green2);border-color:var(--green)}
+.log label{margin-top:12px}.past{border-top:2px solid var(--line);padding-block:12px}.past dt{font-weight:700;font-size:.86rem;color:var(--soft)}.past dd{white-space:pre-wrap}
+summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer;gap:8px}summary::before{content:"▶";font-size:.7em}details[open]>summary::before{content:"▼"}
+
+/* ミッションの中 */
+.mh{background:var(--c);color:var(--on)}.mh h1{font-size:clamp(1.6rem,4.4vw,2.3rem)}.mh .btn{color:var(--ink);border-color:#fff}
+.how{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}@media(max-width:820px){.how{grid-template-columns:1fr}}
+.box{background:#fff;border-radius:22px;padding:20px;border:3px solid var(--line)}.box ol,.box ul{padding-left:1.4em;margin-top:8px}.box li{margin-bottom:8px}
+.box.end{background:var(--green2);border-color:var(--green2)}.box.help{background:var(--pink2);border-color:var(--pink2)}
+.stack{display:grid;gap:18px;align-content:start}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+.vid a{display:flex;align-items:center;gap:12px;min-height:64px;color:var(--ink);font-weight:900;text-decoration:none;font-size:1.1rem;line-height:1.4}
+.play{width:56px;height:56px;border-radius:50%;background:var(--pink);flex:none;display:grid;place-items:center}
+.quote{background:var(--blue2);border-radius:16px;padding:14px;margin:10px 0;white-space:pre-line}
+.ln{border-top:2px solid var(--line);padding-block:12px}.ln .chips{gap:8px}.ln .chip{min-height:46px;padding:4px 14px;font-size:.92rem;border-width:2px}
+.time{font-size:3.4rem;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+
+/* 一覧 */
+.sum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:14px}@media(max-width:760px){.sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sum div{background:#fff;border:3px solid var(--line);border-radius:16px;padding:10px;line-height:1.4;font-size:.86rem}.sum strong{font-size:1.5rem;font-weight:900;display:block}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#dfe3ec;margin-top:6px}.bar i{background:var(--green)}.bar i+i{background:var(--yellow)}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0 10px;width:100%;min-width:640px}
+th{font-size:.84rem;text-align:center;padding:4px;line-height:1.3}th:first-child{text-align:left}
+td{background:#fff;padding:8px 5px;text-align:center;border-block:3px solid var(--line);vertical-align:middle}
+td:first-child{border-left:3px solid var(--line);border-radius:16px 0 0 16px;text-align:left;padding-left:12px;width:26%}td:last-child{border-right:3px solid var(--line);border-radius:0 16px 16px 0}
+td .nm{border:0;background:none;text-align:left;font-weight:900;font-size:1.1rem;text-decoration:underline;text-underline-offset:4px;padding:6px 0;min-height:44px;line-height:1.3}
+.cell{display:grid;place-items:center;min-height:52px;border-radius:12px;font-weight:700;font-size:.86rem;line-height:1.25;border:2px dashed #aab2c5}
+.cell.s1{background:var(--yellow);border:2px solid var(--yellow)}.cell.s2{background:var(--green);color:#fff;border:2px solid var(--green)}
+.cell small{font-size:.72rem;display:block}
+.today{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;margin-top:14px}
+dialog{border:3px solid var(--ink);border-radius:24px;padding:24px;max-width:min(560px,92vw);width:100%;background:#fff;color:var(--ink)}dialog::backdrop{background:#1c2a4a99}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:18px;padding:12px 20px;font-weight:700;display:flex;gap:14px;align-items:center;z-index:9;width:max-content;max-width:94vw}#toast[hidden]{display:none}#toast button{color:var(--ink);flex:none}
+</style>
+</head>
+<body>
+<header><nav class="w" aria-label="画面"><b>思いこみストッパー</b>
+<a href="#start" id="n-start">グループ</a><a href="#menu" id="n-menu">ミッション</a><a href="#list" id="n-list">みんなの一覧</a></nav></header>
+<div id="warn" hidden>この画面では記録を保存できません。ほかのブラウザで開いてください。</div>
+<main id="app"></main>
+<dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t"></h2><p id="dlg-b" style="margin:12px 0 20px"></p><div class="row"><button class="btn" id="dlg-no">やめる</button><button class="btn main" id="dlg-ok">消す</button></div></dialog>
+<div id="toast" role="status" hidden><span id="toast-t"></span><button class="btn small" id="toast-u">元にもどす</button></div>
+
+<script>
+{
+/* ========== ことば（ここを書きかえると、表示が変わります） ==========
+   ふりがなは {漢字|かんじ} と書きます。 */
+const SWITCHES=[
+ ['まだ分からないよね？','すぐに決めつけないで、いったん止まる'],
+ ['{事実|じじつ}かな？ {印象|いんしょう}かな？','本当に起きたことと、感じたことを分ける'],
+ ['{他|ほか}の見方もないかな？','ちがう立場から考えてみる'],
+ ['何がかくれているかな？','見えていないところを{想像|そうぞう}する']];
+const STATES=['まだ','{途中|とちゅう}','できた'];
+const SCENES=['ニュースを見たとき','動画を見たとき','SNSを見たとき','うわさを聞いたとき'];
+const FORMS=['スライド','ポスター＋発表','ニュース番組{風|ふう}','クイズ形式'];
+const WAYS=['ひとりで','ペアで','グループで','手分けして'];
+const FOR=['4年生','家の人'];
+const CHECKS=['四つのスイッチを集めた','本文の{事例|じれい}を使った','{事実|じじつ}と{印象|いんしょう}を分けた','{別|べつ}の見方を2つ入れた','広げる前の注意を入れた','{他|ほか}のグループにチェックしてもらった'];
+const M={
+A:{c:0,n:'本文ミッション',p:'教科書の{事例|じれい}から、発表に使える道具を集める',
+ d:['教科書の「{想像|そうぞう}力のスイッチを入れよう」を読む。','どんな{事例|じれい}が出てくるか、見つけて線を引く。','四つのスイッチが、どの{事例|じれい}でどう使われているか、下の「道具箱」に書く。','発表で使いたい{事例|じれい}を一つ選ぶ。'],
+ e:['道具箱の四つのらんが、全部うまっている。','発表で使う{事例|じれい}が、一つ決まっている。'],
+ h:['『　』のしるしがついた言葉をさがしてみよう。','マラソン大会、図形、サッカーチームのかんとくの話。この三つをさがしてみよう。','Bの動画を先に見ると、分かりやすくなることもあるよ。']},
+B:{c:1,n:'動画ミッション',p:'下村{健一|けんいち}さんの動画4本から、選んで見る',
+ d:['見たい動画を選ぶ。何本見てもいいよ。','「なるほど」と思った言葉を、メモしながら見る。','発表に使えそうなことを、グループで話す。'],
+ e:['1本{以上|いじょう}見て、発表に使えそうなことを一つ書いた。'],
+ h:['動画は、止めても、もう一度見てもだいじょうぶ。','手分けしてちがう動画を見て、教え合ってもいいよ。','まわりの{迷惑|めいわく}にならないように、イヤホンか小さな音で見よう。','動画が開かないときは、先生に伝えよう。先に{別|べつ}のミッションをしてもいいよ。']},
+C:{c:2,n:'{情報|じょうほう}カード<wbr>ミッション',p:'SNS・切りぬき動画・コメント・うわさを調べる',
+ d:['気になるカードを選ぶ。','カードの文を「{事実|じじつ}」「{印象|いんしょう}」「まだ分からない」に分ける。','{別|べつ}の見方を考えて、メモに書く。','友達と{比|くら}べて、理由を話す。'],
+ e:['カードを1まい{以上|いじょう}調べた。','{別|べつ}の見方を二つ書いた。'],
+ h:['「だれかが、その目で見たり、数えたりできる？」と考えてみよう。できるなら、{事実|じじつ}に近いよ。','友達と答えがちがってもだいじょうぶ。理由を聞き合おう。','カードの下の「考えるヒント」を開いてみよう。']},
+D:{c:3,n:'{企画|きかく}ミッション',p:'発表する場面・発表の形・{担当|たんとう}を決める',
+ d:['だれに伝えるかを決める。','どんな場面の話にするかを決める。','発表の形を選ぶ。','3分の中で何を話すかを考えて、{担当|たんとう}を決める。'],
+ e:['相手・場面・発表の形が決まった。','全員に{担当|たんとう}がある。'],
+ h:['「自分が、だまされそうになったのはどんなとき？」と話してみよう。','{迷|まよ}ったら、二つにしぼって、いいところを{比|くら}べよう。','あとで変えてもだいじょうぶ。']},
+E:{c:0,n:'{制作|せいさく}ミッション',p:'選んだ形で、3分{以内|いない}の発表を作る',
+ d:['発表の流れを、紙やカードに書いてみる。','選んだ形で作る。','「広げる前に、こうしよう」という注意を入れる。','タイマーを使って、声に出して練習する。'],
+ e:['最後まで通して発表できた。','3分{以内|いない}に終わった。'],
+ h:['「思いこみの{例|れい} → スイッチを入れる → 広げる前の注意」の{順番|じゅんばん}にすると、まとめやすいよ。','時間が足りないときは、一番伝えたいことだけを{残|のこ}そう。','画像や音楽を使うときは、使ってよいものか、先生といっしょに{確|たし}かめよう。']},
+F:{c:1,n:'チェックミッション',p:'{他|ほか}のグループに見てもらい、直す',
+ d:['{他|ほか}のグループに「見てください」とたのむ。','よかったところと、分かりにくかったところを教えてもらう。','直すところを決めて、直す。','「みんなのチェックポイント」を{確|たし}かめる。'],
+ e:['{他|ほか}のグループに見てもらった。','一つ{以上|いじょう}直した。'],
+ h:['とちゅうで見てもらってもいいよ。','「4年生に伝わるかな？」と聞いてみよう。','言われたことを全部直さなくてもだいじょうぶ。グループで選ぼう。']}
+};
+const VIDEOS=[['5ju10xDSHZA','①まだ分からないよね？'],['IpjD5HzojVU','②{事実|じじつ}かな？ {印象|いんしょう}かな？'],['OMdgldeidb8','③{他|ほか}の見方もないかな？'],['Iy363T9xAWY','④何がかくれているかな？']];
+const CARDS=[
+ {k:'SNSの{投稿|とうこう}',q:'そらまめニュース\n「駅前のパン屋『こむぎ堂』、もうすぐなくなるらしい！ 今日の午後、店の前を通ったら、シャッターが下りていた。きっと何かあったにちがいない。みんなに広めて！」',
+  l:['今日の午後、シャッターが下りていた。','もうすぐ、店がなくなるらしい。','きっと何かあったにちがいない。'],
+  h:['シャッターが下りる理由は、ほかにもないかな？','お店の人は、何と言っているのかな？','広めたあとで、まちがいだと分かったら、だれがこまる？']},
+ {k:'切りぬき動画',q:'題名「サッカークラブのキャプテン、練習をなまける！」\n（15{秒|びょう}の動画。みんなが走っている間、キャプテンがベンチにすわって、水を飲んでいる。）',
+  l:['キャプテンが、ベンチにすわっていた。','ほかの人は、走っていた。','キャプテンは、練習をなまけている。'],
+  h:['この15{秒|びょう}の前と後には、何があったのかな？','題名がなかったら、どう見えるかな？','だれが、何のために切りぬいたのかな？']},
+ {k:'コメントらん',q:'新しい公園についての記事に、3つのコメントがついた。\n「みんな、つまらないって言ってるよ。」\n「すべり台が一つ、ブランコが二つあった。」\n「最悪の公園。行かないほうがいい。」',
+  l:['みんな、つまらないと言っている。','すべり台が一つ、ブランコが二つあった。','{最悪|さいあく}の公園だ。'],
+  h:['「みんな」って、何人のことかな？','コメントを書いていない人は、どう思っているのかな？','小さい子や、お年{寄|よ}りから見たら、どうかな？']},
+ {k:'友達同士のうわさ',q:'「来週の遠足、中止になるらしいよ。」\n「えっ、だれが言ってたの？」\n「となりのクラスの子。先生が、こまった顔で電話していたんだって。」',
+  l:['来週の遠足は、中止になる。','先生が、電話をしていた。','先生は、こまった顔をしていた。'],
+  h:['電話は、本当に遠足の話だったのかな？','「こまった顔」は、だれが見てもそう見えるかな？','だれに聞けば、{確|たし}かめられるかな？']}];
+const KINDS=['{事実|じじつ}','{印象|いんしょう}','まだ分からない'];
+const TIPS=[['スライド','5まいまで。1まいに、伝えたいことを一つ。字は大きく、少なく。'],['ポスター＋発表','遠くからでも読める題名。指でさしながら話すと、伝わりやすい。'],['ニュース番組{風|ふう}','キャスター、現場からの{報告|ほうこく}、{解説|かいせつ}など、役を分ける。'],['クイズ形式','答えだけでなく、「なぜそう考えるのか」も話す。問題は2、3問まで。']];
+
+/* ========== 記録の保存 ========== */
+const KEY='omoikomi-stopper-v1',IDS=Object.keys(M),$=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const R=s=>s.replace(/\{(.+?)\|(.+?)\}/g,'<ruby>$1<rt>$2</rt></ruby>'), P=s=>s.replace(/\{(.+?)\|.+?\}/g,'$1');
+const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayJ=s=>{const[y,m,d]=s.split('-').map(Number);return `${m}月${d}日（${'日月火水木金土'[new Date(y,m-1,d).getDay()]}）`};
+const str=(v,n=2000)=>typeof v==='string'?v.slice(0,n):'';
+const num=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max?v:null;
+/* 読みこんだ記録は、決まった形にそろえてから使う */
+function clean(x){
+ if(!x||typeof x!=='object'||!/^[\w-]{1,40}$/.test(x.id)||!str(x.name).trim())return null;
+ const g={id:x.id,name:str(x.name,30),members:(Array.isArray(x.members)?x.members:[]).slice(0,12).map(v=>str(v,20)),scene:str(x.scene,60),form:num(x.form,3),aud:num(x.aud,1),missions:{},checks:CHECKS.map((_,i)=>!!x.checks?.[i]),memo:{},logs:{},updatedAt:Number.isFinite(x.updatedAt)?x.updatedAt:0,sample:!!x.sample};
+ for(const k of IDS){const m=x.missions?.[k]||{};g.missions[k]={s:num(m.s,2)??0,pin:!!m.pin,way:num(m.way,3)}}
+ for(const[k,v]of Object.entries(x.memo||{}).slice(0,80))if(/^[a-z]+\d*(-\d)?$/.test(k))g.memo[k]=typeof v==='number'?num(v,2):v===true?true:str(v);
+ for(const[k,v]of Object.entries(x.logs||{}).slice(-200))if(/^\d{4}-\d\d-\d\d$/.test(k)&&v)g.logs[k]={goal:str(v.goal),done:str(v.done),next:str(v.next)};
+ return g}
+const blank=()=>({id:null,name:'',members:[],scene:'',form:null});
+let db={groups:[],cur:null,draft:null},canSave=true;
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x)db={groups:(x.groups||[]).map(clean).filter(Boolean),cur:x.cur||null,draft:x.draft&&typeof x.draft==='object'?{...blank(),...x.draft}:null}}catch(e){canSave=false}}
+function save(g){if(g)g.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(db));canSave=true}catch(e){canSave=false}$('warn').hidden=canSave}
+load();save();
+try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}
+const cur=()=>db.groups.find(g=>g.id===db.cur);
+const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ========== 部品 ========== */
+const rocker=on=>`<svg class="rock" viewBox="0 0 52 78" aria-hidden="true"><rect x="2" y="2" width="48" height="74" rx="12" fill="${on?'#ffd23f':'#dfe3ec'}" stroke="#1c2a4a" stroke-width="3"/><rect x="11" y="11" width="30" height="56" rx="7" fill="#fff" stroke="#1c2a4a" stroke-width="3"/><path d="M12.500 ${on?39:12.500}h27v${on?20:26}${on?'a6 6 0 0 1-6 6h-15a6 6 0 0 1-6-6':''}z" fill="${on?'#ffe99a':'#eef0f5'}"/><path d="M11 39h30" stroke="#1c2a4a" stroke-width="3"/><circle cx="26" cy="${on?25:53}" r="5" fill="${on?'#17804c':'#9aa3b8'}"/></svg>`;
+const four=f=>`<ul class="four">${SWITCHES.map((s,i)=>`<li class="plate">${rocker(f(i))}<b>${R(s[0])}</b><span>${R(s[1])}</span></li>`).join('')}</ul>`;
+const sw=(k,s)=>`<div class="sw" role="group" aria-label="${k}の進みぐあい">${STATES.map((t,i)=>`<button id="st-${k}-${i}" class="s${i}" aria-pressed="${s===i}" data-a="state" data-k="${k}" data-v="${i}">${R(t)}</button>`).join('')}</div>`;
+const chips=(a,list,v,k='')=>`<div class="chips">${list.map((t,i)=>`<button type="button" class="chip" id="${a}${k}-${i}" aria-pressed="${v===i}" data-a="${a}" data-k="${k}" data-v="${i}">${R(t)}</button>`).join('')}</div>`;
+const memo=(g,k,label,ph='')=>`<label class="f" for="memo-${k}">${R(label)}<textarea id="memo-${k}" data-memo="${k}" placeholder="${ph}">${esc(g.memo[k])}</textarea></label>`;
+const dots=g=>`<div class="dots" aria-label="${IDS.map(k=>k+P(STATES[g.missions[k].s])).join('、')}">${IDS.map(k=>`<span class="dot s${g.missions[k].s}">${k}</span>`).join('')}</div>`;
+const sceneChips=v=>chips('scene',SCENES,SCENES.indexOf(v));
+
+/* ========== 画面 ========== */
+let editing=false;
+function vStart(){
+ const d=db.draft||blank(),show=editing||!db.groups.length;
+ const n=Math.max(6,d.members.length);
+ return `<div class="hero"><div class="w"><h1>思いこみストッパー発表会</h1><p>4年生や家の人が、ニュース・動画・SNS・うわさにふり回されないように、グループで3分${R('{以内|いない}')}の発表を作ろう。</p>${four(()=>true)}</div></div>
+ <div class="w">${db.groups.length?`<section><h2>自分のグループを選ぼう</h2><div class="gs">${db.groups.map(g=>`<button class="g" id="pick-${g.id}" data-a="pick" data-k="${g.id}"><b>${esc(g.name)}</b><span class="note">${esc(g.members.filter(Boolean).join('・'))||'メンバーはまだ'}</span>${dots(g)}</button>`).join('')}</div>
+ ${show?'':`<p style="margin-top:20px"><button class="btn main" id="new" data-a="new">＋ 新しいグループを作る</button></p>`}</section>`:''}
+ ${show?`<section id="formsec"><form class="form" id="gform"><h2>${d.id?'グループのことを直す':'グループを作ろう'}</h2>
+ <label class="f" for="gname">グループの名前<input type="text" id="gname" maxlength="30" value="${esc(d.name)}" autocomplete="off"></label><p class="err" id="gerr" hidden>グループの名前を書いてね。</p>
+ <div><b>メンバー</b><p class="note">本名は書かないで、ニックネームか番号にしよう。</p><div class="mem">${Array.from({length:n},(_,i)=>`<input type="text" id="mem-${i}" data-mem="${i}" maxlength="20" aria-label="メンバー${i+1}" placeholder="${i+1}人目" value="${esc(d.members[i])}" autocomplete="off">`).join('')}</div></div>
+ <div><b>選んだ場面</b><span class="note">（あとで決めてもいいよ）</span>${sceneChips(d.scene)}<input type="text" id="dscene" style="margin-top:10px" maxlength="60" aria-label="ほかの場面" placeholder="ほかの場面なら、ここに書く" value="${esc(SCENES.includes(d.scene)?'':d.scene)}"></div>
+ <div><b>発表の形</b><span class="note">（あとで決めてもいいよ）</span>${chips('form',FORMS,d.form)}</div>
+ <div class="row"><button class="btn main" id="gsave">${d.id?'これで直す':'このグループで始める'}</button>${db.groups.length?'<button type="button" class="btn" id="gcancel" data-a="cancel">やめる</button>':''}</div></form></section>`:''}</div>`}
+
+function vMenu(){
+ const g=cur();if(!g)return `<div class="w"><section><h2>先に、グループを選んでね</h2><p style="margin-top:16px"><a class="btn main" style="display:inline-flex;align-items:center;text-decoration:none" href="#start">グループを選ぶ</a></p></section></div>`;
+ const t=day(),log=g.logs[t]||{},past=Object.keys(g.logs).filter(k=>k!==t&&Object.values(g.logs[k]).some(Boolean)).sort().reverse(),last=past.find(k=>g.logs[k].next),pins=IDS.filter(k=>g.missions[k].pin);
+ return `<div class="top"><section class="w"><div><h1>${esc(g.name)}</h1><p>${esc(g.members.filter(Boolean).join('・'))}</p><p class="note">場面：${esc(g.scene)||'まだ決めていない'}　発表の形：${g.form===null?'まだ決めていない':R(FORMS[g.form])}</p></div><button class="btn small" id="edit" data-a="edit">グループのことを直す</button></section></div>
+ <div class="next"><div class="w"><b>次にやるミッション</b>${pins.length?pins.map(k=>`<a class="btn small" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="#mission-${k.toLowerCase()}">${k}　<span>${R(M[k].n)}</span></a>`).join(''):'<span>グループで話して、下から選ぼう。いくつ選んでもいいよ。</span>'}${last?`<p style="width:100%">前に書いた「次にすること」：${esc(g.logs[last].next)}</p>`:''}</div></div>
+ <div class="w"><section><h2>ミッションを選ぼう</h2><p>どこから始めてもだいじょうぶ。もどっても、同時に進めてもいいよ。</p><div class="ms">${IDS.map(k=>{const m=M[k],s=g.missions[k];return `<article class="m c${m.c} ${s.pin?'pin':''}"><div class="hd"><span class="let">${k}</span><h3>${R(m.n)}</h3></div><p>${R(m.p)}</p>${sw(k,s.s)}<div class="two"><button class="btn pinb" id="pin-${k}" data-a="pin" data-k="${k}" aria-pressed="${s.pin}">${s.pin?'✓ 次にやる':'次にやる'}</button><button class="btn" id="open-${k}" data-a="open" data-k="${k}">中を見る</button></div></article>`}).join('')}</div></section>
+ <div class="cols"><section><h2>みんなのチェックポイント</h2><p>${g.checks.filter(Boolean).length} / 6 できた</p>${CHECKS.map((c,i)=>`<label class="ck"><input type="checkbox" id="ck-${i}" data-ck="${i}" ${g.checks[i]?'checked':''}><span>${R(c)}</span></label>`).join('')}</section>
+ <section class="log"><h2>今日の記録</h2><p>${dayJ(t)}　書くと、自動で${R('{保存|ほぞん}')}されるよ。</p>${[['goal','今日のゴール'],['done','今日進んだこと'],['next','次にすること']].map(([k,l])=>`<label class="f" for="log-${k}">${l}<textarea id="log-${k}" data-log="${k}">${esc(log[k])}</textarea></label>`).join('')}
+ ${past.length?`<details id="past"><summary>前の記録を見る（${past.length}日分）</summary>${past.map(k=>`<dl class="past"><b>${dayJ(k)}</b>${[['goal','ゴール'],['done','進んだこと'],['next','次にすること']].map(([f,l])=>g.logs[k][f]?`<dt>${l}</dt><dd>${esc(g.logs[k][f])}</dd>`:'').join('')}</dl>`).join('')}</details>`:''}</section></div>
+ <section><h2>集めた四つのスイッチ</h2><p>Aの「道具箱」に書くと、スイッチが入るよ。</p><div style="color:var(--ink)">${four(i=>!!str(g.memo['a'+i]).trim())}</div></section></div>`}
+
+const EXTRA={
+A:g=>`<h2>道具箱</h2><div class="grid2">${SWITCHES.map((s,i)=>`<div class="box">${memo(g,'a'+i,s[0],'どの事例で、どう使われていた？')}</div>`).join('')}</div><div class="box" style="margin-top:16px">${memo(g,'a9','発表で使いたい{事例|じれい}','')}</div>`,
+B:g=>`<h2>見たい動画を選ぼう</h2><p class="note">新しい画面でYouTubeが開くよ。見終わったら、この画面にもどってこよう。</p><div class="grid2">${VIDEOS.map(([u,t],i)=>`<div class="box vid"><a href="https://youtu.be/${u}" target="_blank" rel="noopener"><span class="play"><svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path d="M3 2l19 11L3 24z" fill="#fff"/></svg></span><span>${R(t)}</span></a><label class="ck"><input type="checkbox" id="vid-${i}" data-flag="b${i}" ${g.memo['b'+i]===true?'checked':''}><span>見たよ</span></label></div>`).join('')}</div><div class="box" style="margin-top:16px">${memo(g,'b9','発表に使えそうなこと','')}</div>`,
+C:g=>`<h2>${R('{情報|じょうほう}')}カード</h2><p class="note">カードの話は、全部作り話です。</p><div class="grid2">${CARDS.map((c,i)=>`<div class="box"><h3>${R(c.k)}</h3><p class="quote">${R(c.q)}</p>${c.l.map((l,j)=>`<div class="ln">${R(l)}${chips('kind',KINDS,g.memo[`c${i}-${j}`],`c${i}-${j}`)}</div>`).join('')}<details id="hint-${i}"><summary>考えるヒント</summary><ul>${c.h.map(h=>`<li>${R(h)}</li>`).join('')}</ul></details>${memo(g,'c'+i,'{別|べつ}の見方・気づいたこと')}</div>`).join('')}</div>`,
+D:g=>`<h2>グループで決めよう</h2><div class="stack" style="margin-top:14px"><div class="box"><h3>だれに伝える？</h3>${chips('aud',FOR,g.aud)}</div><div class="box"><h3>どんな場面？</h3>${sceneChips(g.scene)}<input type="text" id="gscene" style="margin-top:10px" maxlength="60" aria-label="ほかの場面" placeholder="ほかの場面なら、ここに書く" value="${esc(SCENES.includes(g.scene)?'':g.scene)}"></div><div class="box"><h3>発表の形は？</h3>${chips('form',FORMS,g.form)}</div><div class="box">${memo(g,'d0','3分で話すこと')}</div><div class="box">${memo(g,'d1','{担当|たんとう}（だれが何をするか）')}</div></div>`,
+E:g=>`<h2>作るときのコツ</h2><div class="grid2">${TIPS.map((t,i)=>`<div class="box" ${g.form===i?'style="border-color:var(--blue);background:var(--blue2)"':''}><h3>${R(t[0])}${g.form===i?'（選んだ形）':''}</h3><p>${R(t[1])}</p></div>`).join('')}</div><div class="cols" style="margin-top:16px"><div class="box"><h3>3分タイマー</h3><p class="time" id="time" role="timer">3:00</p><div class="row" style="margin-top:10px"><button class="btn main" id="tgo" data-a="tgo">スタート</button><button class="btn" id="treset" data-a="treset">はじめから</button></div></div><div class="box">${memo(g,'e0','作るときのメモ')}</div></div>`,
+F:g=>`<h2>見てもらったことを書こう</h2><div class="stack" style="margin-top:14px"><div class="box">${memo(g,'f0','見てくれたグループ')}</div><div class="cols"><div class="box">${memo(g,'f1','よかったところ')}</div><div class="box">${memo(g,'f2','分かりにくかったところ')}</div></div><div class="box">${memo(g,'f3','直すところ・直したところ')}</div></div>`};
+function vMission(k){const g=cur();if(!g)return vMenu();const m=M[k],s=g.missions[k],li=a=>a.map(x=>`<li>${R(x)}</li>`).join('');
+ return `<div class="c${m.c}"><div class="mh"><section class="w"><button class="btn small" id="back" data-a="back">← ミッションを選ぶ画面へ</button><h1 style="margin-top:14px">${k}　${R(m.n)}</h1><p>${R(m.p)}</p></section></div></div>
+ <div class="w"><section class="how"><div class="stack"><div class="box"><h2>すること</h2><ol>${li(m.d)}</ol></div><div><h3>どうやって進める？</h3>${chips('way',WAYS,s.way,k)}</div><div><h3 style="margin-bottom:8px">今は、どこまで進んだ？</h3>${sw(k,s.s)}</div></div><div class="stack"><div class="box end"><h2>終わりの目安</h2><ul>${li(m.e)}</ul></div><div class="box help"><h2>${R('{困|こま}')}ったら</h2><ul>${li(m.h)}</ul></div></div></section>
+ <section style="padding-top:0">${EXTRA[k](g)}</section></div>`}
+
+function vList(){
+ const gs=db.groups,t=day(),tm=u=>{const d=new Date(u);return u?(day(d)===t?`今日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`:dayJ(day(d))):''};
+ return `<div class="w"><section><h1>みんなの一覧</h1>${gs.length?`<p>${gs.length}グループの進みぐあい。</p>
+ <div class="sum">${IDS.map(k=>{const c=n=>gs.filter(g=>g.missions[k].s===n).length;return `<div>${k}　${R(M[k].n.replace('ミッション',''))}<strong>${c(2)}<small style="font-size:.9rem"> / ${gs.length} できた</small></strong>${R(STATES[1])} ${c(1)}<span class="bar" aria-hidden="true"><i style="width:${c(2)/gs.length*100}%"></i><i style="width:${c(1)/gs.length*100}%"></i></span></div>`}).join('')}</div>
+ <div class="scroll" style="margin-top:14px"><table><thead><tr><th>グループ</th>${IDS.map(k=>`<th>${k}</th>`).join('')}<th>チェック</th><th>最後の記録</th><th></th></tr></thead><tbody>${gs.map(g=>`<tr><td><button class="nm" id="row-${g.id}" data-a="pick" data-k="${g.id}">${esc(g.name)}</button><div class="note">${esc(g.scene)||'場面はまだ'}<br>${g.form===null?'発表の形はまだ':R(FORMS[g.form])}</div></td>${IDS.map(k=>`<td><span class="cell s${g.missions[k].s}"><span>${R(STATES[g.missions[k].s])}${g.missions[k].pin?'<small>次にやる</small>':''}</span></span></td>`).join('')}<td><b>${g.checks.filter(Boolean).length} / 6</b></td><td class="note">${tm(g.updatedAt)}</td><td><button class="btn small" id="del-${g.id}" data-a="del" data-k="${g.id}" aria-label="${esc(g.name)}を消す" style="padding-inline:10px">消す</button></td></tr>`).join('')}</tbody></table></div>`:'<p>まだグループがありません。グループを作るか、ほかのタブレットの記録を読みこんでください。</p>'}</section>
+ ${gs.length?`<section style="padding-top:0"><h2>今日の記録</h2><div class="today">${gs.map(g=>{const l=g.logs[t]||{};return `<div class="box"><h3>${esc(g.name)}</h3><dl class="past" style="border:0;padding-bottom:0">${[['goal','今日のゴール'],['done','今日進んだこと'],['next','次にすること']].map(([f,n])=>`<dt>${n}</dt><dd>${esc(l[f])||'—'}</dd>`).join('')}</dl></div>`}).join('')}</div></section>`:''}
+ <div class="cols"><section><h2>記録を書き出す</h2><p>このタブレットの全グループの記録を、一つのファイルにします。</p><div class="row" style="margin-top:12px"><button class="btn main" id="exp" data-a="exp" ${gs.length?'':'disabled'}>ファイルに書き出す</button><button class="btn" id="copy" data-a="copy" ${gs.length?'':'disabled'}>文字でコピーする</button></div></section>
+ <section><h2>記録を読みこむ</h2><p>ほかのタブレットの記録を合わせます。同じグループは、新しいほうが${R('{残|のこ}')}ります。</p><div class="row" style="margin-top:12px"><button class="btn main" id="imp" data-a="imp">ファイルを選ぶ（いくつでも）</button><input type="file" id="file" multiple accept=".json,.txt,application/json,text/plain" hidden></div><details id="pasteD"><summary>コピーした文字で読みこむ</summary><textarea id="paste" aria-label="コピーした記録"></textarea><button class="btn small" id="pasteb" data-a="paste" style="margin-top:10px">読みこむ</button></details></section></div>
+ <section class="row"><button class="btn small" id="samp" data-a="sample">${gs.some(g=>g.sample)?'見本のグループを消す':'見本のグループを入れてみる'}</button>${gs.length?'<button class="btn small" id="wipe" data-a="wipe">全部の記録を消す</button>':''}</section></div>`}
+
+let route='';
+function render(keep=true){
+ const y=scrollY,f=document.activeElement?.id,open=[...document.querySelectorAll('details[open]')].map(d=>d.id);
+ const h=location.hash.slice(1)||(cur()?'menu':'start'),m=h.match(/^mission-([a-f])$/);
+ $('app').innerHTML=m?vMission(m[1].toUpperCase()):h==='menu'?vMenu():h==='list'?vList():vStart();
+ for(const n of['start','menu','list'])$('n-'+n).toggleAttribute('aria-current',(m?'menu':h)===n);
+ if(h===route&&keep){open.forEach(i=>$(i)&&($(i).open=true));scrollTo(0,y);if(f)$(f)?.focus({preventScroll:true})}else scrollTo(0,0);
+ route=h;tick()}
+const go=h=>{if(location.hash==='#'+h)render(false);else location.hash=h};
+addEventListener('hashchange',()=>{if(location.hash!=='#start')editing=false;render()});
+
+/* ========== お知らせ・確認 ========== */
+let undoData=null,tt;
+function toast(t,undo){$('toast-t').textContent=t;undoData=undo||null;$('toast-u').hidden=!undo;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,undo?9000:4500)}
+$('toast-u').onclick=()=>{if(undoData){db=JSON.parse(undoData);save();$('toast').hidden=true;render()}};
+let onOk;
+function ask(t,b,f){$('dlg-t').textContent=t;$('dlg-b').textContent=b;onOk=f;$('dlg').showModal()}
+$('dlg-no').onclick=()=>$('dlg').close();$('dlg-ok').onclick=()=>{$('dlg').close();onOk()};
+
+/* ========== 書き出し・読みこみ ========== */
+const pack=()=>JSON.stringify({app:KEY,exportedAt:new Date().toISOString(),groups:db.groups});
+async function exportFile(){
+ const d=new Date(),name=`stopper-${day(d)}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.json`,data=pack();
+ try{
+  if(window.claude?.use){const dl=await window.claude.use('downloads');if(!dl)throw 0;await dl.save({filename:name,data});return toast('書き出しました。')}
+  const file=new File([data],name,{type:'application/json'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return toast('書き出しました。')}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);toast('書き出しました。')
+ }catch(e){toast('ファイルにできませんでした。「文字でコピーする」を使ってください。')}}
+function merge(texts){
+ const before=JSON.stringify(db);let add=0,up=0,same=0,bad=0;
+ for(const t of texts){let list;try{const x=JSON.parse(t);if(x.app!==KEY||!Array.isArray(x.groups))throw 0;list=x.groups}catch(e){bad++;continue}
+  for(const r of list){const g=clean(r);if(!g){bad++;continue}
+   const i=db.groups.findIndex(o=>o.id===g.id);if(i<0){db.groups.push(g);add++}else if(g.updatedAt>db.groups[i].updatedAt){db.groups[i]=g;up++}else same++}}
+ save();render();
+ toast(`新しいグループ ${add}、新しくなった ${up}、そのまま ${same}`+(bad?`、読めなかったもの ${bad}`:''),add+up?before:null)}
+
+function samples(){const t=day(),mk=(name,members,scene,form,s,pin,ck,log,memo)=>clean({id:newId(),name:'見本：'+name,members,scene,form,missions:Object.fromEntries(IDS.map((k,i)=>[k,{s:s[i],pin:pin.includes(k)}])),checks:CHECKS.map((_,i)=>i<ck),logs:{[t]:log},memo,updatedAt:Date.now(),sample:true});
+ return[mk('ひまわり',['1番','2番','3番','4番'],SCENES[2],0,[2,2,1,2,1,0],'E',3,{goal:'スライドを3まい目まで作る',done:'2まい目までできた',next:'注意のスライドを作る'},{a0:'かんとくの話で使われていた',a1:'同じ話で、文を分けていた',a2:'べつの人の立場で考えていた',a3:'見えないところを考えていた'}),
+ mk('ペンギン',['5番','6番','7番'],SCENES[3],3,[1,0,2,1,0,0],'AD',1,{goal:'クイズの問題を考える',done:'',next:''},{}),
+ mk('ロケット',['8番','9番','10番','11番'],'',null,[0,1,0,0,0,0],'B',0,{goal:'動画を2本見る',done:'',next:''},{})]}
+
+/* ========== 3分タイマー ========== */
+let left=180000,end=0;
+function tick(){const e=$('time');if(end&&end<=Date.now()){end=0;left=0;toast('3分たちました。')}
+ if(!e)return;const s=Math.ceil((end?end-Date.now():left)/1000);e.textContent=s?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'3分たちました';$('tgo').textContent=end?'止める':left<180000&&left?'続ける':'スタート'}
+setInterval(tick,250);
+
+/* ========== おしたとき ========== */
+const target=()=>location.hash==='#mission-d'?cur():(db.draft??=blank());
+const ACT={
+ pick:k=>{db.cur=k;editing=false;db.draft=null;save();go('menu')},
+ new:()=>{editing=true;db.draft=blank();save();render();$('formsec').scrollIntoView();$('gname').focus({preventScroll:true})},
+ edit:()=>{const g=cur();db.draft={id:g.id,name:g.name,members:[...g.members],scene:g.scene,form:g.form};editing=true;save();go('start');requestAnimationFrame(()=>setTimeout(()=>$('formsec')?.scrollIntoView(),60))},
+ cancel:()=>{const b=db.draft?.id;editing=false;db.draft=null;save();b?go('menu'):render()},
+ state:(k,v)=>{const g=cur(),m=g.missions[k];m.s=v;if(v===2)m.pin=false;save(g);render()},
+ pin:k=>{const g=cur(),m=g.missions[k];m.pin=!m.pin;save(g);render()},
+ open:k=>go('mission-'+k.toLowerCase()),back:()=>go('menu'),
+ way:(k,v)=>{const g=cur(),m=g.missions[k];m.way=m.way===v?null:v;save(g);render()},
+ kind:(k,v)=>{const g=cur();if(g.memo[k]===v)delete g.memo[k];else g.memo[k]=v;save(g);render()},
+ aud:(k,v)=>{const g=cur();g.aud=g.aud===v?null:v;save(g);render()},
+ scene:(k,v)=>{const o=target();o.scene=o.scene===SCENES[v]?'':SCENES[v];save(o===db.draft?null:o);render()},
+ form:(k,v)=>{const o=target();o.form=o.form===v?null:v;save(o===db.draft?null:o);render()},
+ del:k=>{const g=db.groups.find(x=>x.id===k);ask(`「${g.name}」を消しますか？`,'このタブレットにある、このグループの記録が消えます。',()=>{const b=JSON.stringify(db);db.groups=db.groups.filter(x=>x.id!==k);if(db.cur===k)db.cur=null;save();render();toast('消しました。',b)})},
+ wipe:()=>ask('全部の記録を消しますか？','先に「ファイルに書き出す」をしておくと安心です。',()=>{const b=JSON.stringify(db);db={groups:[],cur:null,draft:null};save();render();toast('全部消しました。',b)}),
+ sample:()=>{if(db.groups.some(g=>g.sample)){db.groups=db.groups.filter(g=>!g.sample);if(!cur())db.cur=null}else db.groups.push(...samples());save();render()},
+ exp:exportFile,
+ copy:async()=>{try{await navigator.clipboard.writeText(pack());toast('コピーしました。')}catch(e){$('pasteD').open=true;$('paste').value=pack();$('paste').select();toast('下のらんの文字を、全部選んでコピーしてください。')}},
+ imp:()=>$('file').click(),paste:()=>{if($('paste').value.trim())merge([$('paste').value])},
+ tgo:()=>{if(end){left=Math.max(0,end-Date.now());end=0}else{if(!left)left=180000;end=Date.now()+left}tick()},treset:()=>{end=0;left=180000;tick()}
+};
+$('app').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a](b.dataset.k,+b.dataset.v)});
+$('app').addEventListener('input',e=>{const t=e.target,d=t.dataset,g=cur();
+ if(d.memo){g.memo[d.memo]=t.value;save(g)}
+ else if(d.log){(g.logs[shown]??={goal:'',done:'',next:''})[d.log]=t.value;save(g)}
+ else if(t.id==='gscene'){g.scene=t.value;save(g);syncScene(g.scene)}
+ else if(t.closest('#gform')){const o=db.draft??=blank();if(t.id==='gname'){o.name=t.value;$('gerr').hidden=true}else if(t.id==='dscene'){o.scene=t.value;syncScene(o.scene)}else if(d.mem){while(o.members.length<=+d.mem)o.members.push('');o.members[+d.mem]=t.value}save()}});
+const syncScene=v=>SCENES.forEach((s,i)=>$('scene-'+i)?.setAttribute('aria-pressed',s===v));
+$('app').addEventListener('change',async e=>{const t=e.target,d=t.dataset,g=cur();
+ if(d.ck){g.checks[+d.ck]=t.checked;save(g);render()}
+ else if(d.flag){g.memo[d.flag]=t.checked;save(g)}
+ else if(t.id==='file'){const fs=[...t.files];const tx=await Promise.all(fs.map(f=>f.text().catch(()=>'')));t.value='';merge(tx)}});
+$('app').addEventListener('submit',e=>{e.preventDefault();const d=db.draft||blank(),name=d.name.trim();
+ if(!name){$('gerr').hidden=false;$('gname').focus();return}
+ const v={name,members:d.members.map(s=>s.trim()).filter(Boolean),scene:d.scene.trim(),form:d.form};
+ let g=db.groups.find(x=>x.id===d.id);if(g)Object.assign(g,v);else{g=clean({id:newId(),...v});db.groups.push(g)}
+ db.cur=g.id;db.draft=null;editing=false;save(g);go('menu')});
+
+/* 日付が変わったら、新しい「今日の記録」にする */
+let shown=day();
+const newDay=()=>{if(!document.hidden&&day()!==shown){shown=day();render()}};
+addEventListener('visibilitychange',newDay);addEventListener('focus',newDay);
+/* 同じタブレットの、別のタブで変わったとき */
+addEventListener('storage',e=>{if(e.key===KEY){load();if(!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))render()}});
+if(db.draft)editing=true;
+render();
+}
+</script>
+</body>
+</html>
