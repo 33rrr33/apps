@@ -1717,6 +1717,25 @@
     "format": "12.5秒クイズ",
     "topic_kind": "脳トレ",
     "quiz_type": "pref"
+   },
+   "2027-01-01T12:00": {
+    "kind": "short",
+    "series_key": "quiz",
+    "theme": "脳トレ",
+    "num": 13,
+    "disp_num": 13,
+    "episode": "episodes/quiz/q013_num53.json",
+    "id": "-7ODcEVJqrw",
+    "title": "「53」を3個さがせ…10秒で見つけたら天才 #脳トレ #Shorts",
+    "made": "2026-12-30",
+    "comment": "見つけた人は「見つけた」とコメント👇 何秒で見つけた？フォローすると毎日1問届きます🧠",
+    "layout": "quiz",
+    "publish_at": "2027-01-01T12:00:00+09:00",
+    "hook_type": "挑戦型",
+    "format": "12.5秒クイズ",
+    "topic_kind": "脳トレ",
+    "quiz_type": "find_num",
+    "comment_posted": false
    }
   },
   "parked": [],
