@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>リアルタイム文字起こし</title>
+<meta name="description" content="話した言葉をその場で文字にして、大きく見せる・保存する">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c96f3f">
+<!-- ホーム画面から全画面で開くとiPhoneの音声認識が動かないことがあるため、
+     apple-mobile-web-app-capable は付けず、ふつうのブラウザで開くようにしている -->
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../icon-192.png">
+<style>
+  :root{
+    --bg:#f5f2ec;--panel:#fff;--ink:#2f2a24;--sub:#6f665b;--line:#e6ded0;
+    --accent:#b85c2c;--accent-soft:#fbeee4;--rec:#c62f2f;--size:20px;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#211d18;--panel:#2c2721;--ink:#f0e9dd;--sub:#b3a999;--line:#3d362d;
+    --accent:#e0895a;--accent-soft:#3a2f26;--rec:#d64545;
+  }}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html,body{height:100%}
+  body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.6;-webkit-text-size-adjust:100%}
+  button,select{font:inherit;color:inherit;min-height:44px;border-radius:12px;
+    border:1px solid var(--line);background:var(--panel);padding:6px 12px;cursor:pointer}
+  button:focus-visible,select:focus-visible,.text:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  button:disabled{opacity:.4;cursor:default}
+  header,.tools,.notice,footer{width:100%;max-width:860px;margin:0 auto;padding-left:16px;padding-right:16px}
+  header{display:flex;align-items:center;gap:8px;padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:6px}
+  h1{font-size:1.1rem;margin:0;flex:1;line-height:1.3}
+  header button,.tools button,.tools select{font-size:.88rem}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}
+  .notice{padding-bottom:10px}
+  .notice p{margin:0;background:var(--accent-soft);border-radius:12px;padding:10px 14px;font-size:.9rem}
+  #scroll{flex:1;min-height:0;overflow-y:auto;border-top:1px solid var(--line);background:var(--panel)}
+  #sheet{max-width:860px;margin:0 auto;padding:18px 16px 40px;font-size:var(--size);line-height:1.7}
+  .row{display:flex;gap:12px;margin:0 0 .5em}
+  .time{flex:none;width:44px;font-size:12px;color:var(--sub);padding-top:.5em;font-variant-numeric:tabular-nums;line-height:1.6}
+  .text{flex:1;min-width:0;overflow-wrap:anywhere;border-radius:6px}
+  #live .text{color:var(--sub)}
+  #empty{color:var(--sub);font-size:1rem}
+  #empty h2{color:var(--ink);font-size:1.15rem;margin:0 0 8px}
+  #empty p{margin:0 0 10px}
+  footer{padding-top:10px;padding-bottom:calc(12px + env(safe-area-inset-bottom));text-align:center}
+  #rec{width:100%;max-width:420px;min-height:60px;border:0;border-radius:30px;font-size:1.15rem;
+    font-weight:700;color:#fff;background:#b85c2c}
+  #rec.on{background:var(--rec)}
+  #status{margin:6px 0 0;font-size:.85rem;color:var(--sub);min-height:1.5em}
+  dialog{width:min(560px,calc(100vw - 24px));max-height:80vh;border:0;border-radius:18px;padding:18px;
+    background:var(--panel);color:var(--ink)}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
+  dialog h2{margin:0 0 10px;font-size:1.1rem}
+  .item{display:flex;gap:8px;margin-bottom:8px}
+  .item .open{flex:1;min-width:0;text-align:left}
+  .item .open.now{border-color:var(--accent);background:var(--accent-soft)}
+  .item b,.item span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .item b{font-size:.85rem}.item span{font-size:.85rem;color:var(--sub)}
+
+  /* 大きく見せるモード */
+  body.big{background:#000;color:#fff;--ink:#fff;--sub:#ffe27a;--line:#333;--panel:#000}
+  body.big header,body.big .tools,body.big .time{display:none}
+  body.big #scroll{border:0;padding-top:env(safe-area-inset-top)}
+  body.big #sheet{max-width:none;padding:24px 4vw 40px;font-size:calc(var(--size)*2);line-height:1.5;font-weight:700}
+  body.big footer{display:flex;gap:10px;align-items:center;justify-content:center;max-width:none}
+  body.big #rec{width:auto;min-height:48px;font-size:1rem;padding:6px 22px}
+  body.big #status{margin:0}
+  #exitBig{display:none}
+  body.big #exitBig{display:block;background:#222;border-color:#555}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎙️ リアルタイム文字起こし</h1>
+  <button id="history">これまでの記録</button>
+  <button id="new">＋ 新しく</button>
+</header>
+<div class="tools">
+  <select id="lang" aria-label="話す言葉">
+    <option value="ja-JP">日本語</option>
+    <option value="en-US">英語</option>
+    <option value="es-ES">スペイン語</option>
+    <option value="pt-BR">ポルトガル語</option>
+    <option value="zh-CN">中国語</option>
+    <option value="ko-KR">韓国語</option>
+  </select>
+  <button id="smaller" aria-label="文字を小さく">A−</button>
+  <button id="larger" aria-label="文字を大きく">A＋</button>
+  <button id="big">大きく見せる</button>
+  <button id="copy">コピー</button>
+  <button id="share">送る</button>
+  <button id="save">ファイルに保存</button>
+</div>
+<div class="notice" id="notice" role="alert" hidden><p></p></div>
+<div id="scroll">
+  <div id="sheet">
+    <div id="empty">
+      <h2>話した言葉が、ここに文字で出ます</h2>
+      <p>下の「はじめる」を押して、マイクの使用を「許可」してください。</p>
+      <p>まちがった文字は、タップするとその場で直せます。文字はこの端末に自動で残ります。</p>
+      <p>声は、文字にするためにブラウザの会社（GoogleやAppleなど）へ送られることがあります。名前や個人的な相談など、人に知られて困る話には使わないでください。</p>
+    </div>
+    <div id="lines"></div>
+    <div class="row" id="live" hidden><span class="time">…</span><span class="text"></span></div>
+  </div>
+</div>
+<footer>
+  <button id="rec">● はじめる</button>
+  <button id="exitBig">もとの画面</button>
+  <p id="status" role="status"></p>
+</footer>
+<dialog id="dlg">
+  <h2>これまでの記録</h2>
+  <div id="list"></div>
+  <button id="closeDlg">とじる</button>
+</dialog>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const KEY = 'mojiokoshi.records', SET = 'mojiokoshi.settings';
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+  const pad = n => String(n).padStart(2, '0');
+  const hm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  const day = t => { const d = new Date(t); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${hm(t)}`; };
+
+  // ---------- 記録 ----------
+  let records = load(KEY, []);            // [{id, lines:[{t, text}]}] 新しい順
+  const settings = Object.assign({ lang: 'ja-JP', size: 20 }, load(SET, {}));
+  let cur = records[0] || { id: Date.now(), lines: [] };
+
+  function persist() {
+    records = records.filter(r => r !== cur);
+    if (cur.lines.length) records.unshift(cur);
+    records.sort((a, b) => b.id - a.id);
+    try { localStorage.setItem(KEY, JSON.stringify(records)); }
+    catch { notice('この端末に保存できませんでした。「コピー」か「ファイルに保存」で残してください。'); }
+  }
+  const saveSettings = () => { try { localStorage.setItem(SET, JSON.stringify(settings)); } catch {} };
+
+  // ---------- 表示 ----------
+  function notice(msg) { $('notice').hidden = !msg; $('notice').firstElementChild.textContent = msg || ''; }
+  let statusTimer;
+  function status(msg, temp) {
+    clearTimeout(statusTimer);
+    $('status').textContent = msg;
+    if (temp) statusTimer = setTimeout(showState, 2500);
+  }
+  function showState() { status(wanted ? '聞いています…' : ''); }
+
+  // 上のほうを読み返している間は、勝手に下へ動かさない
+  function keepBottom(fn) {
+    const s = $('scroll'), near = s.scrollHeight - s.scrollTop - s.clientHeight < 120;
+    fn();
+    if (near) s.scrollTop = s.scrollHeight;
+  }
+  function refresh() {
+    const none = !cur.lines.length;
+    $('empty').hidden = !none || !$('live').hidden;
+    for (const id of ['copy', 'share', 'save']) $(id).disabled = none;
+  }
+  function addRow(line) {
+    const row = document.createElement('div'); row.className = 'row';
+    const time = document.createElement('span'); time.className = 'time'; time.textContent = hm(line.t);
+    const text = document.createElement('span'); text.className = 'text'; text.textContent = line.text;
+    text.contentEditable = 'true'; text.spellcheck = false;
+    text.setAttribute('role', 'textbox'); text.setAttribute('aria-label', hm(line.t) + 'の文字');
+    text.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); text.blur(); } };
+    text.oninput = () => { line.text = text.textContent; persist(); };
+    text.onblur = () => {
+      line.text = text.textContent.trim();
+      if (line.text) text.textContent = line.text;
+      else { cur.lines = cur.lines.filter(l => l !== line); row.remove(); }
+      persist(); refresh();
+    };
+    row.append(time, text); $('lines').append(row);
+  }
+  function renderAll() {
+    $('lines').textContent = '';
+    cur.lines.forEach(addRow); refresh();
+    $('scroll').scrollTop = $('scroll').scrollHeight;
+  }
+  function setLive(text) {
+    keepBottom(() => {
+      $('live').hidden = !text;
+      $('live').lastElementChild.textContent = text;
+      refresh();
+    });
+  }
+  function commit(text) {
+    text = text.trim();
+    if (!text) return;
+    const line = { t: Date.now(), text };
+    cur.lines.push(line);
+    keepBottom(() => { addRow(line); refresh(); });
+    persist();
+  }
+
+  // ---------- 音声認識 ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  let wanted = false, rec = null, restartTimer = 0, quickEnds = 0, wake = null;
+
+  const FATAL = {
+    'not-allowed': 'マイクが使えません。ブラウザの設定で、このページのマイクを「許可」にしてから、もう一度はじめてください。',
+    'service-not-allowed': '音声認識が使えません。iPhone・iPadは「設定」で音声入力をオンにして、Safariでこのページを開いてください。',
+    'audio-capture': 'マイクが見つかりません。マイクがつながっているか確かめてください。',
+    'language-not-supported': 'このブラウザは、選んだ言葉の文字起こしに対応していません。'
+  };
+
+  function listen() {
+    clearTimeout(restartTimer);
+    const r = rec = new SR(), started = Date.now(), done = new Set();
+    let pending = '', failed = '', heard = false;
+    r.lang = settings.lang;
+    r.interimResults = true;
+    r.continuous = !isAndroid;   // Androidは連続モードだと同じ文が何度も重なるため、一文ずつ聞く
+
+    r.onresult = e => {
+      if (rec !== r) return;
+      heard = true; notice('');
+      if (isAndroid) {           // Androidは「確定」の合図が早すぎることがあるので、終わってから確定する
+        const t = e.results[e.results.length - 1][0].transcript;
+        if (t.trim()) pending = t;
+      } else {
+        pending = '';
+        for (let i = 0; i < e.results.length; i++) {
+          if (done.has(i)) continue;
+          const t = e.results[i][0].transcript;
+          if (e.results[i].isFinal) { done.add(i); commit(t); }
+          else pending += t;
+        }
+      }
+      setLive(pending);
+    };
+    r.onerror = e => { if (rec === r) failed = e.error; };
+    r.onend = () => {
+      if (rec !== r) return;
+      rec = null;
+      commit(pending); setLive('');
+      if (!wanted) return;
+      if (FATAL[failed]) { stop(); notice(FATAL[failed]); return; }
+      quickEnds = !heard && Date.now() - started < 1500 ? quickEnds + 1 : 0;
+      if (failed === 'network') notice('インターネットにつながりにくいようです。つなぎ直しています…');
+      if (quickEnds >= 6) {
+        stop();
+        notice('音声認識が続けられませんでした。通信を確かめて、もう一度「はじめる」を押してください。だめなときは、ChromeかSafariで開いてください。');
+        return;
+      }
+      if (document.hidden) return;   // 画面に戻ったときに再開する
+      restartTimer = setTimeout(() => { if (wanted && !rec) listen(); }, quickEnds ? 400 * quickEnds : 80);
+    };
+    try { r.start(); }
+    catch { failed = 'start'; r.onend(); }
+  }
+  function button() {
+    $('rec').classList.toggle('on', wanted);
+    $('rec').textContent = wanted ? '■ とめる' : '● はじめる';
+    showState();
+  }
+  function start() {
+    wanted = true; quickEnds = 0; notice(''); button(); keepAwake();
+    if (!rec) listen();              // 前の認識が終わりかけなら、終わったあと自動で再開される
+  }
+  function stop() {
+    wanted = false; clearTimeout(restartTimer); button();
+    if (wake) { wake.release().catch(() => {}); wake = null; }
+    if (rec) { try { rec.stop(); } catch {} }
+  }
+  // 別の記録へ移る前に、いま話している分を確定して完全に止める
+  function stopNow() {
+    stop();
+    if (rec) { const r = rec; rec = null; commit($('live').lastElementChild.textContent); try { r.abort(); } catch {} }
+    setLive('');
+  }
+  async function keepAwake() {
+    if (!navigator.wakeLock || wake) return;
+    try {
+      const w = await navigator.wakeLock.request('screen');
+      if (!wanted) { w.release(); return; }
+      wake = w; w.addEventListener('release', () => { if (wake === w) wake = null; });
+    } catch {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !wanted) return;
+    keepAwake(); if (!rec) listen();
+  });
+
+  // ---------- 書き出し ----------
+  const asText = () => day(cur.lines[0].t) + '\n\n' + cur.lines.map(l => `[${hm(l.t)}] ${l.text}`).join('\n') + '\n';
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(asText()); status('コピーしました', true); }
+    catch { status('コピーできませんでした。「ファイルに保存」を使ってください', true); }
+  };
+  $('share').hidden = !navigator.share;
+  $('share').onclick = () => navigator.share({ title: '文字起こし', text: asText() }).catch(() => {});
+  $('save').onclick = () => {
+    const d = new Date(cur.lines[0].t), a = document.createElement('a');
+    // 先頭の目印は、Windowsのメモ帳などで文字化けしないため
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + asText()], { type: 'text/plain;charset=utf-8' }));
+    a.download = `文字起こし_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    status('ファイルに保存しました', true);
+  };
+
+  // ---------- 操作 ----------
+  $('rec').onclick = () => wanted ? stop() : start();
+  $('new').onclick = () => { stopNow(); persist(); cur = { id: Date.now(), lines: [] }; renderAll(); notice(''); };
+  $('lang').value = settings.lang;
+  $('lang').onchange = e => { settings.lang = e.target.value; saveSettings(); if (rec) rec.stop(); };
+  function size(d) {
+    settings.size = Math.min(44, Math.max(14, settings.size + d)); saveSettings();
+    document.documentElement.style.setProperty('--size', settings.size + 'px');
+  }
+  $('smaller').onclick = () => size(-3);
+  $('larger').onclick = () => size(3);
+  function big(on) {
+    document.body.classList.toggle('big', on);
+    if (on) document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    requestAnimationFrame(() => { $('scroll').scrollTop = $('scroll').scrollHeight; });
+  }
+  $('big').onclick = () => big(true);
+  $('exitBig').onclick = () => big(false);
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) big(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('big')) big(false); });
+
+  function renderList() {
+    const box = $('list'); box.textContent = '';
+    if (!records.length) box.textContent = 'まだ記録がありません。';
+    for (const r of records) {
+      const item = document.createElement('div'); item.className = 'item';
+      const open = document.createElement('button'); open.className = 'open' + (r === cur ? ' now' : '');
+      const b = document.createElement('b'); b.textContent = day(r.lines[0].t);
+      const s = document.createElement('span'); s.textContent = r.lines.map(l => l.text).join(' ').slice(0, 60);
+      open.append(b, s);
+      open.onclick = () => { if (r !== cur) { stopNow(); cur = r; renderAll(); } $('dlg').close(); };
+      const del = document.createElement('button'); del.textContent = '消す';
+      del.onclick = () => {
+        if (!confirm(day(r.lines[0].t) + ' の記録を消しますか？\n元にはもどせません。')) return;
+        if (r === cur) { stopNow(); cur = { id: Date.now(), lines: [] }; renderAll(); }
+        records = records.filter(x => x !== r); persist(); renderList();
+      };
+      item.append(open, del); box.append(item);
+    }
+  }
+  $('history').onclick = () => { renderList(); $('dlg').showModal(); };
+  $('closeDlg').onclick = () => $('dlg').close();
+
+  size(0); renderAll();
+  if (!SR) {
+    $('rec').disabled = true;
+    notice('このブラウザは文字起こしに対応していません。パソコンとAndroidはChrome、iPhone・iPadはSafariで開いてください。');
+  }
+})();
+</script>
+</body>
+</html>
