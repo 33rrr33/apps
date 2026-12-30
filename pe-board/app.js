@@ -87,20 +87,20 @@ function over() {
   const q = [[b.x - g, b.y - g], [b.x + b.w + g, b.y - g], [b.x + b.w + g, b.y + b.h + g], [b.x - g, b.y + b.h + g]].map(p => local(o, ...p));
   let s = `<polygon points="${q.map(p => p.map(v => v.toFixed(1)).join()).join(' ')}" fill="none" stroke="#fff" stroke-width="${5 * k}" pointer-events="none"/><polygon points="${q.map(p => p.map(v => v.toFixed(1)).join()).join(' ')}" fill="none" stroke="${o.lock ? '#7a8894' : '#f5811f'}" stroke-width="${2.5 * k}" stroke-dasharray="${8 * k} ${5 * k}" pointer-events="none"/>`;
   if (!o.lock) {
-    const used = [];
-    const hd = (n, p, ico) => {
-      let x = clamp(p[0], 20 * k, W - 20 * k), y = clamp(p[1], 20 * k, H - 20 * k);
-      for (let t = 0; t < 4 && used.some(u => Math.hypot(u[0] - x, u[1] - y) < 42 * k); t++) { x += (x > W / 2 ? -44 : 44) * k; }
-      used.push([x, y]);
-      s += `<g data-h="${n}" transform="translate(${x} ${y}) scale(${k})" style="cursor:pointer"><circle r="24" fill="transparent"/><circle r="17" fill="#f5811f" stroke="#fff" stroke-width="3"/><path d="${ico}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    const c = local(o, b.x + b.w / 2, b.y + b.h / 2);
+    const hd = (n, p, ico) => {            // つまみ。小さい道具でも、道具そのものをつかめるように離して置く
+      const d = Math.hypot(p[0] - c[0], p[1] - c[1]) || 1, m = Math.max(1, 52 * k / d);
+      const x = clamp(c[0] + (p[0] - c[0]) * m, 20 * k, W - 20 * k), y = clamp(c[1] + (p[1] - c[1]) * m, 20 * k, H - 20 * k);
+      s += `<g data-h="${n}" transform="translate(${x} ${y}) scale(${k})" style="cursor:pointer"><circle r="28" fill="transparent"/><circle r="19" fill="#f5811f" stroke="#fff" stroke-width="3"/><path d="${ico}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>`;
     };
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
     let top = local(o, cx, b.y - g - 34 * k / o.s);
     if (top[1] < 15 * k || top[1] > H - 15 * k || top[0] < 15 * k || top[0] > W - 15 * k) top = local(o, cx, b.y + b.h + g + 34 * k / o.s);
     hd('rot', top, 'M7 -3A8 8 0 1 0 7 4M8 -8V-2H2');
-    hd('size', q[2], 'M-7 -7L7 7M-7 -1V-7H-1M7 1V7H1');
-    if (o.w && o.k !== 'photo') hd('w', local(o, b.x + b.w + g, cy), 'M-8 0H8M-4 -4L-8 0L-4 4M4 -4L8 0L4 4');
-    if (o.h && o.k !== 'photo') hd('h', local(o, cx, b.y + b.h + g), 'M0 -8V8M-4 -4L0 -8L4 -4M-4 4L0 8L4 4');
+    const tall = b.h * o.s / k > 110, wide = b.w * o.s / k > 110, st1 = o.w && o.k !== 'photo';
+    if (!st1 || o.h || tall) hd('size', q[2], 'M-7 -7L7 7M-7 -1V-7H-1M7 1V7H1');
+    if (st1 && (!o.h || tall)) hd('w', local(o, b.x + b.w + g, cy), 'M-8 0H8M-4 -4L-8 0L-4 4M4 -4L8 0L4 4');
+    if (st1 && o.h && wide && tall) hd('h', local(o, cx, b.y + b.h + g), 'M0 -8V8M-4 -4L0 -8L4 -4M-4 4L0 8L4 4');
   }
   gOv.innerHTML = s;
 }
@@ -112,28 +112,32 @@ function fit() {                           // ボードを置き場いっぱい�
 new ResizeObserver(fit).observe($('stage'));
 
 function head() {
-  $('name').innerHTML = `${esc(st.name || '体育ボード')}<small>${st.id ? (isSaved() ? '保存ずみ' : '変更あり（まだ保存していません）') : 'まだ保存していません'}</small>`;
-  $('bUndo').disabled = !undo.length; $('bRedo').disabled = !redo.length;
+  $('name').innerHTML = `${esc(st.name || '体育ボード')}<small>${st.id && isSaved() ? '保存ずみ' : 'まだ保存していません'}</small>`;
+  $('bUndo').disabled = !undo.length;
 }
 
-/* ---- 下の道具（えらんだ素材のボタン） ---- */
+/* ---- 下のボタン（えらんだ素材に使うもの。ふだんは少しだけ見せる） ---- */
+let bar = '';
+const btn = (a, t, c = '') => `<button data-a="${a}"${c && ` class="${c}"`}>${t}</button>`;
 function tools() {
   const o = cur(), t = $('tools');
-  if (!o) { t.innerHTML = '<span class="hint">素材をタップするとボードに出ます。ボードの素材は、指で動かせます。2本指で回転・大きさも変えられます。</span>'; return; }
-  const d = D[o.k];
-  t.innerHTML = (o.lock ? '' : (d.ask && !d.pic ? '<button data-a="text" class="main">文字を変える</button>' : '') +
-    (o.c && !d.pic ? `<span class="sw" role="group" aria-label="色">${Object.keys(COL).map(c => `<button data-c="${c}" style="background:${COL[c]}" aria-label="${COLN[c]}" aria-pressed="${o.c === c}"></button>`).join('')}</span>` : '') +
-    (d.parts ? '<button data-a="split">ばらす</button>' : '') +
-    '<button data-a="copy">複製</button><button data-a="flip">左右反転</button><button data-a="rl" aria-label="左に回す">⟲</button><button data-a="rr" aria-label="右に回す">⟳</button><button data-a="small" aria-label="小さく">小さく</button><button data-a="big" aria-label="大きく">大きく</button><button data-a="front">前へ</button><button data-a="back">後ろへ</button>') +
-    `<button data-a="lock">${o.lock ? '🔒 固定をはずす' : '固定'}</button>` + (o.lock ? '<span class="hint">固定中です。動きません。</span>' : '<button data-a="del" class="del">削除</button>');
+  if (!o) { t.innerHTML = '<span class="hint">道具を引っぱって、ボードに置きます。一覧に戻すと消えます。</span>'; return; }
+  const d = D[o.k], col = o.c && !d.pic;
+  if (o.lock) { t.innerHTML = btn('lock', '🔒 固定をはずす') + '<span class="hint">固定中です。動きません。</span>'; return; }
+  if (bar === 'color' && col) {
+    t.innerHTML = `<span class="sw" role="group" aria-label="色">${Object.keys(COL).map(c => `<button data-c="${c}" style="background:${COL[c]}" aria-label="${COLN[c]}" aria-pressed="${o.c === c}"></button>`).join('')}</span>` + btn('main', '戻る'); return;
+  }
+  if (bar === 'more') { t.innerHTML = btn('main', '戻る') + btn('rl', '⟲ 回す') + btn('rr', '⟳ 回す') + btn('small', '小さく') + btn('big', '大きく') + btn('front', '前に出す') + btn('back', '後ろへ') + btn('lock', '固定') + (d.parts ? btn('split', 'ばらす') : ''); return; }
+  t.innerHTML = (d.ask && !d.pic ? btn('text', '文字を変える', 'main') : '') + (col ? btn('color', `<i style="background:${COL[o.c]}"></i>色`) : '') + btn('copy', 'ふやす') + btn('flip', '反対向き') + btn('more', 'ほか') + btn('del', '消す', 'del');
 }
-function select(i) { sel = i; over(); tools(); }
+function select(i) { sel = i; bar = ''; over(); tools(); }
 $('tools').addEventListener('click', e => {
   const b = e.target.closest('button'), o = cur(); if (!b || !o) return;
-  if (b.dataset.c) { o.c = b.dataset.c; redrawOne(); tools(); commit(); return; }
+  if (b.dataset.c) { o.c = b.dataset.c; bar = ''; redrawOne(); tools(); commit(); return; }
   act(b.dataset.a);
 });
 function act(a) {
+  if (a === 'color' || a === 'more' || a === 'main') { bar = a; return tools(); }
   const o = cur(); if (!o || (o.lock && a !== 'lock')) return;
   if (a === 'text') return editText();
   if (a === 'rl' || a === 'rr') o.r = (Math.round(o.r / 15) * 15 + (a === 'rr' ? 15 : -15)) % 360;
@@ -143,7 +147,7 @@ function act(a) {
   if (a === 'copy') { const c = clone(o); c.x = clamp(o.x + 50, 0, W); c.y = clamp(o.y + 50, 0, H); st.items.splice(++sel, 0, c); }
   if (a === 'front' && sel < st.items.length - 1) { st.items.splice(sel, 1); st.items.push(o); sel = st.items.length - 1; }
   if (a === 'back' && sel > 0) { st.items.splice(sel, 1); st.items.unshift(o); sel = 0; }
-  if (a === 'del') { st.items.splice(sel, 1); sel = -1; }
+  if (a === 'del') { st.items.splice(sel, 1); sel = -1; bar = ''; }
   if (a === 'split') {
     const parts = D[o.k].parts.map(p => { const c = mk(...clone(p)), [x, y] = local(o, o.f * c.x, c.y); return Object.assign(c, { x:clamp(x, 0, W), y:clamp(y, 0, H), r:o.r + o.f * c.r, s:o.s * c.s, f:o.f * c.f }); });
     st.items.splice(sel, 1, ...parts); sel = -1;
@@ -160,25 +164,55 @@ function addItem(o) {
   st.items.splice(at, 0, o); sel = at; commit(); draw(); tools();
 }
 function place() { const n = drop++ % 8; return [W / 2 - 140 + (n % 4) * 95, H / 2 - 50 + (n >> 2) * 110]; }
-let cat = '', palFor = '';
+let tab = 'tool', cat = '', palFor = '';
+const TABS = [['tool', '道具'], ['people', '人'], ['mark', 'しるし'], ['text', '文字']];
 function palette(keep) {
-  const cs = catsOf(st.bg); if (!cs.includes(cat) && cat !== 'all') cat = cs[0];
+  const cs = catsOf(st.bg).filter(c => !COMMON.includes(c)), rest = CATS.map(c => c[0]).filter(c => !COMMON.includes(c) && !cs.includes(c));
+  if (palFor !== st.bg || !cat) cat = cs[0];
   palFor = st.bg;
-  $('cats').innerHTML = cs.map(k => [k, CATS.find(c => c[0] === k)[1]]).concat([['all', 'すべて']]).map(([k, n]) => `<button role="tab" data-k="${k}" aria-selected="${k === cat}">${n}</button>`).join('') + '<button data-k="photo">写真</button>';
-  const l = $('list'), y = l.scrollTop;
-  l.innerHTML = itemsOf(cat).map(k => `<button data-k="${k}" aria-label="${esc(D[k].n)}"${cat === 'set' || D[k].parts || (D[k].w > 400 && k !== 'photo') ? ' class="wide"' : ''}><svg><g>${inner(mk(k, 0, 0))}</g></svg></button>`).join('') +
-    (cat === 'text' ? PHRASES.map(([t, c]) => `<button class="word wide" data-t="${t}" data-c="${c}" style="background:${COL[c]};color:${inkOn(c)};border-color:#26384a">${t}</button>`).join('') : '');
+  $('cats').innerHTML = TABS.map(([k, n]) => `<button role="tab" data-k="${k}" aria-selected="${k === tab}">${n}</button>`).join('');
+  const op = k => `<option value="${k}"${k === cat ? ' selected' : ''}>${k === 'all' ? 'すべての道具' : CATS.find(c => c[0] === k)[1]}</option>`;
+  $('kind').innerHTML = cs.map(op).join('') + (rest.length ? `<optgroup label="ほかの運動">${rest.map(op).join('')}</optgroup>` : '') + op('all'); $('kind').hidden = tab !== 'tool';
+  const l = $('list'), y = l.scrollTop, x = l.scrollLeft, now = tab === 'tool' ? cat : tab;
+  const ks = now === 'all' ? itemsOf('all').filter(k => !COMMON.includes(D[k].cat)) : itemsOf(now);
+  l.innerHTML = ks.map(k => `<button data-k="${k}" aria-label="${esc(D[k].n)}"${D[k].parts || D[k].w > 400 ? ' class="wide"' : ''}><svg><g>${inner(mk(k, 0, 0))}</g></svg></button>`).join('') +
+    (now === 'text' ? PHRASES.map(([t, c]) => `<button class="word wide" data-t="${t}" data-c="${c}" style="background:${COL[c]};color:${inkOn(c)};border-color:#26384a">${t}</button>`).join('') : '');
   l.querySelectorAll('svg').forEach(s => { const b = s.firstChild.getBBox(); s.setAttribute('viewBox', [b.x - 8, b.y - 8, b.width + 16, b.height + 16].join(' ')); });
-  l.scrollTop = keep ? y : 0;
+  l.scrollTop = keep ? y : 0; l.scrollLeft = keep ? x : 0;
 }
-$('cats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === 'photo') return photoDlg(); cat = b.dataset.k; palette(); });
-$('list').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const [x, y] = place();
+$('cats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; palette(); } });
+$('kind').onchange = () => { cat = $('kind').value; palette(); };
+function fromTile(b, x, y) {
   if (b.dataset.t) return addItem(mk('label', x, y, { t:b.dataset.t, c:b.dataset.c }));
-  const k = b.dataset.k, big = D[k].hollow || k === 'lanes' || D[k].parts;
-  addItem(mk(k, big ? W / 2 : x, big ? H / 2 + 40 : y));
-  if (D[k].long) editText();
+  addItem(mk(b.dataset.k, x, y)); if (D[b.dataset.k].long) editText();
+}
+/* 一覧からボードへ引っぱって置く（軽くタップしても、まん中に置ける） */
+let pull = null, pulled = false;
+const inBox = (r, x, y) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+$('list').addEventListener('pointerdown', e => { const b = e.target.closest('button'); pulled = false; if (b && e.button === 0 && !pull) pull = { b, id:e.pointerId, x:e.clientX, y:e.clientY }; });
+addEventListener('pointermove', e => {
+  if (!pull || e.pointerId !== pull.id) return;
+  const dx = e.clientX - pull.x, dy = e.clientY - pull.y;
+  if (!pull.g) {
+    if (Math.hypot(dx, dy) < 10) return;
+    const s = pull.b.querySelector('svg'), z = document.createElement('div'); z.id = 'ghost';
+    if (s) { const v = s.viewBox.baseVal; z.innerHTML = s.outerHTML; z.style.width = v.width / px() + 'px'; z.style.height = v.height / px() + 'px'; }
+    else { z.className = 'word'; z.textContent = pull.b.textContent; z.style.cssText = pull.b.style.cssText; }
+    document.body.append(z); pull.g = z;
+  }
+  pull.g.style.left = e.clientX + 'px'; pull.g.style.top = e.clientY + 'px';
+});
+function endPull(e, ok) {
+  if (!pull || e.pointerId !== pull.id) return;
+  const p = pull; pull = null; if (!p.g) return;
+  p.g.remove(); pulled = true; setTimeout(() => { pulled = false; }, 50);
+  if (ok && inBox(board.getBoundingClientRect(), e.clientX, e.clientY)) fromTile(p.b, ...at(e));
+}
+addEventListener('pointerup', e => endPull(e, true)); addEventListener('pointercancel', e => endPull(e, false));
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || pulled) return;
+  const k = b.dataset.k, big = k && (D[k].hollow || k === 'lanes' || D[k].parts);
+  fromTile(b, ...(big ? [W / 2, H / 2 + 40] : place()));
 });
 
 /* ---- 指・マウスの操作 ---- */
@@ -217,7 +251,8 @@ board.addEventListener('pointermove', e => {
   } else if (e.pointerId !== g.id) return;
   else if (g.m === 'move') {
     if (!g.go && Math.hypot(p[0] - g.p[0], p[1] - g.p[1]) < 5 * px()) return;
-    g.go = 1; o.x = clamp(s.x + p[0] - g.p[0], 0, W); o.y = clamp(s.y + p[1] - g.p[1], 0, H);
+    g.go = 1; g.out = !document.body.classList.contains('show') && inBox($('pal').getBoundingClientRect(), e.clientX, e.clientY); $('pal').classList.toggle('trash', g.out);
+    o.x = clamp(s.x + p[0] - g.p[0], 0, W); o.y = clamp(s.y + p[1] - g.p[1], 0, H);
   } else if (g.m === 'rot') o.r = snap(s.r + (Math.atan2(p[1] - s.y, p[0] - s.x) - Math.atan2(g.p[1] - s.y, g.p[0] - s.x)) * 180 / Math.PI);
   else if (g.m === 'size') o.s = clamp(s.s * Math.hypot(p[0] - s.x, p[1] - s.y) / Math.max(10, Math.hypot(g.p[0] - s.x, g.p[1] - s.y)), .2, 8);
   else {                                   // 横・たてだけのばす（反対がわは動かさない）
@@ -232,7 +267,8 @@ board.addEventListener('pointermove', e => {
 function up(e) {
   if (!fingers.delete(e.pointerId)) return;
   if (!g) return;
-  if (g.m === 'pinch' ? fingers.size < 2 : e.pointerId === g.id) { const resized = g.m !== 'move'; g = null; for (const o of st.items) { o.x = +o.x.toFixed(1); o.y = +o.y.toFixed(1); } if (resized && cur()) redrawOne(); commit(); }
+  if (g.m === 'pinch' ? fingers.size < 2 : e.pointerId === g.id) { const resized = g.m !== 'move', out = g.out && e.type === 'pointerup'; g = null; $('pal').classList.remove('trash');
+    if (out) { act('del'); return; } for (const o of st.items) { o.x = +o.x.toFixed(1); o.y = +o.y.toFixed(1); } if (resized && cur()) redrawOne(); commit(); }
 }
 board.addEventListener('pointerup', up); board.addEventListener('pointercancel', up);
 $('stage').addEventListener('pointerdown', e => { if (e.target === $('stage') && sel >= 0) select(-1); });
@@ -251,7 +287,7 @@ document.addEventListener('keydown', e => {
   if (c && k === 'd') { e.preventDefault(); return act('copy'); }
   if (k === 'delete' || k === 'backspace') { e.preventDefault(); return act('del'); }
   const m = { arrowleft:[-1, 0], arrowright:[1, 0], arrowup:[0, -1], arrowdown:[0, 1] }[k];
-  if (m && !o.lock && !e.target.closest('#pal,#top')) { e.preventDefault(); const n = e.shiftKey ? 50 : 10; o.x = clamp(o.x + m[0] * n, 0, W); o.y = clamp(o.y + m[1] * n, 0, H); gIt.children[sel].setAttribute('transform', tf(o)); over(); commit(); }
+  if (m && !o.lock && !e.target.closest('#pal')) { e.preventDefault(); const n = e.shiftKey ? 50 : 10; o.x = clamp(o.x + m[0] * n, 0, W); o.y = clamp(o.y + m[1] * n, 0, H); gIt.children[sel].setAttribute('transform', tf(o)); over(); commit(); }
 });
 
 /* ---- 小さいお知らせ・画面 ---- */
@@ -272,7 +308,12 @@ $('dClose').onclick = closeDlg;
 $('dlg').addEventListener('close', () => document.body.append($('toast')));
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
 const goUndo = () => { travel(undo, redo); tools(); }, goRedo = () => { travel(redo, undo); tools(); };
-$('bUndo').onclick = goUndo; $('bRedo').onclick = goRedo;
+$('bUndo').onclick = goUndo;
+$('bMenu').onclick = () => {
+  const fs = { scene:['場面の例を見る', sceneDlg], new:['新しく作る', () => placeDlg()], list:['保存したボードを開く', listDlg], photo:['写真を入れる', photoDlg], png:['画像にして保存・送る', makePng], redo:['「戻す」を取り消す', () => { closeDlg(); goRedo(); }] };
+  const b = dlg('メニュー', `<div class="menu">${Object.keys(fs).map(k => `<button data-m="${k}"${k === 'redo' && !redo.length ? ' disabled' : ''}>${fs[k][0]}</button>`).join('')}</div>`, true);
+  b.onclick = e => { const m = e.target.dataset.m; if (m) fs[m][1](); };
+};
 
 function ask(title, val, ok, o = {}) {      // 文字を入れてもらう
   const b = dlg(title, `<form>${o.long ? `<textarea rows="3" maxlength="60" aria-label="${title}"></textarea>` : `<input type="text" maxlength="${o.max || 40}" aria-label="${title}" autocomplete="off">`}${o.words ? `<div class="row">${o.words.map(w => `<button type="button" data-w="${w}">${w}</button>`).join('')}</div>` : ''}<div class="row"><button class="main" style="flex:1;font-size:18px">決定</button></div></form>`, true);
@@ -291,7 +332,6 @@ function sceneDlg() {
   const b = dlg('場面の例をえらぶ', `<div class="cards">${SCENES.map((s, i) => card(boardSVG(s), s.name, `data-i="${i}"`)).join('')}</div><p class="note">えらんだ場面は、自由に動かして変えられます。元の例はそのまま残ります。</p>`);
   b.onclick = e => { const c = e.target.closest('[data-i]'); if (!c) return; const s = SCENES[c.dataset.i], had = st.items.length; closeDlg(); openBoard(s, '', s.name); tools(); if (had) toast(`「${s.name}」を開きました`, '前のボードに戻す', goUndo); };
 }
-$('bScene').onclick = sceneDlg;
 const placeCards = on => Object.keys(BG).map(k => card(boardSVG({ bg:k, items:[] }), BG[k][0], `data-b="${k}"`, k === on ? 'on' : '')).join('');
 $('bBg').onclick = () => {                 // 置いた素材はそのままで、場所だけ変える
   const b = dlg('場所を変える', `<div class="cards">${placeCards(st.bg)}</div><div class="row"><button data-p="1">自分の写真を背景にする</button></div>`);
@@ -302,10 +342,9 @@ function placeDlg(start) {                 // 場所をえらんで、何もな�
   const b = dlg('どこでやりますか？', `<div class="cards">${start && had ? card(boardSVG(st), '前回の続き', 'data-go="1"', 'on') : ''}${placeCards()}</div>`);
   b.onclick = e => {
     const c = e.target.closest('button'); if (!c) return; closeDlg(); if (c.dataset.go) return;
-    cat = ''; openBoard({ bg:c.dataset.b, items:[] }, '', ''); palette(); tools(); if (had) toast('新しいボードにしました', '前のボードに戻す', goUndo);
+    cat = ''; openBoard({ bg:c.dataset.b, items:[] }, '', ''); tab = 'tool'; palette(); tools(); if (had) toast('新しいボードにしました', '前のボードに戻す', goUndo);
   };
 }
-$('bNew').onclick = () => placeDlg();
 
 /* ---- 写真 ---- */
 let asBg = false;
@@ -365,7 +404,6 @@ function listDlg() {
     if (a === 'del') { all.splice(i, 1); if (store(all)) { listDlg(); head(); toast(`「${x.name}」を削除しました`, '元に戻す', () => { store([...boards(), x]); listDlg(); head(); }); } }
   };
 }
-$('bList').onclick = listDlg;
 function give(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 function exportAll() {
   const list = boards(), pics = {}; list.forEach(b => b.items.forEach(o => { if (o.src && IMG[o.src]) pics[o.src] = IMG[o.src]; }));
@@ -384,7 +422,7 @@ $('fJson').onchange = async () => {
 /* ---- 画像（PNG）にする ---- */
 let pngUrl;
 const dataURL = async u => { const b = await (await fetch(u)).blob(); return new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(b); }); };
-$('bPng').onclick = async () => {
+async function makePng() {
   try {
     let raw = boardSVG(st);
     for (const u of new Set(raw.match(/sozai\/[^"]+(?=")/g) || [])) raw = raw.replaceAll(`"${u}"`, `"${await dataURL(u)}"`);
@@ -399,7 +437,7 @@ $('bPng').onclick = async () => {
     const b = dlg('画像にしました', `<img id="pngimg" alt="ボードの画像" src="${pngUrl}"><div class="row">${can ? '<button class="main" data-a="share">写真に保存・送る</button>' : ''}<button data-a="file"${can ? '' : ' class="main"'}>ファイルに保存</button></div>`);
     b.onclick = e => { const a = e.target.dataset.a; if (a === 'share') navigator.share({ files:[file] }).catch(() => {}); if (a === 'file') give(blob, name); };
   } catch { toast('画像にできませんでした'); }
-};
+}
 
 /* ---- 見せるモード ---- */
 let wake;
