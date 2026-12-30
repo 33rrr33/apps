@@ -1716,7 +1716,8 @@
     "hook_type": "挑戦型",
     "format": "12.5秒クイズ",
     "topic_kind": "脳トレ",
-    "quiz_type": "pref"
+    "quiz_type": "pref",
+    "comment_posted": true
    },
    "2027-01-01T12:00": {
     "kind": "short",
@@ -1735,6 +1736,25 @@
     "format": "12.5秒クイズ",
     "topic_kind": "脳トレ",
     "quiz_type": "find_num",
+    "comment_posted": false
+   },
+   "2027-01-02T06:00": {
+    "kind": "short",
+    "series_key": "quiz",
+    "theme": "脳トレ",
+    "num": 14,
+    "disp_num": 14,
+    "episode": "episodes/quiz/q014_pref_2ma.json",
+    "id": "xNSCq56F29Q",
+    "title": "読みの2文字目が「ま」の県は5つ。あと1つわかる？ #脳トレ #都道府県クイズ #Shorts",
+    "made": "2026-12-31",
+    "comment": "わかった人はコメントで答えてね👇 何秒でわかった？フォローすると毎日1問届きます🧠",
+    "layout": "quiz",
+    "publish_at": "2027-01-02T06:00:00+09:00",
+    "hook_type": "挑戦型",
+    "format": "12.5秒クイズ",
+    "topic_kind": "脳トレ",
+    "quiz_type": "pref",
     "comment_posted": false
    }
   },
