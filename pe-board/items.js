@@ -44,6 +44,32 @@ const POSE = {
   kick:{ h:[-6,-40,-4], n:[-5,-18], p:[0,10], a:[[-4,-15],[12,-10],[25,-20]], b:[[-5,-15],[-20,-10],[-31,-20]], l:[[2,12],[18,28],[38,32]], m:[[-2,12],[-6,32],[-11,50]] },
   shoot:{ h:[2,-38,-12], n:[0,-16], p:[-2,12], a:[[2,-14],[16,-30],[16,-56]], b:[[0,-14],[12,-32],[13,-56]], l:[[0,14],[7,32],[3,51]], m:[[-4,14],[-3,33],[-12,50]] },
   dribble:{ h:[8,-36,6], n:[4,-14], p:[-4,14], a:[[5,-11],[18,2],[32,8]], b:[[3,-11],[-10,0],[-16,12]], l:[[-2,16],[13,30],[10,50]], m:[[-4,16],[-14,32],[-26,48]] },
+  keeper:{ h:[0,-26,0], n:[0,-6], p:[0,18], a:[[-9,-6],[-30,-12],[-44,-30]], l:[[-6,20],[-24,32],[-24,50]], front:1 },
+  guard:{ h:[0,-28,0], n:[0,-8], p:[0,16], a:[[-9,-8],[-30,-2],[-50,-10]], l:[[-6,18],[-22,32],[-22,50]], front:1 },
+  header:{ h:[4,-46,-8], n:[2,-24], p:[-6,2], a:[[2,-20],[16,-14],[26,-24]], b:[[0,-20],[-14,-14],[-24,-22]], l:[[-6,4],[-2,24],[-16,38]], m:[[-8,4],[-14,22],[-30,32]] },
+  over:{ h:[2,-36,-10], n:[0,-14], p:[-2,14], a:[[2,-12],[18,-28],[16,-56]], b:[[0,-12],[10,-32],[8,-58]], l:[[0,16],[8,33],[5,51]], m:[[-4,16],[-8,34],[-18,50]] },
+  trap:{ h:[2,-40,8], n:[0,-18], p:[-2,10], a:[[0,-15],[14,-6],[24,2]], b:[[-2,-15],[-15,-6],[-24,2]], l:[[0,12],[18,12],[24,22]], m:[[-4,12],[-5,32],[-8,50]] },
+  pass:{ h:[4,-38,4], n:[2,-16], p:[-3,12], a:[[3,-12],[16,-8],[32,-14]], b:[[2,-10],[14,0],[32,-6]], l:[[0,14],[14,30],[18,50]], m:[[-5,14],[-14,32],[-22,50]] },
+  layup:{ h:[6,-44,-10], n:[4,-22], p:[-2,4], a:[[5,-19],[16,-38],[18,-62]], b:[[3,-19],[16,-12],[28,-20]], l:[[0,6],[20,6],[16,28]], m:[[-4,6],[-8,26],[-20,42]] },
+  receive:{ h:[8,-28,-4], n:[2,-8], p:[-14,16], a:[[4,-4],[20,8],[40,10]], b:[[2,-2],[18,12],[40,14]], l:[[-12,18],[8,30],[-2,50]], m:[[-14,18],[-20,36],[-34,50]] },
+  attack:{ h:[4,-46,-8], n:[0,-24], p:[-6,2], a:[[0,-20],[6,-44],[22,-64]], b:[[2,-20],[18,-26],[32,-36]], l:[[-6,4],[-6,22],[-24,32]], m:[[-8,4],[-16,20],[-36,20]] },
+  hold:{ h:[4,-38,8], n:[0,-15], p:[-4,14], a:[[2,-11],[14,4],[30,0]], b:[[0,-11],[10,8],[26,6]], l:[[0,16],[12,31],[15,50]], m:[[-5,16],[-13,33],[-20,50]] },
+  dodge:{ h:[-16,-34,-20], n:[-9,-14], p:[2,12], a:[[-7,-11],[8,-18],[20,-32]], b:[[-9,-11],[-24,-4],[-36,-14]], l:[[4,14],[20,28],[26,50]], m:[[0,14],[-10,32],[-8,50]] },
+  touch:{ h:[12,-38,8], n:[7,-16], p:[-4,10], a:[[7,-13],[26,-16],[46,-18]], b:[[5,-13],[-12,-6],[-20,6]], l:[[-2,12],[18,22],[16,44]], m:[[-4,12],[-12,32],[-34,38]] },
+  ground:{ h:[16,-18,20], n:[6,-2], p:[-14,10], a:[[8,2],[20,18],[28,36]], b:[[6,2],[14,22],[22,38]], l:[[-12,12],[6,26],[0,50]], m:[[-14,12],[-26,30],[-32,50]] },
+  leap:{ h:[6,-34,12], n:[0,-14], p:[-14,6], a:[[2,-10],[20,-16],[38,-24]], b:[[0,-10],[16,-22],[32,-34]], l:[[-12,8],[12,12],[40,18]], m:[[-12,8],[10,4],[38,8]] },
+  finish:{ h:[9,-40,-6], n:[5,-18], p:[-2,10], a:[[5,-15],[20,-34],[22,-58]], b:[[3,-15],[-10,-34],[-14,-56]], l:[[0,12],[19,22],[16,44]], m:[[-2,12],[-10,32],[-33,36]] },
+  back2:{ h:[9,-38,0], n:[5,-17], p:[-2,10], a:[[3,-14],[-10,-2],[-28,-6]], b:[[2,-14],[-12,2],[-28,0]], l:[[0,12],[19,22],[16,44]], m:[[-2,12],[-10,32],[-33,36]] },
+  ski:{ h:[10,-34,8], n:[4,-14], p:[-12,8], a:[[6,-11],[16,2],[30,-4]], b:[[4,-11],[14,4],[26,0]], l:[[-10,10],[10,24],[0,46]], m:[[-12,10],[4,26],[-8,46]] },
+  skate:{ h:[12,-34,10], n:[6,-14], p:[-6,8], a:[[7,-11],[22,-4],[36,-14]], b:[[4,-11],[-12,-6],[-28,-14]], l:[[-4,10],[14,26],[10,44]], m:[[-6,10],[-24,22],[-44,30]] },
+  bridge:{ h:[24,20,170], n:[17,4], p:[-17,2], a:[[18,6],[32,24],[31,46]], b:[[16,6],[26,26],[24,46]], l:[[-17,4],[-34,18],[-32,46]], m:[[-17,4],[-30,20],[-25,46]], curve:[0,-30] },
+  wheel:{ h:[0,22,180], n:[0,2], p:[0,-22], a:[[-9,4],[-18,26],[-24,48]], l:[[-6,-24],[-30,-38],[-54,-50]], front:1 },
+  bat:{ h:[0,30,180], n:[0,8], p:[0,-18], a:[[-9,10],[-20,28],[-18,50]], l:[[-6,-22],[-9,-40],[-8,-60]], front:1 },
+  bal:{ h:[12,-36,10], n:[5,-16], p:[-8,2], a:[[5,-13],[24,-16],[42,-22]], b:[[3,-13],[-12,-22],[-28,-32]], l:[[-6,4],[-6,28],[-4,50]], m:[[-8,2],[-30,0],[-54,-6]] },
+  wide:{ h:[0,-40,0], n:[0,-18], p:[0,10], a:[[-9,-18],[-28,-20],[-48,-20]], l:[[-5,12],[-5,32],[-5,50]], front:1 },
+  bend:{ h:[26,12,80], n:[14,-2], p:[-12,-8], a:[[14,2],[16,22],[14,42]], b:[[12,2],[12,24],[8,44]], l:[[-11,-4],[-8,22],[-6,50]], m:[[-12,-4],[-12,22],[-12,50]], curve:[4,-14] },
+  tug:{ h:[-22,-28,-20], n:[-16,-8], p:[-8,16], a:[[-13,-4],[4,2],[24,2]], b:[[-14,-4],[-2,6],[12,4]], l:[[-6,18],[12,30],[24,50]], m:[[-9,18],[2,36],[6,52]] },
+  dance3:{ h:[0,-40,-6], n:[0,-18], p:[0,10], a:[[-9,-18],[-26,-8],[-13,6]], b:[[9,-18],[24,-34],[30,-56]], l:[[-6,12],[-12,31],[-16,50]], m:[[6,12],[16,30],[14,50]], front:1 },
   swing:{ h:[-2,-40,6], n:[-2,-18], p:[-4,10], a:[[0,-15],[14,-6],[24,-16]], b:[[-3,-15],[10,-2],[22,-12]], l:[[-2,12],[12,30],[18,50]], m:[[-6,12],[-14,31],[-22,50]] },
   throw:{ h:[6,-40,4], n:[3,-18], p:[-3,10], a:[[4,-15],[20,-14],[34,-22]], b:[[2,-15],[-16,-24],[-22,-44]], l:[[-1,12],[14,28],[24,48]], m:[[-5,12],[-14,32],[-26,48]] },
   crouch:{ h:[30,-8,30], n:[17,0], p:[-14,-8], a:[[17,4],[24,22],[27,44]], b:[[15,4],[18,24],[20,44]], l:[[-14,-4],[2,14],[-8,40]], m:[[-14,-4],[-26,18],[-46,40]] },
@@ -280,6 +306,61 @@ D.p_swing.d = o => person('swing',o.c)+`<g transform="translate(24 -16) rotate(-
 add('p_ride','一輪車に乗る','people',o=>`<g transform="translate(0 30)">${D.unicycle.d({c:'blue'})}</g>`+person('ride',o.c),{c:'red'});
 add('p_stilt','竹馬に乗る','people',o=>[-18,18].map(x=>L(`M${x} -66V72`,K,10)+L(`M${x} -66V72`,'#8fb84d',6)).join('')+person('stilt',o.c)+[-18,18].map(x=>R(x-10,30,20,8,2,WOOD)).join(''),{c:'red'});
 add('p_kickboard','ビート板で泳ぐ','people',o=>`<g transform="translate(76 0) rotate(90) scale(.8 .7)">${D.kick.d({c:'yellow'})}</g>`+person('glide',o.c),{c:'red'});
+// 道具を持って動いている人
+const withK = (k, x, y, z = 1, r = 0, c) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${z})">${D[k].d({ ...D[k], c:c || D[k].c })}</g>`;
+const mover = (k, n, pose, fr = () => '', bk = () => '') => add('p_'+k, n, 'people', o => bk(o) + person(pose, o.c) + fr(o), { c:'red' });
+mover('sdrib','サッカーのドリブル','run',()=>withK('soccer',38,40,.62));
+mover('skick','ける','kick',()=>withK('soccer',62,36,.62));
+mover('trap','ボールを止める','trap',()=>withK('soccer',27,42,.6));
+mover('header','ヘディング','header',()=>withK('soccer',34,-64,.62));
+mover('throwin','スローイン','over',()=>withK('soccer',14,-74,.62));
+mover('keeper','ゴールを守る','keeper');
+mover('bdrib','ドリブル','dribble',()=>withK('basket',40,32,.68));
+mover('bshoot','シュート','over',()=>withK('basket',18,-76,.68));
+mover('bpass','パス','pass',()=>withK('basket',50,-11,.68));
+mover('layup','走ってシュート','layup',()=>withK('basket',21,-81,.68));
+mover('guard','守る','guard');
+mover('hshoot','ハンドボールのシュート','attack',()=>withK('handball',30,-76,.66));
+mover('receive','レシーブ','receive',()=>withK('softvolley',46,-16,.6));
+mover('toss','トス','over',()=>withK('softvolley',22,-82,.6));
+mover('attack','アタック','attack',()=>withK('softvolley',42,-74,.6));
+mover('block','ブロック','hang');
+mover('serve','サーブ','throw',()=>withK('softvolley',46,-34,.6));
+mover('forehand','ラケットで打つ','swing',()=>withK('racket',50,-44,.62,40));
+mover('smash','ラケットで高く打つ','over',()=>withK('badracket',26,-96,.62,14)+withK('shuttle',62,-124,.5,-120));
+mover('bthrow','ボールを投げる','throw',()=>withK('ball',-26,-58,.62,0,'yellow'));
+mover('bcatch','ボールを取る','hold',()=>withK('ball',34,-12,.62,0,'yellow'));
+mover('dodge','よける','dodge');
+mover('touch','タッチする','touch');
+mover('pitch','ボールを投げる','throw',()=>withK('softball',-24,-54,.6));
+mover('fly','高いボールを取る','over',()=>withK('glove',14,-72,.55)+withK('softball',30,-104,.6));
+mover('ground','ころがったボールを取る','ground',()=>withK('glove',34,40,.5,20)+withK('softball',64,44,.6));
+mover('baton','バトンを持って走る','run',()=>withK('baton',34,-14,.5,-50));
+mover('batonpass','バトンをわたす','touch',()=>withK('baton',54,-18,.5));
+mover('leap','はばとび','leap');
+mover('finish','ゴールする','finish');
+mover('overhurdle','ハードルをとぶ','jump',()=>'',()=>withK('hurdle',12,48));
+mover('carry','ボールを持って走る','run',()=>withK('rugby',20,-6,.62,-20));
+mover('rpass','後ろへパス','back2',()=>withK('rugby',-44,-5,.62,-15));
+mover('tagpull','タグを取る','touch',()=>P('M44 -20H56L60 20H42Z',COL.yellow));
+mover('try','トライ','ground',()=>withK('rugby',32,46,.62));
+mover('ski','スキー','ski',()=>L('M30 -8L12 54',K,5),()=>L('M-54 57H40Q52 56 58 44',K,10)+L('M-54 57H40Q52 56 58 44',COL.blue,5));
+mover('skate','スケート','skate',()=>L('M2 57H26',K,5)+L('M-56 40L-34 42',K,5));
+mover('sled','そりに乗る','sit',()=>'',()=>withK('sled',4,50,.8));
+mover('snowthrow','雪玉を投げる','throw',()=>C(-26,-58,13,'#fff'));
+mover('bridge','ブリッジ','bridge');
+mover('wheel','側方倒立回転','wheel');
+mover('koumori','こうもり','bat',()=>L('M-50 -58H50',K,10)+L('M-50 -58H50',STEEL,5));
+mover('balance','片足でバランス','bal');
+mover('wide','うでを広げてわたる','wide');
+mover('hula','フープを回す','wide',()=>L('M-44 4Q0 34 44 4',K,10)+L('M-44 4Q0 34 44 4',COL.yellow,6),()=>L('M-44 4Q0 -26 44 4',K,10)+L('M-44 4Q0 -26 44 4',COL.yellow,6));
+mover('bend','体を曲げる','bend');
+mover('tug','つなを引く','tug',()=>'',()=>L('M-46 8Q-10 2 76 1',K,13)+L('M-46 8Q-10 2 76 1','#e4c58c',8));
+mover('bigball','大きなボールを転がす','pass',()=>withK('bigball',74,8,.85));
+mover('dance3','おどる','dance3');
+mover('naruko','なるこでおどる','cheer',()=>withK('naruko',-26,-66,.55)+withK('naruko',26,-66,.55,36));
+mover('ponpon','ポンポンでおどる','wide',()=>withK('ponpon',-52,-20,.5)+withK('ponpon',52,-20,.5));
+add('p_pair','手をつなぐ','people',o=>`<g transform="translate(-47 0)">${person('wide',o.c)}</g><g transform="translate(47 0)">${person('wide',o.c==='blue'?'red':'blue')}</g>`,{c:'red'});
 add('p_adult','先生','people',o=>person('adult',o.c),{c:'green'});
 add('bib','ビブス','people',o=>P('M-26 -34Q-14 -28 -13 -36H-7Q0 -18 7 -36H13Q14 -28 26 -34L30 -20Q20 -14 26 2V38H-26V2Q-20 -14 -30 -20Z',COL[o.c])+(o.t?T(0,14,o.t,32,inkOn(o.c)):''),{c:'red',t:'',ask:'ビブスの番号（なくてもよい）',opt:1,max:2});
 add('pin','まるい人マーク','people',o=>C(0,0,30,COL[o.c],'style="stroke:#fff;stroke-width:5"')+(o.t?T(0,0,o.t,textW(o.t,30)>46?20:32,inkOn(o.c)):''),{c:'blue',t:'A',ask:'文字（1〜3字）',opt:1,max:3});
@@ -350,20 +431,39 @@ D.photo = { n:'写真', cat:'', flat:1, d:o => IMG[o.src] ? `<image x="${-o.w/2}
 /* ---- 分類ごとに出す素材（学習指導要領・体育の領域に合わせる） ---- */
 const TOOLS = 'tablet camera board watch whistle score';
 const LISTS = {
-  body:'rope longrope hoop can stilts unicycle stick ball bigball carton paper towel gom ladder marker cone beam tsuna step p_hop p_ride p_stilt',
+  body:'rope longrope hoop can stilts unicycle stick ball bigball carton paper towel gom ladder marker cone beam tsuna step',
   app:'mat matlong matthick slope box3 box4 box5 box6 box8 boxs3 boxs4 boxs5 boxs6 spring step bar bar3 pad belt beam rokuboku climb wall handl handr feet stage gom '+TOOLS,
   set:Object.keys(SETS).filter(k=>k!=='s_line').join(' '),
   fix:'bar bar3 jungle untei poles rokuboku slide tire beam sand pad',
   field:'baton ringbaton hurdle minihurdle gomhurdle boxhurdle sand zonetk highjump gomjump matthick hoop blocks gun tape lanes track4 track5 cone marker ladder measure '+TOOLS,
-  swim:'kick pull helper waterring stone ball lane floor goggle swimcap vest ladderpool watch whistle board tablet p_glide p_kickboard p_crawl p_breast p_back p_ball',
+  swim:'kick pull helper waterring stone ball lane floor goggle swimcap vest ladderpool watch whistle board tablet',
   goal:'soccer basket handball football rugby ball goal handgoal minigoal goaltop hoopgoal portdai portman tag hoop cone marker bib basketcart '+TOOLS,
   net:'softvolley volley ball net badnet gomnet racket badracket shuttle tennisball tabletennis cone marker bib basketcart '+TOOLS,
   base:'softball smallball ball tee bat fatbat racket glove base homebase fan hoop cone marker bib '+TOOLS,
   game:'ball smallball bigball target targetstand pins treasure tag hachi hoop carton minigoal gomnet cone marker bib basketcart score whistle',
-  dance:'player speaker drum tambourine naruko ponpon cloth fan2 hoop paper tablet board p_dance1 p_dance2',
+  dance:'player speaker drum tambourine naruko ponpon cloth fan2 hoop paper tablet board',
   snow:'ski skate sled snowball snowman cone whistle',
   fes:'flag1 flag2 flag3 flag4 flag5 tent gatein gateout track4 track5 lanes tamaire tama oodama tsuna baton ringbaton hachi tape mikoshi banner mic gun bench drum ponpon',
 };
+/* 運動・場所ごとに出す「人」の動き */
+const MOVES = {
+  app:'dive roll straddle handstand wheel bridge vault run hang support koumori balance', set:'dive roll straddle handstand wheel bridge vault run balance',
+  fix:'hang support koumori wide jump', body:'hop ride stilt hula wide balance bigball bend tug run jump',
+  field:'crouch run baton batonpass finish overhurdle jump leap', swim:'glide kickboard crawl breast back ball',
+  goal:'bdrib bshoot bpass layup guard hshoot sdrib skick keeper carry rpass tagpull', net:'receive toss attack block serve forehand smash',
+  base:'swing pitch throw fly ground run', game:'bthrow bcatch dodge touch run throw', dance:'dance1 dance2 dance3 naruko ponpon pair cheer', snow:'ski skate sled snowthrow',
+  fes:'crouch run baton batonpass finish tug throw cheer dance3 naruko ponpon',
+};
+const MOVES_AT = {                         // コートが決まっているときは、その競技の動きだけ
+  soccer:'sdrib skick trap header throwin keeper run guard', basket:'bdrib bshoot bpass layup guard run cheer', volley:'serve receive toss attack block',
+  dodge:'bthrow bcatch dodge run', grass:'carry rpass tagpull try run sdrib skick trap keeper',
+};
+const EVERY = 'p_stand p_hand p_sit p_cheer p_adult s_line bib pin'.split(' ');
+function peopleOf(c, bg) {
+  if (c === 'all' || !MOVES[c]) return itemsOf('people');
+  const m = MOVES_AT[bg] && PLACE[bg][0] === c ? MOVES_AT[bg] : MOVES[c];
+  return [...new Set([...m.split(' ').map(k => 'p_' + k), ...EVERY, ...itemsOf('people').filter(k => k.startsWith('x_'))])];
+}
 /* 場所ごとに、先に出す分類 */
 const COMMON = ['people','mark','text'];
 const PLACE = {

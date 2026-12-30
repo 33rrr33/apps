@@ -172,9 +172,9 @@ function palette(keep) {
   palFor = st.bg;
   $('cats').innerHTML = TABS.map(([k, n]) => `<button role="tab" data-k="${k}" aria-selected="${k === tab}">${n}</button>`).join('');
   const op = k => `<option value="${k}"${k === cat ? ' selected' : ''}>${k === 'all' ? 'すべての道具' : CATS.find(c => c[0] === k)[1]}</option>`;
-  $('kind').innerHTML = cs.map(op).join('') + (rest.length ? `<optgroup label="ほかの運動">${rest.map(op).join('')}</optgroup>` : '') + op('all'); $('kind').hidden = tab !== 'tool';
+  $('kind').innerHTML = cs.map(op).join('') + (rest.length ? `<optgroup label="ほかの運動">${rest.map(op).join('')}</optgroup>` : '') + op('all'); $('kind').hidden = tab !== 'tool' && tab !== 'people';
   const l = $('list'), y = l.scrollTop, x = l.scrollLeft, now = tab === 'tool' ? cat : tab;
-  const ks = now === 'all' ? itemsOf('all').filter(k => !COMMON.includes(D[k].cat)) : itemsOf(now);
+  const ks = now === 'all' ? itemsOf('all').filter(k => !COMMON.includes(D[k].cat)) : tab === 'people' ? peopleOf(cat, st.bg) : itemsOf(now);
   l.innerHTML = ks.map(k => `<button data-k="${k}" aria-label="${esc(D[k].n)}"${D[k].parts || D[k].w > 400 ? ' class="wide"' : ''}><svg><g>${inner(mk(k, 0, 0))}</g></svg></button>`).join('') +
     (now === 'text' ? PHRASES.map(([t, c]) => `<button class="word wide" data-t="${t}" data-c="${c}" style="background:${COL[c]};color:${inkOn(c)};border-color:#26384a">${t}</button>`).join('') : '');
   l.querySelectorAll('svg').forEach(s => { const b = s.firstChild.getBBox(); s.setAttribute('viewBox', [b.x - 8, b.y - 8, b.width + 16, b.height + 16].join(' ')); });
