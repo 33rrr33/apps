@@ -1664,7 +1664,7 @@
     "title": "「ぬ」の中に1つだけ「め」…見つけたら天才 #脳トレ #Shorts",
     "made": "2026-12-28",
     "comment": "見つけた人は「見つけた」とコメント👇 何秒で見つけた？フォローすると毎日1問届きます🧠",
-    "comment_posted": false,
+    "comment_posted": true,
     "layout": "quiz",
     "publish_at": "2026-12-30T12:00:00+09:00",
     "hook_type": "挑戦型",
@@ -1698,7 +1698,7 @@
     "thumbnail": true,
     "notify_subscribers": true,
     "comment": "いちばん難しかったのは第何問でしたか？コメントで教えてね👇",
-    "comment_posted": false
+    "comment_posted": true
    },
    "2026-12-31T06:00": {
     "kind": "short",
