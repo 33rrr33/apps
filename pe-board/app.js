@@ -57,6 +57,7 @@ function openBoard(b, id, name) { st = { id, name, bg:b.bg, items:clone(b.items)
 let bgNow = '';
 function draw() {
   if (bgNow !== st.bg) { gBg.innerHTML = BG[st.bg][1](); bgNow = st.bg; }
+  if (palFor !== st.bg) palette();
   gIt.innerHTML = st.items.map((o, i) => `<g class="it" data-i="${i}" transform="${tf(o)}">${inner(o)}</g>`).join('');
   st.items.forEach((o, i) => pad(i)); over(); head();
 }
@@ -159,13 +160,16 @@ function addItem(o) {
   st.items.splice(at, 0, o); sel = at; commit(); draw(); tools();
 }
 function place() { const n = drop++ % 8; return [W / 2 - 140 + (n % 4) * 95, H / 2 - 50 + (n >> 2) * 110]; }
-let cat = 'yard';
-function palette() {
-  $('cats').innerHTML = CATS.map(([k, n]) => `<button role="tab" data-k="${k}" aria-selected="${k === cat}">${n}</button>`).join('') + '<button data-k="photo">写真</button>';
-  const l = $('list'); l.scrollTop = 0;
-  l.innerHTML = Object.keys(D).filter(k => D[k].cat === cat).map(k => `<button data-k="${k}"${cat === 'set' || k === 's_line' ? ' class="wide"' : ''}><svg><g>${inner(mk(k, 0, 0))}</g></svg>${D[k].n}</button>`).join('') +
+let cat = '', palFor = '';
+function palette(keep) {
+  const cs = catsOf(st.bg); if (!cs.includes(cat) && cat !== 'all') cat = cs[0];
+  palFor = st.bg;
+  $('cats').innerHTML = cs.map(k => [k, CATS.find(c => c[0] === k)[1]]).concat([['all', 'すべて']]).map(([k, n]) => `<button role="tab" data-k="${k}" aria-selected="${k === cat}">${n}</button>`).join('') + '<button data-k="photo">写真</button>';
+  const l = $('list'), y = l.scrollTop;
+  l.innerHTML = itemsOf(cat).map(k => `<button data-k="${k}" aria-label="${esc(D[k].n)}"${cat === 'set' || D[k].parts || (D[k].w > 400 && k !== 'photo') ? ' class="wide"' : ''}><svg><g>${inner(mk(k, 0, 0))}</g></svg></button>`).join('') +
     (cat === 'text' ? PHRASES.map(([t, c]) => `<button class="word wide" data-t="${t}" data-c="${c}" style="background:${COL[c]};color:${inkOn(c)};border-color:#26384a">${t}</button>`).join('') : '');
   l.querySelectorAll('svg').forEach(s => { const b = s.firstChild.getBBox(); s.setAttribute('viewBox', [b.x - 8, b.y - 8, b.width + 16, b.height + 16].join(' ')); });
+  l.scrollTop = keep ? y : 0;
 }
 $('cats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === 'photo') return photoDlg(); cat = b.dataset.k; palette(); });
 $('list').addEventListener('click', e => {
@@ -288,11 +292,20 @@ function sceneDlg() {
   b.onclick = e => { const c = e.target.closest('[data-i]'); if (!c) return; const s = SCENES[c.dataset.i], had = st.items.length; closeDlg(); openBoard(s, '', s.name); tools(); if (had) toast(`「${s.name}」を開きました`, '前のボードに戻す', goUndo); };
 }
 $('bScene').onclick = sceneDlg;
-$('bBg').onclick = () => {
-  const b = dlg('背景をえらぶ', `<div class="cards">${Object.keys(BG).map(k => card(boardSVG({ bg:k, items:[] }), BG[k][0], `data-b="${k}"`, k === st.bg ? 'on' : '')).join('')}</div><div class="row"><button data-p="1">自分の写真を背景にする</button></div>`);
+const placeCards = on => Object.keys(BG).map(k => card(boardSVG({ bg:k, items:[] }), BG[k][0], `data-b="${k}"`, k === on ? 'on' : '')).join('');
+$('bBg').onclick = () => {                 // 置いた素材はそのままで、場所だけ変える
+  const b = dlg('場所を変える', `<div class="cards">${placeCards(st.bg)}</div><div class="row"><button data-p="1">自分の写真を背景にする</button></div>`);
   b.onclick = e => { const c = e.target.closest('button'); if (!c) return; if (c.dataset.p) { closeDlg(); return pick(true); } st.bg = c.dataset.b; closeDlg(); commit(); draw(); };
 };
-$('bNew').onclick = () => { const had = st.items.length; openBoard({ bg:st.bg, items:[] }, '', ''); tools(); if (had) toast('新しいボードにしました', '前のボードに戻す', goUndo); };
+function placeDlg(start) {                 // 場所をえらんで、何もないボードから始める
+  const had = st.items.length > 0;
+  const b = dlg('どこでやりますか？', `<div class="cards">${start && had ? card(boardSVG(st), '前回の続き', 'data-go="1"', 'on') : ''}${placeCards()}</div>`);
+  b.onclick = e => {
+    const c = e.target.closest('button'); if (!c) return; closeDlg(); if (c.dataset.go) return;
+    cat = ''; openBoard({ bg:c.dataset.b, items:[] }, '', ''); palette(); tools(); if (had) toast('新しいボードにしました', '前のボードに戻す', goUndo);
+  };
+}
+$('bNew').onclick = () => placeDlg();
 
 /* ---- 写真 ---- */
 let asBg = false;
@@ -406,10 +419,10 @@ document.addEventListener('fullscreenchange', () => { const f = !!document.fulls
 loadPics();
 const sizeOf = k => { gOv.innerHTML = inner(mk(k, 0, 0)); const b = gOv.getBBox(); gOv.innerHTML = ''; return b; };
 let ready = 0;
-useSozai(SOZAI, sizeOf, () => { clearTimeout(ready); ready = setTimeout(() => { boxes.clear(); draw(); const y = $('list').scrollTop; palette(); $('list').scrollTop = y; tools(); }, 60); });
+useSozai(SOZAI, sizeOf, () => { clearTimeout(ready); ready = setTimeout(() => { boxes.clear(); draw(); palette(true); tools(); }, 60); });
 const draft = get(DRAFT, null), d0 = clean(draft);
 st = d0 ? { id:draft.id ? d0.id : '', name:draft.name ? d0.name : '', bg:d0.bg, items:d0.items } : { id:'', name:'', bg:'gym', items:[] };
 if (st.id && !boards().some(b => b.id === st.id)) st.id = '';
 last = JSON.stringify(st);
-palette(); fit(); draw(); tools();
+fit(); draw(); tools(); placeDlg(true);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
