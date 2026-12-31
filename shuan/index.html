@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>週案ノート</title>
+<meta name="description" content="小学校の先生のための週案・授業ノート。パソコンでもiPhoneでも使えます">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f5b57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="週案ノート">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <h1>週案ノート</h1>
+  <nav id="nav" aria-label="画面の切りかえ"></nav>
+  <div class="tools"><button id="sync" class="ghost" data-a="settings" data-to="sync" hidden></button><button class="ghost" data-a="undo" id="undoBtn">↶ もどす</button><button class="ghost" data-a="settings">⚙ 設定</button></div>
+</header>
+<div id="band"></div>
+<main id="main"></main>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<script src="core.js"></script>
+<script src="sample.js"></script>
+<script src="qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
