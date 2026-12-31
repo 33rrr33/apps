@@ -1756,6 +1756,25 @@
     "topic_kind": "脳トレ",
     "quiz_type": "pref",
     "comment_posted": false
+   },
+   "2027-01-03T12:00": {
+    "kind": "short",
+    "series_key": "quiz",
+    "theme": "脳トレ",
+    "num": 15,
+    "disp_num": 15,
+    "episode": "episodes/quiz/q015_sen_kan.json",
+    "id": "CrzFEtuL5jQ",
+    "title": "「千」の中に1つだけ「干」…見つけたら天才 #脳トレ #Shorts",
+    "made": "2027-01-01",
+    "comment": "見つけた人は「見つけた」とコメント👇 何秒で見つけた？フォローすると毎日1問届きます🧠",
+    "layout": "quiz",
+    "publish_at": "2027-01-03T12:00:00+09:00",
+    "hook_type": "挑戦型",
+    "format": "12.5秒クイズ",
+    "topic_kind": "脳トレ",
+    "quiz_type": "odd_char",
+    "comment_posted": false
    }
   },
   "parked": [],
