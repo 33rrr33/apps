@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>家計簿</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f1f5f3" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#121a17" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="家計簿">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light;
+  --bg:#f1f5f3;--panel:#fff;--ink:#17231e;--sub:#53635c;--line:#d8e1dc;
+  --accent:#0b6b4f;--on-accent:#fff;--bar:#9cc7b7;--soft:#e2efe9;--warn:#8a4b00;--warn-bg:#fff0d9;--danger:#b3261e;
+  --c0:#257de0;--c1:#f47230;--c2:#00b894;--c3:#f2a600;--c4:#ee7fac;--c5:#008a17;--c6:#6a4ce2;--c7:#85908b;--c8:#d3dbd7}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+  --bg:#121a17;--panel:#1b2521;--ink:#edf3f0;--sub:#a5b5ae;--line:#33413b;
+  --accent:#63c9a5;--on-accent:#0b1f18;--bar:#39705d;--soft:#24372f;--warn:#ffc678;--warn-bg:#3b2c14;--danger:#ff9087;
+  --c0:#338ced;--c1:#e76624;--c2:#00a888;--c3:#d28e05;--c4:#e24d8b;--c5:#0aac23;--c6:#9887ef;--c7:#87938e;--c8:#46544e}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+  padding:env(safe-area-inset-top) 14px calc(110px + env(safe-area-inset-bottom))}
+main{max-width:600px;margin:0 auto}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1{font-size:1rem;margin:14px 2px 0;color:var(--sub);font-weight:600}
+h2{font-size:1.15rem;margin:0;font-weight:700}
+section{background:var(--panel);border-radius:18px;padding:18px 16px;margin-top:14px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub{color:var(--sub);font-size:.88rem}
+/* 今月 */
+#hero{background:none;padding:4px 0 6px;text-align:center}
+.nav{display:flex;align-items:center;justify-content:space-between}
+.nav button{width:56px;height:56px;border-radius:50%;background:var(--panel);display:grid;place-items:center}
+.nav button:disabled{opacity:.3}
+.nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.nav b{font-size:1.3rem}
+.big{font-size:clamp(3rem,16vw,4.4rem);font-weight:800;line-height:1.15;letter-spacing:-.02em;margin:4px 0 10px}
+.big small{font-size:.4em;font-weight:700;margin-left:.1em;letter-spacing:0}
+.badge{display:inline-block;background:var(--warn-bg);color:var(--warn);font-weight:700;font-size:.88rem;border-radius:8px;padding:2px 10px}
+.link{color:var(--accent);font-weight:700;min-height:44px;padding:0 6px;text-decoration:underline;text-underline-offset:4px}
+/* グラフ */
+.chart{display:flex;margin-top:10px}
+.scroll{overflow-x:auto;flex:1;min-width:0}
+svg text{font-family:inherit}
+.barhit{cursor:pointer}
+.stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);margin-top:10px;padding-top:12px}
+.stats b{display:block;font-size:1.25rem}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:4px}
+.seg button{min-height:44px;padding:0 14px;border-radius:9px;font-weight:600;font-size:.94rem}
+.seg [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.pie{display:block;width:220px;max-width:70%;margin:14px auto 8px}
+.cats,.items,.months{list-style:none;margin:0;padding:0}
+.cats li{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid var(--line)}
+.cats li:first-child{border:0}
+.sw{width:18px;height:18px;border-radius:5px;flex:none}
+.cats .n{flex:1}.cats .p{width:3.2em;text-align:right;color:var(--sub);font-size:.9rem}
+.empty{color:var(--sub);margin:12px 0 0}
+.items button{width:100%;display:grid;grid-template-columns:1fr auto;gap:0 12px;text-align:left;padding:12px 2px;border-top:1px solid var(--line);align-items:center}
+.items .shop{font-weight:600;overflow-wrap:anywhere}
+.items .amt{font-weight:700;font-size:1.12rem;grid-row:span 2}
+.items .meta{display:flex;align-items:center;gap:7px;color:var(--sub);font-size:.88rem}
+.items .meta .sw{width:13px;height:13px;border-radius:4px}
+.items{margin-top:8px}
+.note{border-radius:12px;padding:12px;margin-top:12px;background:var(--soft);font-size:.94rem}
+.note.warn{background:var(--warn-bg);color:var(--warn)}
+.note .link{color:inherit;display:block;padding:0}
+details summary{cursor:pointer;font-weight:700;font-size:1.15rem;min-height:44px;display:flex;align-items:center;justify-content:space-between;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"ひらく";font-size:.9rem;color:var(--accent)}
+details[open] summary::after{content:"とじる"}
+.months button{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:52px;border-top:1px solid var(--line);padding:0 2px;text-align:left}
+.months .badge{margin-left:8px;font-size:.78rem}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:14px;font-weight:700;background:var(--soft);color:var(--accent);margin-top:12px;padding:6px 12px}
+.btn.main{background:var(--accent);color:var(--on-accent)}
+.btn.danger{background:none;color:var(--danger)}
+.fab{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%);z-index:2}
+.fab .btn{max-width:600px;margin:0 auto;min-height:60px;font-size:1.15rem}
+/* 入力 */
+dialog{border:0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));background:var(--panel);color:var(--ink);width:100%;max-width:600px;margin:auto auto 0;border-radius:22px 22px 0 0;max-height:94dvh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+@media(min-width:640px){dialog{margin:auto;border-radius:22px}}
+label{display:block;margin-top:14px;font-weight:600;font-size:.94rem}
+label input,label select{display:block;width:100%;min-width:0;min-height:54px;margin-top:4px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px;font-size:1.1rem;font-weight:500;-webkit-appearance:none;appearance:none}
+label.chk{display:flex;align-items:center;gap:12px;min-height:44px}
+label.chk input{width:28px;height:28px;min-height:0;margin:0;padding:0;-webkit-appearance:auto;appearance:auto;accent-color:var(--accent);flex:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.err{color:var(--danger);font-weight:600;margin:10px 0 0}
+.err:empty{display:none}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:560px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:3}
+#toast[hidden]{display:none}
+#toast button{font-weight:700;text-decoration:underline;min-height:44px;flex:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>家計簿</h1>
+  <section id="hero" aria-live="polite"></section>
+  <section>
+    <h2>月別の支払い</h2>
+    <div class="chart"><div id="axis"></div><div class="scroll" id="bars"></div></div>
+    <div class="stats" id="stats"></div>
+  </section>
+  <section>
+    <div class="head"><h2>カテゴリ別</h2>
+      <div class="seg"><button data-scope="month">この月</button><button data-scope="all">全部の月</button></div></div>
+    <div id="pie"></div>
+  </section>
+  <section><div id="list"></div></section>
+  <section><details><summary>月の一覧</summary><ul class="months" id="months"></ul>
+    <button class="btn" id="addMonth">月の合計を登録する</button></details></section>
+  <section>
+    <h2>データの保存・読み込み</h2>
+    <p class="sub" style="margin:6px 0 0">記録はこのスマホの中だけに保存されます。ときどき書き出しておくと安心です。</p>
+    <button class="btn" id="exp">CSVに書き出す</button>
+    <button class="btn" id="imp">CSVを読み込む</button>
+    <input type="file" id="file" accept=".csv,text/csv,text/plain" hidden>
+    <button class="btn danger" id="reset">最初の状態にもどす</button>
+  </section>
+</main>
+<div class="fab"><button class="btn main" id="add">＋ 明細を追加</button></div>
+<div id="toast" role="status" hidden></div>
+
+<dialog id="itemDlg" aria-labelledby="itemTitle"><form novalidate>
+  <h2 id="itemTitle"></h2>
+  <label>金額（円）<input name="amount" inputmode="numeric" autocomplete="off" placeholder="例 1980"></label>
+  <label>店名<input name="shop" autocomplete="off" maxlength="80" list="shops" placeholder="例 スーパー"></label><datalist id="shops"></datalist>
+  <label>カテゴリ<select name="cat"></select></label>
+  <div class="two"><label>使った日<input name="date" type="date"></label><label>支払い月<select name="month"></select></label></div>
+  <p class="sub" style="margin:8px 0 0">カテゴリは店名から、支払い月は使った日の翌月に自動で入ります。どちらも変えられます。</p>
+  <p class="err" role="alert"></p>
+  <button class="btn main">保存する</button>
+  <button type="button" class="btn danger" id="del">この明細を消す</button>
+  <button type="button" class="btn" data-close>やめる</button>
+</form></dialog>
+
+<dialog id="totalDlg" aria-labelledby="totalTitle"><form novalidate>
+  <h2 id="totalTitle">月の支払い合計</h2>
+  <label>支払い月<select name="month"></select></label>
+  <label>合計（円）<input name="total" inputmode="numeric" autocomplete="off"></label>
+  <p class="sub" style="margin:8px 0 0">空っぽにすると、入れた明細を足した金額が合計になります。</p>
+  <label class="chk"><input type="checkbox" name="open">まだ確定していない</label>
+  <p class="err" role="alert"></p>
+  <button class="btn main">保存する</button>
+  <button type="button" class="btn" data-close>やめる</button>
+</form></dialog>
+
+<dialog id="askDlg" aria-labelledby="askTitle"><h2 id="askTitle"></h2><p id="askText" style="white-space:pre-line"></p>
+  <button class="btn main" id="askOk"></button><button class="btn" data-close>やめる</button></dialog>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s), KEY='kakeibo-v1';
+const CATS=['固定費','通信','保険','光熱費','買い物','外食','交通','その他'], REST='内訳がまだの分';
+const color=c=>`var(--c${c===REST?8:CATS.indexOf(c)})`;
+const SEED={'2026-03':0,'2026-04':73816,'2026-05':30369,'2026-06':29403,'2026-07':62251,'2026-08':32809,'2026-09':46133,'2026-10':68268,'2026-11':43711,'2026-12':6930,'2027-01':28365};
+
+/* ---- 店名からカテゴリを決める（上から順に調べる） ---- */
+const RULES=[
+ ['外食',/ガスト|UBER ?EATS|ウーバーイーツ|出前館|マクドナルド|MCDONALD|モスバーガ|ケンタッキー|KFC|スターバックス|STARBUCKS|ドトール|タリーズ|コメダ|サイゼリヤ|サイゼリア|吉野家|すき家|スキヤ|松屋(?!銀座)|ココイチ|壱番屋|スシロー|くら寿司|はま寿司|ハマズシ|寿司|餃子|王将|丸亀製麺|びっくりドンキー|デニーズ|ジョイフル|ロイヤルホスト|ミスタードーナツ|サーティワン|レストラン|居酒屋|食堂|焼肉|ラーメン|うどん|カフェ|CAFE|喫茶|ピザ/],
+ ['保険',/保険|生命|損保|共済|アフラック|AFLAC/],
+ ['通信',/モバイル|MOBILE|ドコモ|DOCOMO|(^|[^A-Z])AU([^A-Z]|$)|KDDI|ソフトバンク|SOFTBANK|ワイモバ|UQ|AHAMO|POVO|LINEMO|IIJ|NTT|ひかり|光回線|インターネット|プロバイダ|OCN|NIFTY|ニフティ|BIGLOBE|EO光|通信|電話/],
+ ['光熱費',/電力|電気料|でんき|デンキ料|ガス|水道|電気$|エネルギー|灯油/],
+ ['固定費',/家賃|管理費|月会費|年会費|会費|NETFLIX|ネットフリックス|SPOTIFY|YOUTUBE|HULU|DISNEY|ディズニープラス|U-?NEXT|DAZN|プライム会費|AMAZON ?PRIME|APPLE\.COM|ICLOUD|ITUNES|GOOGLE|MICROSOFT|ADOBE|CANVA|OPENAI|CHATGPT|ANTHROPIC|CLAUDE|GITHUB|NHK|新聞|フィットネス|スポーツクラブ|CHOCOZAP|サブスク/],
+ ['買い物',/百貨店|アマゾン|AMAZON|楽天市場|ラクテンイチバ|楽天ブックス|ヤフー|YAHOO|メルカリ|ZOZO|イオン|AEON|イトーヨーカ|ライフ|西友|業務スーパー|スーパー|コストコ|COSTCO|セブン-?イレブン|セブンイレブン|ローソン|ファミリーマート|ファミマ|ミニストップ|コンビニ|マツモトキヨシ|ウエルシア|スギ薬局|ツルハ|ドラッグ|薬局|ユニクロ|UNIQLO|(^|[^A-Z])GU([^A-Z]|$)|しまむら|無印|ニトリ|IKEA|ダイソー|セリア|100円|ヨドバシ|ビックカメラ|ヤマダ|エディオン|ケーズ|ジョーシン|コーナン|カインズ|コメリ|ホームセンター|書店|ブックス|フレスコ|平和堂|マルシェ|マート|ストア|STORE|商店/],
+ ['交通',/ENEOS|エネオス|出光|アポロステーション|コスモ石油|シェル|SHELL|ガソリン|石油|(^|[^A-Z])ETC([^A-Z]|$)|高速|(^|[^A-Z])JR([^A-Z]|$)|鉄道|電鉄|京阪|近鉄|阪急|阪神|南海|地下鉄|メトロ|バス|SUICA|スイカ|ICOCA|イコカ|PASMO|PITAPA|タクシー|TAXI|UBER|駐車|パーキング|タイムズ|航空|(^|[^A-Z])(ANA|JAL)([^A-Z]|$)|新幹線|エクスプレス予約|レンタカー/],
+ ['買い物',/楽天|ラクテン/]];
+const norm=s=>String(s).normalize('NFKC').toUpperCase().trim();
+function guess(shop){
+  const n=norm(shop); if(!n) return 'その他';
+  const same=state.items.filter(i=>norm(i.shop)===n).pop(); if(same) return same.cat; // 前に選んだものを優先
+  const r=RULES.find(r=>r[1].test(n)); return r?r[0]:'その他';
+}
+
+/* ---- 保存 ---- */
+const seed=()=>({totals:Object.fromEntries(Object.entries(SEED).map(([m,v])=>[m,{v,open:m==='2027-01'}])),items:[]});
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.totals&&Array.isArray(d.items))return d}catch(e){}return seed()}
+let state=load(), scope='month', cur;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch(e){toast('保存できませんでした。CSVに書き出してください');return false}}
+addEventListener('storage',e=>{if(e.key===KEY){state=load();render()}});
+
+/* ---- 計算 ---- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const yen=n=>n.toLocaleString('ja-JP');
+const ymAdd=(m,k)=>{const [y,n]=m.split('-').map(Number),t=y*12+n-1+k;return `${Math.floor(t/12)}-${String(t%12+1).padStart(2,'0')}`};
+const ymJa=m=>`${+m.slice(0,4)}年${+m.slice(5)}月`;
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const itemsOf=m=>state.items.filter(i=>i.month===m);
+const sum=a=>a.reduce((s,i)=>s+i.amount,0);
+const has=m=>!!state.totals[m]||state.items.some(i=>i.month===m);
+const total=m=>state.totals[m]?state.totals[m].v:sum(itemsOf(m));
+function months(){
+  const k=[...new Set([...Object.keys(state.totals),...state.items.map(i=>i.month)])].sort();
+  if(!k.length) return [today().slice(0,7)];
+  const r=[];for(let m=k[0];m<=k[k.length-1];m=ymAdd(m,1))r.push(m);return r;
+}
+function firstMonth(){const t=today(),m=+t.slice(8)<=27?t.slice(0,7):ymAdd(t.slice(0,7),1),a=months();return a.includes(m)?m:a[a.length-1]}
+cur=firstMonth();
+
+/* ---- 表示 ---- */
+function render(){
+  const ms=months(); if(!ms.includes(cur)) cur=ms[ms.length-1];
+  const i=ms.indexOf(cur), t=total(cur), prev=ms[i-1], open=state.totals[cur]&&state.totals[cur].open;
+  let diff='';
+  if(prev&&has(prev)&&has(cur)){const d=t-total(prev);diff=d===0?'前の月と同じ':`前の月より <b class="num">${yen(Math.abs(d))}円</b> ${d>0?'多い':'少ない'}`}
+  $('#hero').innerHTML=`<div class="nav"><button data-go="-1" aria-label="前の月" ${i<1?'disabled':''}><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <b>${ymJa(cur)}の支払い</b>
+    <button data-go="1" aria-label="次の月" ${i>=ms.length-1?'disabled':''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div class="big num">${yen(t)}<small>円</small></div>
+    ${open?'<div><span class="badge">まだ確定していません</span></div>':''}
+    <div class="sub">${diff||'&nbsp;'}</div><button class="link" id="editTotal">合計を直す</button>`;
+  drawBars(ms); drawPie(ms); drawList();
+  const rec=ms.filter(has), all=rec.reduce((s,m)=>s+total(m),0);
+  $('#stats').innerHTML=`<div><span class="sub">${rec.length}か月の合計</span><b class="num">${yen(all)}円</b></div><div><span class="sub">1か月の平均</span><b class="num">${yen(Math.round(all/(rec.length||1)))}円</b></div>`;
+  $('#months').innerHTML=ms.slice().reverse().map(m=>`<li><button data-m="${m}"><span>${ymJa(m)}${state.totals[m]&&state.totals[m].open?'<span class="badge">未確定</span>':''}</span><b class="num">${has(m)?yen(total(m))+'円':'記録なし'}</b></button></li>`).join('');
+}
+function drawBars(ms){
+  const H=210,top=28,base=160,max=Math.max(...ms.map(total),1);
+  const p=10**Math.floor(Math.log10(max)); const step=[.2,.5,1,2,5].map(k=>k*p).find(s=>max/s<=4)||p;
+  const hi=Math.ceil(max/step)*step, y=v=>base-(base-top)*Math.max(0,v)/hi, ticks=[];
+  for(let v=0;v<=hi+1e-6;v+=step)ticks.push(v);
+  const lab=v=>v>=10000?(+(v/10000).toFixed(1))+'万':yen(v);
+  $('#axis').innerHTML=`<svg width="38" height="${H}" aria-hidden="true">${ticks.map(v=>`<text x="32" y="${y(v)+5}" text-anchor="end" font-size="14" fill="var(--sub)">${lab(v)}</text>`).join('')}</svg>`;
+  const box=$('#bars'), w0=box.clientWidth||300, slot=Math.max(ms.length<=12?w0/ms.length:30,22), W=Math.max(w0,slot*ms.length), bw=Math.min(slot-6,36);
+  let s=ticks.map(v=>`<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`).join('');
+  ms.forEach((m,k)=>{
+    const v=total(m),x=k*slot+(slot-bw)/2,yy=y(v),h=base-yy,r=Math.min(4,h),on=m===cur,cx=k*slot+slot/2;
+    s+=`<g class="barhit" data-m="${m}" role="button" tabindex="0" aria-label="${ymJa(m)} ${yen(v)}円" aria-pressed="${on}"><title>${ymJa(m)} ${yen(v)}円</title><rect x="${k*slot}" y="0" width="${slot}" height="${H}" fill="transparent"/>`;
+    if(h>0)s+=`<path d="M${x},${base}V${yy+r}q0,${-r} ${r},${-r}H${x+bw-r}q${r},0 ${r},${r}V${base}z" fill="var(--${on?'accent':'bar'})"/>`;
+    s+=`<text x="${cx}" y="${base+22}" text-anchor="middle" font-size="15" font-weight="${on?800:500}" fill="var(--${on?'accent':'ink'})">${+m.slice(5)}</text>`;
+    if(k===0||m.endsWith('-01'))s+=`<text x="${k===0?2:Math.min(cx-8,W-44)}" y="${base+43}" font-size="14" fill="var(--sub)">${m.slice(0,4)}年</text>`;
+    if(on){const tx=yen(v)+'円',half=tx.length*4.8;s+=`<text x="${Math.max(half,Math.min(W-half,cx))}" y="17" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)" stroke="var(--panel)" stroke-width="4" paint-order="stroke">${tx}</text>`}
+    s+='</g>';
+  });
+  box.innerHTML=`<svg width="${W}" height="${H}" role="group" aria-label="月別の支払いの棒グラフ">${s}</svg>`;
+  if(W>w0+1)box.scrollLeft=ms.indexOf(cur)*slot-w0/2;
+}
+function drawPie(ms){
+  document.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scope===scope));
+  const use=scope==='month'?[cur]:ms, its=state.items.filter(i=>use.includes(i.month));
+  if(!its.length){$('#pie').innerHTML='<p class="empty">明細を追加すると、何に使ったかが円グラフで出ます。</p>';return}
+  const rest=use.reduce((s,m)=>s+Math.max(0,total(m)-sum(itemsOf(m))),0);
+  const d=CATS.map(c=>[c,sum(its.filter(i=>i.cat===c))]).concat([[REST,rest]]).filter(x=>x[1]!==0);
+  const pos=d.filter(x=>x[1]>0), T=pos.reduce((s,x)=>s+x[1],0);
+  let a=-Math.PI/2,s='';
+  pos.forEach(([c,v])=>{const b=a+v/T*2*Math.PI,pt=q=>`${100+96*Math.cos(q)},${100+96*Math.sin(q)}`;
+    s+=pos.length===1?`<circle cx="100" cy="100" r="96" fill="${color(c)}"><title>${c} ${yen(v)}円</title></circle>`
+      :`<path d="M100,100L${pt(a)}A96,96 0 ${b-a>Math.PI?1:0} 1 ${pt(b)}z" fill="${color(c)}" stroke="var(--panel)" stroke-width="2"><title>${c} ${yen(v)}円</title></path>`;a=b});
+  $('#pie').innerHTML=`${T?`<svg class="pie" viewBox="0 0 200 200" role="img" aria-label="カテゴリ別の円グラフ。金額は下の一覧">${s}</svg>`:''}<ul class="cats">${d.sort((x,y)=>(x[0]===REST)-(y[0]===REST)||y[1]-x[1]).map(([c,v])=>`<li><span class="sw" style="background:${color(c)}"></span><span class="n">${c}</span><b class="num">${yen(v)}円</b><span class="p num">${v>0?(v/T<.01?'1%未満':Math.round(v/T*100)+'%'):''}</span></li>`).join('')}</ul>`;
+}
+function drawList(){
+  const a=itemsOf(cur).sort((x,y)=>y.date.localeCompare(x.date)), S=sum(a), f=state.totals[cur];
+  let h=`<div class="head"><h2>${ymJa(cur)}の明細</h2><span class="sub">${a.length}件</span></div>`;
+  if(f&&a.length){const d=f.v-S;
+    if(d>0)h+=`<div class="note">あと <b class="num">${yen(d)}円</b> ぶんの明細がまだです</div>`;
+    if(d<0)h+=`<div class="note warn">明細を足すと、合計より <b class="num">${yen(-d)}円</b> 多くなっています。<button class="link" id="fit">合計を ${yen(S)}円 に直す</button></div>`}
+  h+=a.length?`<ul class="items">${a.map(i=>`<li><button data-id="${esc(i.id)}"><span class="shop">${esc(i.shop)}</span><span class="amt num">${yen(i.amount)}円</span><span class="meta"><span class="sw" style="background:${color(i.cat)}"></span>${i.cat}・${+i.date.slice(5,7)}月${+i.date.slice(8)}日</span></button></li>`).join('')}</ul>`:'<p class="empty">まだ明細がありません。下の「明細を追加」から入れられます。</p>';
+  $('#list').innerHTML=h;
+}
+let tt;function toast(msg,undo){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>`;if(undo){const b=document.createElement('button');b.textContent='元にもどす';b.onclick=()=>{undo();t.hidden=true};t.append(b)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?7000:4000)}
+const undoTo=old=>()=>{state=JSON.parse(old);save();render()};
+
+/* ---- 入力 ---- */
+const money=s=>{const t=String(s).normalize('NFKC').replace(/[,円¥\\\s]/g,'').replace(/^[−▲ー]/,'-');return /^-?\d{1,10}$/.test(t)?+t:NaN};
+const okDate=d=>{if(!/^\d{4}-\d\d-\d\d$/.test(d))return false;const x=new Date(d+'T00:00:00Z');return !isNaN(x)&&x.toISOString().slice(0,10)===d};
+function fillMonths(sel,v){
+  const ms=months(),n=today().slice(0,7),lo=[ms[0],n,v].sort()[0],hi=[ms[ms.length-1],n,v].sort()[2];let h='';
+  for(let m=ymAdd(hi,12);m>=ymAdd(lo,-12);m=ymAdd(m,-1))h+=`<option value="${m}">${ymJa(m)}</option>`;
+  sel.innerHTML=h;sel.value=v;
+}
+const IF=$('#itemDlg form'),TF=$('#totalDlg form');let editId,catTouched,monTouched;
+IF.cat.innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+function openItem(it){
+  editId=it?it.id:null;catTouched=monTouched=!!it;IF.reset();$('#itemDlg .err').textContent='';
+  let date=today();if(ymAdd(date.slice(0,7),1)!==cur)date=ymAdd(cur,-1)+'-01';
+  const v=it||{date,month:cur,shop:'',cat:'その他',amount:''};
+  $('#itemTitle').textContent=it?'明細を直す':'明細を追加';$('#del').hidden=!it;$('#del').style.display=it?'':'none';
+  IF.date.value=v.date;fillMonths(IF.month,v.month);IF.shop.value=v.shop;IF.cat.value=v.cat;IF.amount.value=v.amount;
+  $('#shops').innerHTML=[...new Set(state.items.map(i=>i.shop))].slice(-100).map(s=>`<option value="${esc(s)}">`).join('');
+  $('#itemDlg').showModal();if(!it)IF.amount.focus();
+}
+IF.shop.oninput=()=>{if(!catTouched)IF.cat.value=guess(IF.shop.value)};
+IF.cat.onchange=()=>catTouched=true;IF.month.onchange=()=>monTouched=true;
+IF.date.onchange=()=>{if(!monTouched&&okDate(IF.date.value))fillMonths(IF.month,ymAdd(IF.date.value.slice(0,7),1))};
+IF.onsubmit=e=>{e.preventDefault();
+  const amount=money(IF.amount.value),shop=IF.shop.value.trim(),date=IF.date.value,er=$('#itemDlg .err');
+  if(!amount){er.textContent='金額を数字で入れてください';IF.amount.focus();return}
+  if(!shop){er.textContent='店名を入れてください';IF.shop.focus();return}
+  if(!okDate(date)){er.textContent='使った日を選んでください';return}
+  const it={id:editId||newId(),date,month:IF.month.value,shop,amount,cat:IF.cat.value},k=state.items.findIndex(i=>i.id===editId);
+  if(k>=0)state.items[k]=it;else state.items.push(it);
+  cur=it.month;$('#itemDlg').close();if(save())toast(`${ymJa(cur)}の支払いに保存しました`);render()};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+$('#del').onclick=()=>{const old=JSON.stringify(state);state.items=state.items.filter(i=>i.id!==editId);$('#itemDlg').close();if(save())toast('明細を消しました',undoTo(old));render()};
+function openTotal(m){$('#totalDlg .err').textContent='';fillMonths(TF.month,m);syncTotal();$('#totalDlg').showModal()}
+function syncTotal(){const f=state.totals[TF.month.value];TF.total.value=f?f.v:'';TF.open.checked=!!(f&&f.open)}
+TF.month.onchange=syncTotal;
+TF.onsubmit=e=>{e.preventDefault();const m=TF.month.value,raw=TF.total.value.trim(),v=money(raw);
+  if(raw&&(isNaN(v)||v<0)){$('#totalDlg .err').textContent='合計を数字で入れてください';return}
+  if(!raw&&!itemsOf(m).length&&!state.totals[m]){$('#totalDlg .err').textContent='合計を入れてください';return}
+  if(raw)state.totals[m]={v,open:TF.open.checked};else delete state.totals[m];
+  cur=m;$('#totalDlg').close();if(save())toast('合計を保存しました');render()};
+let askFn;function ask(t,x,ok,fn){$('#askTitle').textContent=t;$('#askText').textContent=x;$('#askOk').textContent=ok;askFn=fn;$('#askDlg').showModal()}
+$('#askOk').onclick=()=>{$('#askDlg').close();askFn()};
+
+/* ---- CSV ---- */
+const HEAD=['種類','支払い月','日付','店名','金額','カテゴリ','状態'];
+function toCSV(){
+  const q=v=>/[",\r\n]/.test(v)?`"${String(v).replace(/"/g,'""')}"`:v, r=[HEAD];
+  Object.keys(state.totals).sort().forEach(m=>r.push(['月合計',m,'','',state.totals[m].v,'',state.totals[m].open?'未確定':'確定']));
+  state.items.slice().sort((a,b)=>(a.month+a.date).localeCompare(b.month+b.date)).forEach(i=>r.push(['明細',i.month,i.date,i.shop,i.amount,i.cat,'']));
+  return '\ufeff'+r.map(x=>x.map(q).join(',')).join('\r\n')+'\r\n';
+}
+function parseCSV(s){
+  const rows=[];let r=[],c='',q=false;s=s.replace(/^\ufeff/,'');
+  for(let i=0;i<s.length;i++){const ch=s[i];
+    if(q){if(ch==='"'){if(s[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&s[i+1]==='\n')i++;r.push(c);rows.push(r);r=[];c=''}else c+=ch}
+  if(c||r.length){r.push(c);rows.push(r)}return rows.filter(x=>x.some(v=>v.trim()));
+}
+const fixDate=s=>{const m=String(s).normalize('NFKC').match(/^\s*(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/),d=m?`${m[1]}-${pad(m[2])}-${pad(m[3])}`:'';return okDate(d)?d:''};
+const fixMonth=s=>{const m=String(s).normalize('NFKC').match(/^\s*(\d{4})[\/\-.年](\d{1,2})(?!\d)/);return m&&+m[2]>=1&&+m[2]<=12?`${m[1]}-${pad(m[2])}`:''};
+function readCSV(text,name){
+  const rows=parseCSV(text), out={totals:{},items:[],skip:0};
+  const find=(h,...ks)=>{for(const k of ks){const i=h.findIndex(x=>x.normalize('NFKC').trim()===k);if(i>=0)return i}return -1};
+  const hi=rows.findIndex(r=>find(r,'日付','利用日')>=0&&r.some(x=>/金額|支払総額/.test(x)));
+  if(hi<0)return null;
+  const h=rows[hi],ci={kind:find(h,'種類'),month:find(h,'支払い月','支払月'),date:find(h,'日付','利用日'),shop:find(h,'店名','利用店名・商品名','利用店名'),amt:find(h,'金額','利用金額','支払総額'),cat:find(h,'カテゴリ'),st:find(h,'状態')};
+  if(ci.shop<0||ci.amt<0)return null;
+  // カード会社の明細：「11月支払金額」の列があれば、その月に実際に払う額を使う
+  const pi=h.findIndex(x=>/^\d{1,2}月支払金額$/.test(x.normalize('NFKC').trim())), pm=pi>=0?+h[pi].normalize('NFKC').match(/\d+/)[0]:0;
+  let fileMonth='';const fm=name.match(/(20\d\d)(0[1-9]|1[0-2])/);
+  if(pm){if(fm&&+fm[2]===pm)fileMonth=`${fm[1]}-${fm[2]}`;
+    else{const last=rows.slice(hi+1).map(r=>fixDate(r[ci.date]||'')).filter(Boolean).sort().pop();if(last){let m=ymAdd(last.slice(0,7),1);while(+m.slice(5)!==pm)m=ymAdd(m,1);fileMonth=m}}}
+  for(const r of rows.slice(hi+1)){const g=i=>i>=0?(r[i]||'').trim():'';
+    if(g(ci.kind)==='月合計'){const m=fixMonth(g(ci.month)),v=money(g(ci.amt));if(m&&v>=0)out.totals[m]={v,open:g(ci.st)==='未確定'};else out.skip++;continue}
+    const date=fixDate(g(ci.date)),shop=g(ci.shop).slice(0,80),amount=money(pi>=0&&g(pi)!==''?g(pi):g(ci.amt));
+    if(!date||!shop||!amount){out.skip++;continue}
+    const cat=g(ci.cat);
+    out.items.push({date,shop,amount,month:fixMonth(g(ci.month))||fileMonth||ymAdd(date.slice(0,7),1),cat:CATS.includes(cat)?cat:guess(shop)});
+  }
+  return out;
+}
+$('#exp').onclick=async()=>{
+  const name=`kakeibo-${today()}.csv`,f=new File([toCSV()],name,{type:'text/csv'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);toast('CSVに書き出しました');
+};
+$('#imp').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();e.target.value='';
+  let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(x){t=new TextDecoder('shift_jis').decode(buf)}
+  const d=readCSV(t,f.name);
+  if(!d||(!d.items.length&&!Object.keys(d.totals).length)){toast('読み込める明細がありませんでした。「日付・店名・金額」の列が必要です');return}
+  // 同じ明細は二重に入れない（同じ日に同じ買い物が2回ある場合は2件として数える）
+  const key=i=>[i.month,i.date,norm(i.shop),i.amount].join('|'),cnt={};state.items.forEach(i=>cnt[key(i)]=(cnt[key(i)]||0)+1);
+  const add=d.items.filter(i=>{const k=key(i);if(cnt[k]>0){cnt[k]--;return false}return true}),dup=d.items.length-add.length,tn=Object.keys(d.totals).length,ms=[...new Set(add.map(i=>i.month))].sort();
+  ask('CSVを読み込みますか？',[`追加する明細：${add.length}件`,ms.length&&`支払い月：${ymJa(ms[0])}${ms.length>1?'〜'+ymJa(ms[ms.length-1]):''}`,dup&&`もう入っている明細：${dup}件（追加しません）`,tn&&`月の合計：${tn}か月分をCSVの金額に置きかえます`,d.skip&&`読めなかった行：${d.skip}行`].filter(Boolean).join('\n'),'読み込む',()=>{
+    const old=JSON.stringify(state);add.forEach(i=>state.items.push({id:newId(),...i}));Object.assign(state.totals,d.totals);
+    if(ms.length)cur=ms[ms.length-1];if(save())toast('読み込みました',undoTo(old));render()});
+};
+$('#reset').onclick=()=>ask('最初の状態にもどしますか？',`追加した明細（${state.items.length}件）と、直した合計が全部消えます。`,'もどす',()=>{const old=JSON.stringify(state);state=seed();cur=firstMonth();if(save())toast('最初の状態にもどしました',undoTo(old));render()});
+
+/* ---- 操作 ---- */
+document.addEventListener('click',e=>{const b=e.target.closest('button,[data-m]');if(!b)return;
+  if(b.dataset.go){const a=months();cur=a[a.indexOf(cur)+ +b.dataset.go]||cur;render()}
+  else if(b.dataset.m){const up=b.closest('#months');cur=b.dataset.m;render();if(up)scrollTo({top:0,behavior:'smooth'})}
+  else if(b.dataset.scope){scope=b.dataset.scope;render()}
+  else if(b.dataset.id)openItem(state.items.find(i=>i.id===b.dataset.id));
+  else if(b.id==='editTotal')openTotal(cur);
+  else if(b.id==='fit'){const old=JSON.stringify(state);state.totals[cur].v=sum(itemsOf(cur));if(save())toast('合計を直しました',undoTo(old));render()}
+  else if('close' in b.dataset)b.closest('dialog').close();
+});
+$('#bars').addEventListener('keydown',e=>{const g=e.target.closest('[data-m]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();cur=g.dataset.m;render();$(`#bars [data-m="${cur}"]`).focus()}});
+$('#add').onclick=()=>openItem();
+$('#addMonth').onclick=()=>{const a=months();openTotal(ymAdd(a[a.length-1],1))};
+let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;render()}});
+render();
+</script>
+</body>
+</html>
