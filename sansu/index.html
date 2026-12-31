@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>算数どうぐ箱</title>
+<meta name="description" content="授業で見せたり、子どもがさわったりできる算数の道具箱">
+<meta name="theme-color" content="#1d5c43">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="算数どうぐ箱">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="home">
+  <header><h1>算数どうぐ箱</h1><a href="../">アプリ一覧へ</a></header>
+  <nav id="cats" aria-label="カテゴリ"></nav>
+  <main id="list"></main>
+</div>
+<div id="work" hidden>
+  <header id="top">
+    <button id="bBack">もどる</button>
+    <h2 id="name"></h2>
+    <button id="bPen" aria-pressed="false">ペンで書く</button>
+    <button id="bReset">はじめから</button>
+    <button id="bBig" aria-pressed="false">大きく見せる</button>
+  </header>
+  <div id="pen" hidden></div>
+  <div id="stage"><div id="fit"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg><canvas id="ink"></canvas></div></div>
+  <div id="bar"></div>
+  <p id="hint"></p>
+</div>
+<div id="modal" hidden></div>
+<div id="toast" role="status" hidden></div>
+<script src="core.js"></script>
+<script src="t-kazu.js"></script>
+<script src="t-keisan.js"></script>
+<script src="t-ryou.js"></script>
+<script src="t-zukei.js"></script>
+<script src="t-graph.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
