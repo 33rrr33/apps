@@ -1736,7 +1736,7 @@
     "format": "12.5秒クイズ",
     "topic_kind": "脳トレ",
     "quiz_type": "find_num",
-    "comment_posted": false
+    "comment_posted": true
    },
    "2027-01-02T06:00": {
     "kind": "short",
