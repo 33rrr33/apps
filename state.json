@@ -1755,7 +1755,7 @@
     "format": "12.5秒クイズ",
     "topic_kind": "脳トレ",
     "quiz_type": "pref",
-    "comment_posted": false
+    "comment_posted": true
    },
    "2027-01-03T12:00": {
     "kind": "short",
@@ -1774,6 +1774,25 @@
     "format": "12.5秒クイズ",
     "topic_kind": "脳トレ",
     "quiz_type": "odd_char",
+    "comment_posted": false
+   },
+   "2027-01-04T06:00": {
+    "kind": "short",
+    "series_key": "quiz",
+    "theme": "脳トレ",
+    "num": 16,
+    "disp_num": 16,
+    "episode": "episodes/quiz/q016_pref_3shi.json",
+    "id": "fl9emk-8g0A",
+    "title": "読みの3文字目が「し」の県は4つ。あと1つわかる？ #脳トレ #都道府県クイズ #Shorts",
+    "made": "2027-01-02",
+    "comment": "わかった人はコメントで答えてね👇 何秒でわかった？フォローすると毎日1問届きます🧠",
+    "layout": "quiz",
+    "publish_at": "2027-01-04T06:00:00+09:00",
+    "hook_type": "挑戦型",
+    "format": "12.5秒クイズ",
+    "topic_kind": "脳トレ",
+    "quiz_type": "pref",
     "comment_posted": false
    }
   },
