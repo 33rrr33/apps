@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 通信先は「ぴよログのデータフィード」だけに制限（URLがほかへ送られないようにするため） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src https://feed.piyolog.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>育児ダッシュボード</title>
+<meta name="theme-color" content="#edf1f2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="育児ボード">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<div id="dash" hidden>
+  <header>
+    <div id="clock">--:--</div>
+    <div id="date"></div>
+    <div class="tools">
+      <div class="btns">
+        <button type="button" id="themeBtn"></button>
+        <button type="button" id="setBtn">設定</button>
+      </div>
+      <div id="status" role="status"></div>
+    </div>
+  </header>
+
+  <div id="banner" role="alert" hidden><span id="bannerText"></span><button type="button" id="bannerBtn"></button></div>
+
+  <main>
+    <section class="card feed">
+      <h2>前回の<span id="feedKind">ミルク・母乳</span>から</h2>
+      <p class="big" id="feedAgo"></p>
+      <p class="sub" id="feedSub"></p>
+      <p class="sub2" id="feedOther"></p>
+    </section>
+    <section class="card milk">
+      <h2>今日のミルク</h2>
+      <p class="big" id="milkSum"></p>
+      <p class="sub" id="milkCount"></p>
+      <p class="sub2" id="milkOther"></p>
+    </section>
+    <section class="card diaper">
+      <h2>前回のおむつから</h2>
+      <p class="big" id="diaperAgo"></p>
+      <dl>
+        <div><dt>おしっこ</dt><dd id="peeAgo"></dd></div>
+        <div><dt>うんち</dt><dd id="poopAgo"></dd></div>
+      </dl>
+    </section>
+    <section class="card state" id="stateCard">
+      <h2 id="stateName"></h2>
+      <p class="big" id="stateAgo"></p>
+      <p class="sub" id="stateSub"></p>
+    </section>
+    <section class="card log">
+      <h2>今日の記録</h2>
+      <ol id="log" tabindex="0" aria-label="今日の記録（新しい順）"></ol>
+    </section>
+  </main>
+</div>
+
+<div id="setup" hidden>
+  <div class="sheet">
+    <div class="sheetHead">
+      <h1 id="setupTitle">はじめの設定</h1>
+      <button type="button" id="closeBtn">もどる</button>
+    </div>
+
+    <section id="current" hidden>
+      <h2>いまのURL</h2>
+      <p>登録ずみです（取得期間：<b id="curPeriod"></b>）。安全のため、URLそのものは表示しません。</p>
+      <button type="button" id="delBtn" class="danger">URLを削除する</button>
+      <p class="note" id="delNote">この端末から消すだけです。URLそのものを使えなくするには、ぴよログアプリの「データフィード」で失効させてください。</p>
+    </section>
+
+    <section>
+      <h2 id="formTitle">URLを貼り付ける</h2>
+      <form id="urlForm" novalidate>
+        <label for="urlInput">データフィードのURL</label>
+        <div class="row">
+          <input id="urlInput" type="text" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://feed.piyolog.com/v1/feed/…">
+          <button type="submit" class="primary">保存して表示</button>
+        </div>
+        <p id="urlErr" class="err" role="alert" hidden></p>
+      </form>
+      <p class="note">URLはこの端末のブラウザの中だけに保存します。通信する相手は、ぴよログだけです。</p>
+    </section>
+
+    <section>
+      <h2>URLの作り方（ぴよログアプリ）</h2>
+      <ol class="steps">
+        <li><b>ぴよログを最新版にして、「設定」を開きます。</b></li>
+        <li><b>「データフィード」を押します。</b><span>見つからないときは、アプリの更新と、管理権限のあるアカウントかどうかを確認してください。</span></li>
+        <li><b>「新しいフィードを作成」を押します。</b></li>
+        <li><b>名前・お子さま・取得期間・有効期限を選んで作成します。</b><span>取得期間は「24時間」がおすすめです。いちばん早く新しい記録が届きます。</span></li>
+        <li><b>できたURLをコピーして、上の欄に貼り付けます。</b><span>スマホで作ったときは、自分だけが見られるメモなどでタブレットに送り、使い終わったら消してください。</span></li>
+      </ol>
+      <p class="note">URLを知っている人は誰でも記録を見られます。ほかの人に送ったり、SNSにのせたりしないでください。無料プランのURLは90日で期限が切れるので、切れたら作り直して貼り替えます。</p>
+      <p class="note">iPadでは、先にSafariの「ホーム画面に追加」をして、そのアイコンから開いた画面で貼り付けてください。Safariのままだと、URLが消えることがあります。</p>
+    </section>
+
+    <section id="themeSec">
+      <h2>画面の明るさ</h2>
+      <div class="seg" role="group" aria-label="画面の明るさ">
+        <button type="button" data-theme-set="auto">自動</button>
+        <button type="button" data-theme-set="light">明るい</button>
+        <button type="button" data-theme-set="dark">暗い</button>
+      </div>
+      <p class="note">「自動」は、夜7時から朝6時まで暗くなります。</p>
+    </section>
+
+    <p><button type="button" id="demoBtn">見本の画面を見る</button></p>
+    <p class="note">ぴよログのデータフィードを使った、家庭用の非公式の画面です。</p>
+  </div>
+</div>
+</body>
+</html>
