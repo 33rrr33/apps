@@ -1684,7 +1684,7 @@
     "thumbnail": true,
     "notify_subscribers": true,
     "comment": "20問中、何問わかりましたか？「◯問」とコメントで教えてね👇",
-    "comment_posted": false
+    "comment_posted": true
    },
    "2026-12-30T17:30": {
     "id": "ALkMEPLuPMc",
@@ -1865,6 +1865,11 @@
     "reply_id": "UgxDpsSrZL3nw0g-cT94AaABAg.Af3Fq9B-818Af4U9cjOzKq",
     "text": "正解です🎉 すごい！明日もまた1問出します",
     "at": "2026-12-31T10:06+00:00"
+   },
+   "Ugw3Xf6SsTtI3J4C-Up4AaABAg": {
+    "reply_id": "Ugw3Xf6SsTtI3J4C-Up4AaABAg.Af9C2iJ6FgoAf9cioBt2Lc",
+    "text": "正解です🎉 すごい！また明日も1問出します",
+    "at": "2027-01-02T10:05+00:00"
    }
   }
  },
